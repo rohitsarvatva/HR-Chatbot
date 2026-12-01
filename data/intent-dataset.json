@@ -5,8 +5,8 @@
     "sourceVectorStore": "data/vector-store.json",
     "sourceChunkCount": 18,
     "rawPolicyQuestionCount": 52,
-    "samplesPerClass": 36,
-    "totalBalancedSamples": 144
+    "samplesPerClass": 44,
+    "totalBalancedSamples": 176
   },
   "intents": {
     "POLICY_RAG": [
@@ -45,7 +45,15 @@
       "procurement lifecycle process steps",
       "How do I update the details for a verified supplier in our system?",
       "What is the sorting criteria for project updates on the CEO Dashboard?",
-      "fix DSR photo upload"
+      "fix DSR photo upload",
+      "whr to upload dsr",
+      "gfc rev rules",
+      "po approval process",
+      "wfh policy",
+      "comp off rules",
+      "what is late threshold ist",
+      "hw to add new emp",
+      "boq & vendor rate rules"
     ],
     "CHITCHAT": [
       "hi",
@@ -83,7 +91,15 @@
       "how is it going",
       "nice to meet you",
       "okay got it",
-      "awesome thanks"
+      "awesome thanks",
+      "how r u",
+      "hru",
+      "gm rohit",
+      "thx a lot",
+      "ty",
+      "gtg bye",
+      "wbu",
+      "nvm thx"
     ],
     "DB_LOOKUP": [
       "how many leaves do i have left",
@@ -121,7 +137,15 @@
       "my total working days this month",
       "show my submitted leave applications",
       "am i present on record today",
-      "check my remaining balance for paid time off"
+      "check my remaining balance for paid time off",
+      "chk my lv bal",
+      "how many cl left",
+      "sl remaining",
+      "my late marks rn",
+      "did my pto get approved",
+      "show my ot hrs",
+      "shw my attn cal tdy",
+      "chk my el & lop bal"
     ],
     "OUT_OF_SCOPE": [
       "what is the weather in mumbai today",
@@ -159,7 +183,15 @@
       "order pizza online for dinner",
       "play some relaxing jazz music",
       "who invented the telephone",
-      "what is the score of the ipl game"
+      "what is the score of the ipl game",
+      "btc price rn",
+      "weather in mumbai rn",
+      "idk what to eat",
+      "recommend movie pls",
+      "cricket score rn",
+      "best pizza near me plz",
+      "tell me a joke pls",
+      "stock tips tmrw"
     ]
   },
   "rawPolicyRagByChunk": [

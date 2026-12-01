@@ -4,6 +4,11 @@
     "chunkIndex": 0,
     "section": "ARCHEMIST STUDIO OS v1",
     "totalPages": 7,
+    "metadata": {
+      "category": "overview",
+      "sectionTitle": "ARCHEMIST STUDIO OS v1",
+      "docVersion": "v2.0"
+    },
     "text": "[Section: ARCHEMIST STUDIO OS v1] Official Enterprise Operations & Departmental User Manual Version: 2.0 (Production Release) Target Release Date: November 25, 2026 [Document Control & System Overview] Parameter System Specification System Name & Identifier Archemist Studio OS v1 (archemist-ops) Official Shift Window 09:30 AM – 06:30 PM IST (Asia/Kolkata) Security & Session Policy Strict Session-Bound Authentication (Auto- Logout & Session Termination on Tab Close) Supported Access Roles super_admin, executive, hr, finance, architect, designer, site_engineer, procurement",
     "embedding": [
       -0.0059144734,
@@ -781,6 +786,11 @@
     "chunkIndex": 1,
     "section": "Section 1: Global System Navigation, Login & Attendance Rules (All Staff) — 1. Authentication & Automatic Attendance Logging (/login)",
     "totalPages": 7,
+    "metadata": {
+      "category": "navigation_attendance",
+      "sectionTitle": "Section 1: Global System Navigation, Login & Attendance Rules (All Staff) — 1. Authentication & Automatic Attendance Logging (/login)",
+      "docVersion": "v2.0"
+    },
     "text": "[Section: Section 1: Global System Navigation, Login & Attendance Rules (All Staff) — 1. Authentication & Automatic Attendance Logging (/login)] ● Access Procedure: Open your web browser and navigate to the secure access route / login. Enter your assigned corporate credentials (email and password). ● Automatic Shift Clock-In: Upon successful authentication, the system automatically inserts a clock_in timestamp into the attendance_records table for the current IST work date. Simultaneously, an active session registry entry is generated inside user_session_logs. ● Shift Compliance Timings: The official operating window is strictly enforced between 09:30 AM and 06:30 PM IST. ● Late Threshold Rules: Any authentication timestamp executed after 09:30:00 AM IST triggers an automated LATE flag on the daily record and increments the employee's monthly cumulative late counter by 1 unit.",
     "embedding": [
       -0.007823295,
@@ -1558,6 +1568,11 @@
     "chunkIndex": 2,
     "section": "Section 1: Global System Navigation, Login & Attendance Rules (All Staff) — 2. Tab-Close Auto-Logout & Presence Guard",
     "totalPages": 7,
+    "metadata": {
+      "category": "navigation_attendance",
+      "sectionTitle": "Section 1: Global System Navigation, Login & Attendance Rules (All Staff) — 2. Tab-Close Auto-Logout & Presence Guard",
+      "docVersion": "v2.0"
+    },
     "text": "[Section: Section 1: Global System Navigation, Login & Attendance Rules (All Staff) — 2. Tab-Close Auto-Logout & Presence Guard] ● Session Lifetime Policy: To prevent unauthorized workplace session hijacking, browser tabs run an active session ping. Closing the active browser tab or window immediately revokes the session context, executes a system logout, and writes a TAB_CLOSED shutdown event to the employee's HR Dossier. ● Page Refresh Protection: Refreshing the active browser window (F5 or Ctrl+R / Cmd+R) does not trigger a session teardown. The system validates active sessionStorage security tokens to preserve continuity without interrupting workflow.",
     "embedding": [
       0.0015089926,
@@ -2335,6 +2350,11 @@
     "chunkIndex": 3,
     "section": "Section 1: Global System Navigation, Login & Attendance Rules (All Staff) — 3. Global Navigation & Command Palette",
     "totalPages": 7,
+    "metadata": {
+      "category": "navigation_attendance",
+      "sectionTitle": "Section 1: Global System Navigation, Login & Attendance Rules (All Staff) — 3. Global Navigation & Command Palette",
+      "docVersion": "v2.0"
+    },
     "text": "[Section: Section 1: Global System Navigation, Login & Attendance Rules (All Staff) — 3. Global Navigation & Command Palette] ● Enterprise Sidebar: Toggle the collapsible left navigation bar to navigate to authorized departmental suites based on your system role. ● Global Project Switcher: Use the top header dropdown to change your current active project context instantly. ● Global Command Palette: Press Ctrl + K (Windows) or Cmd + K (macOS) from any screen to open the universal command modal. Type keywords to quickly execute cross- departmental navigation, open active tasks, or jump to project dossiers. ● Daily Tasks Modal (/api/tasks/daily): Access your personal task list by clicking the task icon in the top header bar to inspect assigned deliverables, check off completed subtasks, and track daily operational targets.",
     "embedding": [
       0.007546426,
@@ -3112,6 +3132,11 @@
     "chunkIndex": 4,
     "section": "Section 2: Human Resources (HR) & Administration (/hr, /admin) — 1. Employee Management (/api/hr/create-user, /api/hr/delete-user)",
     "totalPages": 7,
+    "metadata": {
+      "category": "hr_admin",
+      "sectionTitle": "Section 2: Human Resources (HR) & Administration (/hr, /admin) — 1. Employee Management (/api/hr/create-user, /api/hr/delete-user)",
+      "docVersion": "v2.0"
+    },
     "text": "[Section: Section 2: Human Resources (HR) & Administration (/hr, /admin) — 1. Employee Management (/api/hr/create-user, /api/hr/delete-user)] ● Onboarding Process: Access /hr and click Add Employee. Fill out the AddEmployeeModal form with full name, corporate email address, base salary details, and role assignments. ● Role-Based Access Control (RBAC): Assign explicit permissions selecting from: super_admin | executive | hr | finance | architect | designer | site_engineer | procurement ● Offboarding Process: Open the employee profile inside /hr and trigger RemoveEmployeeModal. This revokes system permissions, revokes active OAuth tokens, and flags the profile as inactive while keeping past historical logs intact for audit requirements.",
     "embedding": [
       -0.017612033,
@@ -3889,6 +3914,11 @@
     "chunkIndex": 5,
     "section": "Section 2: Human Resources (HR) & Administration (/hr, /admin) — 2. Real-Time Attendance Calendar (MemberAttendanceCalendar &",
     "totalPages": 7,
+    "metadata": {
+      "category": "hr_admin",
+      "sectionTitle": "Section 2: Human Resources (HR) & Administration (/hr, /admin) — 2. Real-Time Attendance Calendar (MemberAttendanceCalendar &",
+      "docVersion": "v2.0"
+    },
     "text": "[Section: Section 2: Human Resources (HR) & Administration (/hr, /admin) — 2. Real-Time Attendance Calendar (MemberAttendanceCalendar &] EmployeePersonalCalendar) ● Visual Status Grid: Displays daily logs for all employees mapped to explicit status indicators: ○ PRESENT (Logged in at or prior to 09:30 AM IST) ○ LATE (Logged in after 09:30 AM IST) ○ ON LEAVE - PENDING (Leave requested; awaiting sign-off) ○ APPROVED LEAVE (Fully authorized leave) ○ ABSENT (No login logged during shift window) ● Real-time Online Badges: Active users currently logged into the system display a green ONLINE NOW status indicator across grid profiles.",
     "embedding": [
       -0.011652011,
@@ -4666,6 +4696,11 @@
     "chunkIndex": 6,
     "section": "Section 2: Human Resources (HR) & Administration (/hr, /admin) — 3. HR Employee Dossier & Session Shutdown Audit (EmployeeDossierModal)",
     "totalPages": 7,
+    "metadata": {
+      "category": "hr_admin",
+      "sectionTitle": "Section 2: Human Resources (HR) & Administration (/hr, /admin) — 3. HR Employee Dossier & Session Shutdown Audit (EmployeeDossierModal)",
+      "docVersion": "v2.0"
+    },
     "text": "[Section: Section 2: Human Resources (HR) & Administration (/hr, /admin) — 3. HR Employee Dossier & Session Shutdown Audit (EmployeeDossierModal)] ● Open the EmployeeDossierModal to inspect detailed connection records from user_session_logs: +-------------------+--------------------+----------------------- +---------------------+ | Login Time (IST) | Logout Time (IST) | Termination Reason | Shift Compliance | +-------------------+--------------------+----------------------- +---------------------+ | 09:18:22 AM | 06:31:10 PM | Manual Logout | Compliant | | 09:41:05 AM | 04:12:00 PM | Tab Closed / Exit | Late / Early Exit | +-------------------+--------------------+----------------------- +---------------------+",
     "embedding": [
       -0.012060481,
@@ -5443,6 +5478,11 @@
     "chunkIndex": 7,
     "section": "Section 2: Human Resources (HR) & Administration (/hr, /admin) — 4. Multi-Tier Leave Approval & Delegation Workflow (ApplyLeaveModal, LeaveDetailsModal)",
     "totalPages": 7,
+    "metadata": {
+      "category": "hr_admin",
+      "sectionTitle": "Section 2: Human Resources (HR) & Administration (/hr, /admin) — 4. Multi-Tier Leave Approval & Delegation Workflow (ApplyLeaveModal, LeaveDetailsModal)",
+      "docVersion": "v2.0"
+    },
     "text": "[Section: Section 2: Human Resources (HR) & Administration (/hr, /admin) — 4. Multi-Tier Leave Approval & Delegation Workflow (ApplyLeaveModal, LeaveDetailsModal)] [ Step 1: Employee Submission ] Select Dates + Leave Type + Designated Approver + Delegated Cover Colleague │ ▼ [ Step 2: Automated Presence Verification ] System checks attendance & leave schedule of Delegated Person on target dates │ ├───► Conflict Detected ───► Request Blocked (Validation Error) │ ▼ No Conflict [ Step 3: Dual Sign-Off ] Status: PENDING_DESIGNATED ───► Approver Sign-off ───► Status: PENDING_HR ───► HR Approval ───► Status: APPROVED",
     "embedding": [
       -0.004074948,
@@ -6220,6 +6260,11 @@
     "chunkIndex": 8,
     "section": "Section 2: Human Resources (HR) & Administration (/hr, /admin) — 4. Multi-Tier Leave Approval & Delegation Workflow (ApplyLeaveModal, LeaveDetailsModal)",
     "totalPages": 7,
+    "metadata": {
+      "category": "hr_admin",
+      "sectionTitle": "Section 2: Human Resources (HR) & Administration (/hr, /admin) — 4. Multi-Tier Leave Approval & Delegation Workflow (ApplyLeaveModal, LeaveDetailsModal)",
+      "docVersion": "v2.0"
+    },
     "text": "[Section: Section 2: Human Resources (HR) & Administration (/hr, /admin) — 4. Multi-Tier Leave Approval & Delegation Workflow (ApplyLeaveModal, LeaveDetailsModal)] ● Step 1 (Submission): The applicant submits an application selecting leave parameters, an approving manager (designated_approver_id), and a delegated colleague (delegated_person_id) to manage active tasks. ● Step 2 (Automated Verification): The system checks attendance_records and existing leave logs for the selected delegated person. If that colleague is scheduled to be absent or on leave during that timeframe, the system blocks submission with a clear error prompt. ● Step 3 (Dual Sign-Off): Upon submission, the request enters status PENDING_DESIGNATED. Following approval by the assigned manager, it updates to PENDING_HR for final HR execution. Once confirmed, the status updates to APPROVED.",
     "embedding": [
       0.0062862257,
@@ -6997,6 +7042,11 @@
     "chunkIndex": 9,
     "section": "Section 2: Human Resources (HR) & Administration (/hr, /admin) — 5. Bulk Data Operations (/admin, /api/admin/csv-import)",
     "totalPages": 7,
+    "metadata": {
+      "category": "hr_admin",
+      "sectionTitle": "Section 2: Human Resources (HR) & Administration (/hr, /admin) — 5. Bulk Data Operations (/admin, /api/admin/csv-import)",
+      "docVersion": "v2.0"
+    },
     "text": "[Section: Section 2: Human Resources (HR) & Administration (/hr, /admin) — 5. Bulk Data Operations (/admin, /api/admin/csv-import)] ● CSV Import Engine: Navigate to /admin to upload legacy project pipelines or employee records. ● Validation Interface: Drag files into the CsvUploader component to review real-time client-side parsing, schema matching, and row-level validation before running batch imports into the database.",
     "embedding": [
       0.0024206806,
@@ -7774,6 +7824,11 @@
     "chunkIndex": 10,
     "section": "Section 3: Site Engineering & Daily Site Reports (/site, /dsr) — 1. Submitting a Multi-Photo Daily Site Report (/dsr)",
     "totalPages": 7,
+    "metadata": {
+      "category": "site_dsr",
+      "sectionTitle": "Section 3: Site Engineering & Daily Site Reports (/site, /dsr) — 1. Submitting a Multi-Photo Daily Site Report (/dsr)",
+      "docVersion": "v2.0"
+    },
     "text": "[Section: Section 3: Site Engineering & Daily Site Reports (/site, /dsr) — 1. Submitting a Multi-Photo Daily Site Report (/dsr)] ● Form Parameters: Select the active project name, pick the Update Priority Level (Low, Normal, High, Urgent, Critical), and enter details for completed work, labor count, material usage, and site remarks. ● Multi-Photo Drag & Drop Upload Engine: a. Select or drag multiple high-resolution progress photos into the upload dropzone. b. The system builds an immediate client-side thumbnail preview grid. c. Hover over thumbnails and click the X button to discard accidental or blurry shots. d. Upon form submission, the system uploads images concurrently, populating the photo_urls array on the DSR record.",
     "embedding": [
       -0.0036563936,
@@ -8551,6 +8606,11 @@
     "chunkIndex": 11,
     "section": "Section 3: Site Engineering & Daily Site Reports (/site, /dsr) — 2. Logging Site Blockers (/api/webhooks/blocker)",
     "totalPages": 7,
+    "metadata": {
+      "category": "site_dsr",
+      "sectionTitle": "Section 3: Site Engineering & Daily Site Reports (/site, /dsr) — 2. Logging Site Blockers (/api/webhooks/blocker)",
+      "docVersion": "v2.0"
+    },
     "text": "[Section: Section 3: Site Engineering & Daily Site Reports (/site, /dsr) — 2. Logging Site Blockers (/api/webhooks/blocker)] ● Triggering Critical Blocker Alerts: If site issues halt progress (e.g., material shortfalls, structural issues, or missing drawings), click Raise Blocker on the site dashboard. ● System Escalation: Setting a blocker to Urgent or Critical triggers a system-wide action: ○ Fires a webhook payload to /api/webhooks/blocker. ○ Sends an immediate pop-up notification to the CEO Notification Center. ○ Promotes the underlying project to the top spot on the Executive Dashboard.",
     "embedding": [
       0.012541754,
@@ -9328,6 +9388,11 @@
     "chunkIndex": 12,
     "section": "Section 3: Site Engineering & Daily Site Reports (/site, /dsr) — 3. DSR History & Lightbox Gallery",
     "totalPages": 7,
+    "metadata": {
+      "category": "site_dsr",
+      "sectionTitle": "Section 3: Site Engineering & Daily Site Reports (/site, /dsr) — 3. DSR History & Lightbox Gallery",
+      "docVersion": "v2.0"
+    },
     "text": "[Section: Section 3: Site Engineering & Daily Site Reports (/site, /dsr) — 3. DSR History & Lightbox Gallery] ● Site logs are indexed chronologically. Clicking any log opens the multi-photo viewer, allowing engineers and executives to review full-resolution project photo galleries over time. [Section 4: Architecture & Interior Design (/architecture, /design) — 1. Drawing Releases, GFC Revisions & Design Milestones] ● Deliverable Pipeline: Manage architectural drawings, CAD layouts, 3D visualization stages, and Good-For-Construction (GFC) drawing packages. ● Revision Control: Upload revised files, set version metadata (e.g., Rev_2.1), and update task progression indicators via the split-screen project workspace.",
     "embedding": [
       -0.0037582682,
@@ -10105,6 +10170,11 @@
     "chunkIndex": 13,
     "section": "Section 4: Architecture & Interior Design (/architecture, /design) — 2. Cross-Department Handover & Activity Logging",
     "totalPages": 7,
+    "metadata": {
+      "category": "architecture_design",
+      "sectionTitle": "Section 4: Architecture & Interior Design (/architecture, /design) — 2. Cross-Department Handover & Activity Logging",
+      "docVersion": "v2.0"
+    },
     "text": "[Section: Section 4: Architecture & Interior Design (/architecture, /design) — 2. Cross-Department Handover & Activity Logging] ● Inter-Departmental Communication: Tag colleagues in other departments using @mention syntax within the right-hand side of the Project Overview Modal (e.g., \"@John Doe site engineering check ceiling height against structural plan\"). ● Automatic Audit Log: Every design status update, target delivery adjustment, and drawing approval automatically registers a record in project_activity_logs.",
     "embedding": [
       0.0069007454,
@@ -10882,6 +10952,11 @@
     "chunkIndex": 14,
     "section": "Section 5: Procurement & Vendor Management (/procurement, /api/",
     "totalPages": 7,
+    "metadata": {
+      "category": "procurement_vendor",
+      "sectionTitle": "Section 5: Procurement & Vendor Management (/procurement, /api/",
+      "docVersion": "v2.0"
+    },
     "text": "[Section: Section 5: Procurement & Vendor Management (/procurement, /api/] procurement/vendors) [Section 5: Procurement & Vendor Management (/procurement, /api/ — 1. Material Indents & Purchase Order Tracking] ● Indent Processing: Review incoming material requisitions submitted by Site Engineers from /site. ● Procurement Lifecycle: Manage stages from indent verification to Purchase Order (PO) creation, vendor dispatch, and final site delivery.",
     "embedding": [
       0.007991452,
@@ -11659,6 +11734,11 @@
     "chunkIndex": 15,
     "section": "Section 5: Procurement & Vendor Management (/procurement, /api/ — 2. Vendor Directory & Rate Management",
     "totalPages": 7,
+    "metadata": {
+      "category": "procurement_vendor",
+      "sectionTitle": "Section 5: Procurement & Vendor Management (/procurement, /api/ — 2. Vendor Directory & Rate Management",
+      "docVersion": "v2.0"
+    },
     "text": "[Section: Section 5: Procurement & Vendor Management (/procurement, /api/ — 2. Vendor Directory & Rate Management] ● Directory Operations: Add, update, and manage verified suppliers via /api/ procurement/vendors. ● Quote Linking & Priority Tagging: Link vendor price quotes to active project IDs. If a vendor delivery delay threatens a project deadline, tag the item as Urgent or Critical to surface the delay to executive teams automatically.",
     "embedding": [
       -0.004775348,
@@ -12436,6 +12516,11 @@
     "chunkIndex": 16,
     "section": "Section 6: Quick Troubleshooting & FAQ for Staff",
     "totalPages": 7,
+    "metadata": {
+      "category": "troubleshooting_faq",
+      "sectionTitle": "Section 6: Quick Troubleshooting & FAQ for Staff",
+      "docVersion": "v2.0"
+    },
     "text": "[Section: Section 6: Quick Troubleshooting & FAQ for Staff] Scenario / Error Message Root Cause Analysis Operational Solution \"I closed my browser tab and got logged out.\" Expected security behavior. Operating policy forces session shutdown on window close. Re-open browser, navigate to / login, and enter credentials to establish a new entry in user_session_logs. Scenario / Error Message Root Cause Analysis Operational Solution \"I cannot delegate my leave to a colleague.\" Validation failure. Target colleague is marked absent or has pending/approved leave for those dates. Choose an active colleague who is scheduled to be present during your leave window. \"My project update isn't at the top of the CEO Dashboard.\" Project updates sort based on priority level before sorting by date.",
     "embedding": [
       0.009028796,
@@ -13213,6 +13298,11 @@
     "chunkIndex": 17,
     "section": "Section 6: Quick Troubleshooting & FAQ for Staff",
     "totalPages": 7,
+    "metadata": {
+      "category": "troubleshooting_faq",
+      "sectionTitle": "Section 6: Quick Troubleshooting & FAQ for Staff",
+      "docVersion": "v2.0"
+    },
     "text": "[Section: Section 6: Quick Troubleshooting & FAQ for Staff] Verify the priority tag assigned to your update. Items set to Critical and Urgent automatically display above Normal or Low entries. \"Multiple photos aren't attaching in DSR.\" Files were uploaded individually or unsupported formats were attached. Select all images concurrently in the file window or drag them together directly into the upload area before submitting the report. \"Command Palette (Ctrl+K) is not opening.\" Focus is currently inside an active text input or native browser overlay. Click outside active text fields on the main window background and press Ctrl + K (Windows) or Cmd + K (macOS). \"Clock-In time registered as LATE unexpectedly.\" Auth timestamp occurred at or after 09:30:01 AM IST. Ensure you complete your login sequence prior to 09:30:00 AM IST to avoid late tags on attendance records.",
     "embedding": [
       -0.0019714562,

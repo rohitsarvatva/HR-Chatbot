@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import natural from "natural";
 import { extractIntentFeatures } from "../lib/intent-features.js";
+import { normalizeUserQuery } from "../lib/query-normalizer.js";
 
 const DATASET_PATH = path.join(process.cwd(), "data", "intent-dataset.json");
 const MODEL_OUTPUT_PATH = path.join(process.cwd(), "data", "intent-model.json");
@@ -44,7 +45,8 @@ function main() {
     let totalFeatureTokens = 0;
 
     for (const utterance of utterances) {
-      const features = extractIntentFeatures(utterance);
+      const { normalizedQuery } = normalizeUserQuery(utterance);
+      const features = extractIntentFeatures(normalizedQuery || utterance);
       if (features.length === 0) continue;
       classifier.addDocument(features, label);
       added += 1;

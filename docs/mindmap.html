@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rohit AI — HR Policy RAG Chatbot Mindmap</title>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --sidebar: #f1f5f9;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --placeholder: #94a3b8;
+      --primary: #4f46e5;
+      --primary-foreground: #ffffff;
+      --secondary: #f1f5f9;
+      --secondary-foreground: #1e293b;
+      --link: #2563eb;
+      --error: #dc2626;
+      --success: #16a34a;
+      --chart-1: #2563eb;
+      --chart-2: #0891b2;
+      --chart-3: #7c3aed;
+      --chart-4: #d97706;
+      --chart-5: #059669;
+      --chart-6: #db2777;
+    }
+
+    html.dark {
+      --background: #0b1120;
+      --card: #111827;
+      --sidebar: #0f172a;
+      --border: #1f2937;
+      --foreground: #f8fafc;
+      --muted-foreground: #94a3b8;
+      --placeholder: #64748b;
+      --primary: #6366f1;
+      --primary-foreground: #ffffff;
+      --secondary: #1e293b;
+      --secondary-foreground: #e2e8f0;
+      --link: #60a5fa;
+      --error: #ef4444;
+      --success: #22c55e;
+      --chart-1: #3b82f6;
+      --chart-2: #06b6d4;
+      --chart-3: #a78bfa;
+      --chart-4: #f59e0b;
+      --chart-5: #10b981;
+      --chart-6: #ec4899;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--background);
+      color: var(--foreground);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+    }
+
+    /* Header Toolbar */
+    .topbar {
+      flex-shrink: 0;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: var(--primary-foreground);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted-foreground);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .search-wrap {
+      position: relative;
+    }
+
+    .search-input {
+      width: 225px;
+      padding: 6px 26px 6px 10px;
+      border-radius: 6px;
+      background: var(--background);
+      border: 1px solid var(--border);
+      color: var(--foreground);
+      font-size: 12px;
+      outline: none;
+    }
+
+    .search-input::placeholder {
+      color: var(--placeholder);
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--muted-foreground);
+      cursor: pointer;
+      padding: 2px 4px;
+      font-size: 12px;
+    }
+
+    .clear-btn:hover { color: var(--foreground); }
+    .hidden { display: none !important; }
+
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--background);
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--secondary);
+      color: var(--secondary-foreground);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn:hover { opacity: 0.9; }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted-foreground);
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .seg-btn:hover { color: var(--foreground); }
+
+    .seg-btn.active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+
+    .zoom-readout {
+      padding: 6px 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--muted-foreground);
+      min-width: 48px;
+      text-align: center;
+      font-size: 12px;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #canvas-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: var(--background);
+      cursor: grab;
+      user-select: none;
+    }
+
+    #canvas-wrap.dragging {
+      cursor: grabbing;
+    }
+
+    #mindmap-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .node-group {
+      cursor: pointer;
+      transition: opacity 0.18s ease;
+    }
+
+    .node-group:hover .node-rect {
+      filter: brightness(1.06);
+    }
+
+    .edge-path {
+      fill: none;
+      transition: opacity 0.18s ease, stroke-width 0.18s ease;
+    }
+
+    .dimmed { opacity: 0.18; }
+
+    .legend {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      color: var(--muted-foreground);
+      pointer-events: none;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .legend strong { color: var(--foreground); }
+    .match-badge { font-weight: 600; color: var(--primary); }
+
+    /* Right Inspector Sidebar */
+    .inspector {
+      width: 320px;
+      flex-shrink: 0;
+      background: var(--card);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .insp-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .insp-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+
+    .insp-stats {
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--muted-foreground);
+    }
+
+    .insp-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .insp-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .insp-file {
+      margin: 4px 0 0;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--link);
+      word-break: break-word;
+    }
+
+    .insp-desc {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--muted-foreground);
+    }
+
+    .insp-section-title {
+      margin: 0 0 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted-foreground);
+    }
+
+    .metrics-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .metric-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      background: var(--background);
+      border: 1px solid var(--border);
+      line-height: 1.4;
+    }
+
+    .metric-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      margin-top: 5px;
+      flex-shrink: 0;
+    }
+
+    .children-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .child-chip {
+      font-size: 12px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: var(--secondary);
+      color: var(--secondary-foreground);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .child-chip:hover { opacity: 0.88; }
+
+    .insp-foot {
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--sidebar);
+      font-size: 12px;
+      color: var(--muted-foreground);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .insp-foot-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 600;
+      color: var(--foreground);
+    }
+
+    @media (max-width: 820px) {
+      .inspector { width: 260px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Toolbar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">AI</div>
+        <div>
+          <h1 class="brand-title">Rohit AI — HR Policy RAG Chatbot Mindmap</h1>
+          <p class="brand-sub">Archemist Studio OS v1 (v2.0) · 8 Architectural Pillars · Standalone Offline Explorer</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="search-wrap">
+          <input
+            id="search-input"
+            type="text"
+            class="search-input"
+            placeholder="Filter nodes (e.g. guardrail, RAG, 0.55)..."
+          />
+          <button id="clear-search" type="button" class="clear-btn hidden" title="Clear search">✕</button>
+        </div>
+
+        <div class="seg-group">
+          <button id="btn-radial" type="button" class="seg-btn active">Balanced</button>
+          <button id="btn-tree" type="button" class="seg-btn">Tree</button>
+        </div>
+
+        <button id="btn-expand" type="button" class="btn">Expand All</button>
+        <button id="btn-collapse" type="button" class="btn">Collapse</button>
+        <button id="btn-fit" type="button" class="btn">Fit View</button>
+
+        <div class="seg-group">
+          <button id="btn-zoom-out" type="button" class="seg-btn" title="Zoom out">−</button>
+          <span id="zoom-readout" class="zoom-readout">100%</span>
+          <button id="btn-zoom-in" type="button" class="seg-btn" title="Zoom in">+</button>
+        </div>
+
+        <button id="btn-theme" type="button" class="btn" title="Toggle Light/Dark theme">Theme</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <div id="canvas-wrap">
+        <svg id="mindmap-svg">
+          <g id="viewport-group">
+            <g id="edges-layer"></g>
+            <g id="nodes-layer"></g>
+          </g>
+        </svg>
+
+        <div class="legend">
+          <span>Drag to pan</span>
+          <span>·</span>
+          <span>Scroll to zoom</span>
+          <span>·</span>
+          <span>Click node to inspect</span>
+          <span>·</span>
+          <span>Click <strong>+ / −</strong> to fold</span>
+          <span id="match-count" class="match-badge hidden"></span>
+        </div>
+      </div>
+
+      <!-- Right Inspector Sidebar -->
+      <aside class="inspector">
+        <div class="insp-head">
+          <span id="insp-badge" class="insp-badge">Core System</span>
+          <span id="insp-stats" class="insp-stats">8 sub-nodes</span>
+        </div>
+
+        <div class="insp-body">
+          <div>
+            <h2 id="insp-title" class="insp-title">Rohit AI — HR Policy RAG Chatbot</h2>
+            <p id="insp-file" class="insp-file">app/page.js · app/api/chat/route.js · lib/*</p>
+          </div>
+
+          <p id="insp-desc" class="insp-desc"></p>
+
+          <div>
+            <h3 class="insp-section-title">Key Parameters &amp; Facts</h3>
+            <ul id="insp-metrics" class="metrics-list"></ul>
+          </div>
+
+          <div id="insp-children-wrap">
+            <h3 class="insp-section-title">Connected Sub-Nodes</h3>
+            <div id="insp-children" class="children-chips"></div>
+          </div>
+        </div>
+
+        <div class="insp-foot">
+          <span>Benchmark Recall@3</span>
+          <span class="insp-foot-val">88.9% · MRR 0.8302</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Theme Init & Toggle (Standalone Light/Dark Support)
+    // =========================================================================
+    const rootHtml = document.documentElement;
+    const themeBtn = document.getElementById("btn-theme");
+
+    function syncThemeButton() {
+      const isDark = rootHtml.classList.contains("dark");
+      themeBtn.textContent = isDark ? "Light" : "Dark";
+    }
+
+    if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+      rootHtml.classList.add("dark");
+    }
+    syncThemeButton();
+
+    // =========================================================================
+    // Mindmap Data Model (100% grounded in HR Chatbot codebase)
+    // =========================================================================
+    const TREE_DATA = {
+      id: "root",
+      label: "Rohit AI — HR Policy RAG Chatbot",
+      sub: "Archemist Studio OS v1 · v2.0",
+      file: "Next.js 16.4.6 · React 19.3.1 · Gemini + natural NLP",
+      colorVar: "--primary",
+      desc: "Embeddable, zero-hallucination HR & Operations assistant built on a Waterfall Hybrid Agent architecture: local sub-millisecond guardrails & Naive Bayes bouncer, Step 0 abbreviation normalization, 3-step category-filtered hybrid RAG, and grounded Gemini synthesis.",
+      metrics: [
+        "18 indexed chunks (7-page PDF, 768-dim vectors)",
+        "Recall@3: 88.9% · Rank #1: 77.8% · MRR: 0.8302",
+        "Fast-paths: ~1.15 ms (0 embeddings, 0 LLM calls)",
+        "0 external vector DBs (RAM-cached JSON index)"
+      ],
+      children: [
+        {
+          id: "ui",
+          side: "left",
+          label: "1. Frontend & Popover UX",
+          sub: "app/page.js",
+          file: "app/page.js",
+          colorVar: "--chart-1",
+          desc: "Embeddable floating website chatbot popover anchored to the bottom-right corner with a circular SVG avatar launcher, clean customer-facing replies, and browser-persistent sessions & memory.",
+          metrics: [
+            "360px / 390px × 575px popover · circular 64px launcher",
+            "Header: Rohit AI · Personal Assistant · Close (×) only",
+            "Strictly 2 tabs: Chat & History (no Voice tab)",
+            "Internal chunk IDs & match scores hidden from UI"
+          ],
+          children: [
+            {
+              id: "ui-lifecycle",
+              label: "Fresh-Chat Lifecycle",
+              sub: "Reload & launcher open",
+              file: "app/page.js (handleOpenChatbot, useEffect)",
+              desc: "Opening via the launcher or reloading always starts a fresh conversation on the Chat tab while preserving prior non-empty threads in History and keeping saved long-term memory.",
+              metrics: [
+                "Untouched empty sessions filtered via hasUserMessages()",
+                "Silent startup warm-up: GET /api/ingest",
+                "4 Quick-Ask preset chips on welcome screen"
+              ]
+            },
+            {
+              id: "ui-stream",
+              label: "NDJSON Stream & Pause",
+              sub: "AbortController + Markdown",
+              file: "app/page.js (submitQuestion, handlePauseSearch)",
+              desc: "Consumes application/x-ndjson frames (sources, text, error), renders **bold**, `code`, and bullet lists, strips stray [Section ...] citations, and supports instant cancellation.",
+              metrics: [
+                "Pause cancels reader + AbortController -> content: 'paused'",
+                "Auto-titles 'New Conversation' from first POLICY turn (40 chars)",
+                "Stores matchedChunks internally for follow-up rewriting"
+              ]
+            },
+            {
+              id: "ui-storage",
+              label: "Browser localStorage Keys",
+              sub: "4 persistent keys",
+              file: "app/page.js (lines 5-7, 239)",
+              desc: "Separates short-term chat threads from durable employee facts so New Chat and Clear All never erase user memory.",
+              metrics: [
+                "archemist_hr_chat_sessions_v1 (all non-empty sessions)",
+                "archemist_hr_active_session_id (active session pointer)",
+                "archemist_hr_user_memory (deduplicated durable facts)",
+                "archemist_chatbot_user_email (optional Supabase staff email)"
+              ]
+            }
+          ]
+        },
+        {
+          id: "guardrails",
+          side: "left",
+          label: "2. 3-Layer Security Guardrails",
+          sub: "lib/guardrails.js",
+          file: "lib/guardrails.js · scripts/test-guardrails.js",
+          colorVar: "--error",
+          desc: "Defense-in-depth middleware protecting user input, prompt framing, and generated assistant output with zero false positives on valid HR/OS operational queries.",
+          metrics: [
+            "Layer A: < 1 ms synchronous input firewall (0 API calls)",
+            "Layer B: XML untrusted-data tags + Gemini safetySettings",
+            "Layer C: Full-reply atomic secret & Indian PII redaction"
+          ],
+          children: [
+            {
+              id: "guard-a",
+              label: "Layer A: Input Firewall",
+              sub: "inspectUserInput()",
+              file: "lib/guardrails.js (lines 89-135)",
+              desc: "Runs FIRST on raw user input before normalization, embeddings, or LLM calls. Logs [Guardrail] warnings and optional [BLOCKED:...] audit rows in Supabase.",
+              metrics: [
+                "Strips zero-width & Unicode Tags ([\\u200B-\\u200D\\uFEFF\\u{E0000}-\\u{E007F}])",
+                "MAX_INPUT_LENGTH = 1,500 chars (INPUT_TOO_LONG)",
+                "13 prompt-injection / jailbreak / secret-extraction regexes",
+                "4 content-moderation families (abuse, slurs, violence, self-harm)"
+              ]
+            },
+            {
+              id: "guard-b",
+              label: "Layer B: Structural Defense",
+              sub: "XML Tags & Safety Settings",
+              file: "lib/guardrails.js (lines 5-25) · app/api/chat/route.js",
+              desc: "Isolates untrusted user text and retrieved policy excerpts inside explicit XML boundaries backed by Gemini safety thresholds.",
+              metrics: [
+                "<retrieved_policy_context> and <user_query> boundaries",
+                "ANTI_INJECTION_SYSTEM_DIRECTIVE at top of system prompt",
+                "BLOCK_MEDIUM_AND_ABOVE across 4 Gemini harm categories"
+              ]
+            },
+            {
+              id: "guard-c",
+              label: "Layer C: Output Redactor",
+              sub: "sanitizeAssistantOutput()",
+              file: "lib/guardrails.js (lines 144-195)",
+              desc: "Buffers complete Gemini output before emitting to client or saving to Supabase so secrets or 12-digit numbers split across streamed tokens cannot leak.",
+              metrics: [
+                "Masks Gemini keys (AIza...), JWTs (eyJ...), Postgres URIs, env vars",
+                "Redacts Aadhaar (before 10-digit phone!), PAN, +91 Indian mobile",
+                "Masks personal emails; preserves support|hr|ops@archemist.* & /routes"
+              ]
+            }
+          ]
+        },
+        {
+          id: "normalizer",
+          side: "left",
+          label: "3. Step 0 Query Normalizer",
+          sub: "161 shorthands · O(1)",
+          file: "lib/query-normalizer.js · data/abbreviations.json",
+          colorVar: "--chart-2",
+          desc: "Expands workplace abbreviations, chat slang, and Studio OS acronyms identically across intent training, runtime classification, category filtering, and RAG retrieval.",
+          metrics: [
+            "9 multi-word phrases expanded longest-first",
+            "152 single-word abbreviations via O(1) hash lookup",
+            "100% idempotent across all 161 entries"
+          ],
+          children: [
+            {
+              id: "norm-dict",
+              label: "Merged Dictionary",
+              sub: "JSON + Markdown sync",
+              file: "data/abbreviations.json · data/chatbot_abbreviations_slang_training_reference.md",
+              desc: "Loaded once at startup: merges fallback defaults, markdown ABBREVIATION_MAP, and canonical abbreviations.json.",
+              metrics: [
+                "how r u -> how are you · comp off -> compensatory off",
+                "dsr -> daily site report · gfc -> good for construction",
+                "cl/sl/el -> casual/sick/earned leave · whr -> where"
+              ]
+            },
+            {
+              id: "norm-protect",
+              label: "Protected Token Guards",
+              sub: "Routes, combos & clock times",
+              file: "lib/query-normalizer.js (lines 231-246)",
+              desc: "Prevents domain tokens and time suffixes from accidental single-word dictionary expansion.",
+              metrics: [
+                "Protects /hr, /api/webhooks/blocker, @mention, ctrl+k",
+                "Protects '06:30 pm' (pm != 'project manager' after digits)",
+                "Preserves originalQuery for Supabase user message history"
+              ]
+            }
+          ]
+        },
+        {
+          id: "intent",
+          side: "left",
+          label: "4. Naive Bayes Intent Router",
+          sub: "4 classes · < 1 ms",
+          file: "lib/intent-classifier.js · lib/intent-features.js",
+          colorVar: "--chart-3",
+          desc: "Restores serialized data/intent-model.json once at server startup to act as a sub-millisecond bouncer with strict runner-up confidence margin guardrails.",
+          metrics: [
+            "176 balanced training samples (44 per class)",
+            "1,039 learned unigram + bigram Porter features",
+            "Retains stopwords so 'who are you' & 'my leave' keep signal"
+          ],
+          children: [
+            {
+              id: "intent-chitchat",
+              label: "CHITCHAT Fast-Path",
+              sub: "Margin >= 2.0x",
+              file: "lib/intent-classifier.js (line 9) · app/api/chat/route.js",
+              desc: "Pure greetings, thanks, farewells, and 'who are you' / 'how are you' bypass embeddings and Gemini completely; mixed greeting + policy queries fail the 2.0x margin and route to POLICY_RAG.",
+              metrics: [
+                "CHITCHAT_MARGIN_THRESHOLD = 2.0x",
+                "getChitchatReply() + DEFAULT_CHITCHAT_REPLY",
+                "0 embeddings · 0 LLM calls · logged to Supabase if active"
+              ]
+            },
+            {
+              id: "intent-oos",
+              label: "FAST_OUT_OF_SCOPE",
+              sub: "Margin >= 1.75x",
+              file: "lib/intent-classifier.js (line 10) · scripts/verify-out-of-scope.js",
+              desc: "High-confidence off-topic queries (weather, coding scripts, sports) immediately return a polite randomized Studio OS deflection; borderline queries (< 1.75x) fall through safely to RAG.",
+              metrics: [
+                "OUT_OF_SCOPE_MARGIN_THRESHOLD = 1.75x",
+                "Weather (811.84x) & Python script (434.42x) -> deflected",
+                "'best laptop for cad work' (1.50x) -> falls through to RAG"
+              ]
+            },
+            {
+              id: "intent-rag-db",
+              label: "POLICY_RAG & DB_LOOKUP",
+              sub: "Ambiguity < 1.05x -> RAG",
+              file: "lib/intent-classifier.js (lines 259-299)",
+              desc: "Policy queries proceed to hybrid RAG; DB_LOOKUP ('chk my cl & sl bal') is accurately classified and logged, ready for live Supabase employee balance hooks.",
+              metrics: [
+                "Softmax / linear probability normalization summing to 1.0",
+                "Empty, unseen, or < 1.05x ties default safely to POLICY_RAG",
+                "Emits { intent, confidence, runnerUpIntent, confidenceMargin }"
+              ]
+            }
+          ]
+        },
+        {
+          id: "memory",
+          side: "right",
+          label: "5. Context & Selective Memory",
+          sub: "Short-Term vs. Long-Term",
+          file: "app/api/chat/route.js (lines 172-289)",
+          colorVar: "--chart-4",
+          desc: "Separates ephemeral short-term pronoun resolution from durable employee facts stored locally across sessions without adding LLM latency to standalone questions.",
+          metrics: [
+            "Short-term: last 6 turns sent, filtered for cited policy only",
+            "Long-term: up to 20 deduplicated durable facts",
+            "Rewrite call skipped (0 ms) on standalone policy queries"
+          ],
+          children: [
+            {
+              id: "mem-guard",
+              label: "Zero-Latency Rewrite Guard",
+              sub: "needsContextRewrite()",
+              file: "app/api/chat/route.js (lines 194-246)",
+              desc: "buildPriorPolicyMessages() discards chitchat & zero-chunk turns. needsContextRewrite() triggers ONLY when prior policy context exists AND the query has pronouns/follow-ups or <= 3 words.",
+              metrics: [
+                "Strips polite lead-ins ('tell me about', 'what is')",
+                "Detects it, this, that, they, step N, what if, how about",
+                "Prevents 'hi' from contaminating follow-up rewriting"
+              ]
+            },
+            {
+              id: "mem-extract",
+              label: "LLM Rewriter & Memory Fact",
+              sub: "routeAndRewrite() temp=0",
+              file: "app/api/chat/route.js (lines 260-289)",
+              desc: "Single temperature-0 JSON call (GEMINI_ROUTING_MODEL) outputs { intent, rewrittenQuery, newMemoryFact } using the last 4 turns.",
+              metrics: [
+                "Extracts ONLY durable role, dept, location, shift, workflow",
+                "Never stores greetings or one-off policy questions",
+                "Persists across New Chat & reloads in archemist_hr_user_memory"
+              ]
+            }
+          ]
+        },
+        {
+          id: "rag",
+          side: "right",
+          label: "6. Category-Filtered Hybrid RAG",
+          sub: "Top-3 · Min 0.55 · 3 Steps",
+          file: "lib/rag-engine.js · lib/nlp-matcher.js",
+          colorVar: "--chart-5",
+          desc: "Combines zero-LLM section category pre-filtering, cached 768-dim Gemini embeddings, Porter-stemmed + Jaro-Winkler fuzzy keyword scoring, and an automatic Safe Fallback Guard.",
+          metrics: [
+            "Defaults: topK = 3, minScore = 0.55, cap = 0.99",
+            "Short queries (< 4 words) expanded with HR policy prefix",
+            "0 matches -> natural fallback (0 LLM generation calls)"
+          ],
+          children: [
+            {
+              id: "rag-step-a",
+              label: "Step A: Category Pre-Filter",
+              sub: "detectQueryCategory()",
+              file: "lib/rag-engine.js (lines 19-350)",
+              desc: "Maps unambiguous single-section queries to 1 of 6 operational categories before vector scoring (broad or multi-section queries return null and search all 18 chunks).",
+              metrics: [
+                "6 operational sections + overview (zero RBAC/allowedRoles)",
+                "Direct regex match: +2.0 · single-word stem (>=4 chars): +1.5",
+                "Pre-filters ONLY when exactly 1 category scores > 0"
+              ]
+            },
+            {
+              id: "rag-step-b",
+              label: "Step B: Cosine + Fuzzy NLP",
+              sub: "Porter + Jaro-Winkler >= 0.90",
+              file: "lib/rag-engine.js (lines 742-807) · lib/nlp-matcher.js",
+              desc: "Scores candidates via 768-dim cosine similarity (with RAM queryEmbeddingCache) plus a typo-tolerant stemmed keyword bonus (up to +0.15) against RAM-cached chunkStems.",
+              metrics: [
+                "gemini-embedding-001 (768-dim, RETRIEVAL_QUERY, 4x retry)",
+                "Exact stem OR Jaro-Winkler >= 0.90 (stems length >= 4)",
+                "keywordBonus = min(1, matched / |queryStems|) × 0.15"
+              ]
+            },
+            {
+              id: "rag-step-c",
+              label: "Step C: Safe Fallback Guard",
+              sub: "Auto full-store recovery",
+              file: "lib/rag-engine.js (lines 896-912)",
+              desc: "Automatically re-runs hybrid scoring across all 18 chunks whenever a category-filtered search returns < 2 chunks or topScore < 0.55.",
+              metrics: [
+                "Protects sparse 1-chunk categories (architecture_design)",
+                "Recovers cross-section context (chunk-13 + chunk-14)",
+                "Benchmark Fallback Rate: 3.7% across 54 queries"
+              ]
+            }
+          ]
+        },
+        {
+          id: "gen",
+          side: "right",
+          label: "7. Grounded Synthesis & DB",
+          sub: "Gemini Failover + Supabase",
+          file: "app/api/chat/route.js · lib/supabaseServer.ts · app/api/history/*",
+          colorVar: "--chart-6",
+          desc: "Generates crisp, strictly policy-grounded responses at temperature 0.1 with automatic model failover, NDJSON streaming, and optional Supabase persistence.",
+          metrics: [
+            "Adaptive Scope & Zero-Filler Rules + contrastive few-shot",
+            "Failover: CHAT_MODEL -> gemini-3.5-flash-lite -> gemini-3.8-flash",
+            "Graceful degradation when Supabase env vars are absent"
+          ],
+          children: [
+            {
+              id: "gen-prompt",
+              label: "Adaptive Scope Prompting",
+              sub: "temp=0.1 · Zero Filler",
+              file: "app/api/chat/route.js (lines 55-96, 822-865)",
+              desc: "Answers narrow facts in 1–2 crisp sentences and broad workflows in concise bullets without filler intros, closing remarks, or section citations.",
+              metrics: [
+                "Formatted excerpts: [sectionTitle] cleanExcerpt",
+                "Strict grounding in <retrieved_policy_context>",
+                "Appends EMPLOYEE_CONTEXT (Name, Dept) when Supabase auth active"
+              ]
+            },
+            {
+              id: "gen-supabase",
+              label: "Optional Supabase Persistence",
+              sub: "Sessions, messages & hydration",
+              file: "lib/supabaseServer.ts · app/api/history/*",
+              desc: "Verifies staff email in user_profiles, enforces session ownership, logs all turns (including fast-paths & blocks), and hydrates cited_chunks from RAM vector store.",
+              metrics: [
+                "GET /api/history · POST /api/history/session",
+                "GET & DELETE /api/history/session/[id]",
+                "GET & POST /api/ingest (vector store warm-up)"
+              ]
+            }
+          ]
+        },
+        {
+          id: "offline",
+          side: "right",
+          label: "8. Offline Pipelines & Benchmarks",
+          sub: "scripts/ · data/ · 5 Verifiers",
+          file: "scripts/* · data/*",
+          colorVar: "--success",
+          desc: "Repeatable CLI scripts build the 18-chunk vector index, auto-generate the 4-class intent dataset from the PDF, serialize the Bayes model, and validate every subsystem.",
+          metrics: [
+            "npm run build:index -> data/vector-store.json (18 chunks)",
+            "npm run intent:generate -> data/intent-dataset.json (176 samples)",
+            "npm run intent:train -> data/intent-model.json (1,039 features)"
+          ],
+          children: [
+            {
+              id: "off-index",
+              label: "PDF Indexing Pipeline",
+              sub: "scripts/build-index.js",
+              file: "scripts/build-index.js · lib/rag-engine.js",
+              desc: "Extracts text via pdf-parse, repairs custom PUA glyphs (\\uE081/\\uE082/\\uE092/\\uE087), chunks by section & sentence (600–900 chars), tags 7 categories deterministically, and embeds via gemini-embedding-001.",
+              metrics: [
+                "overview:1 · nav_att:3 · hr_admin:6 · site_dsr:3",
+                "arch_design:1 · procurement:2 · troubleshooting:2",
+                "docVersion: v2.0 · 7 pages · 0 allowedRoles"
+              ]
+            },
+            {
+              id: "off-train",
+              label: "Intent Training Pipeline",
+              sub: "generate-intent-data + train-intent",
+              file: "scripts/generate-intent-data.js · scripts/train-intent.js",
+              desc: "Synthesizes 3 question styles per chunk (short, natural, specific) using gemini-3.1-flash-lite structured JSON, balances 4 classes with shorthand augmentation, and serializes BayesClassifier.",
+              metrics: [
+                "52 unique raw policy questions -> 44 balanced/class (176 total)",
+                "Includes 8 shorthand utterances per class",
+                "Shared lib/intent-features.js ensures train/runtime parity"
+              ]
+            },
+            {
+              id: "off-tests",
+              label: "5 Automated Verifiers",
+              sub: "88.9% Recall@3 · 0 FP",
+              file: "scripts/test-*.js · scripts/verify-*.js",
+              desc: "Standalone scripts verifying guardrails, abbreviation idempotency, out-of-scope margins, metadata filtering, and 54-query retrieval quality.",
+              metrics: [
+                "test-guardrails.js (Layer A/B/C + 0 false positives)",
+                "verify-abbreviations.js (161 entries idempotency + shorthand RAG)",
+                "verify-out-of-scope.js · verify-metadata-filter.js",
+                "test-metadata-rag.js (54 queries: 88.9% R@3, 0.8302 MRR)"
+              ]
+            }
+          ]
+        }
+      ]
+    };
+
+    // =========================================================================
+    // State & Node Lookup
+    // =========================================================================
+    const collapsedIds = new Set();
+    let layoutMode = "balanced";
+    let selectedId = "root";
+    let searchTerm = "";
+    let panX = 0, panY = 0, scale = 1;
+    let isDragging = false, dragStartX = 0, dragStartY = 0;
+
+    const nodeIndex = new Map();
+    function indexTree(node, parent = null, depth = 0, branchColor = null, branchSide = null) {
+      const colorVar = node.colorVar || branchColor || "--primary";
+      const side = node.side || branchSide || "right";
+      node._parent = parent;
+      node._depth = depth;
+      node._colorVar = colorVar;
+      node._side = side;
+      nodeIndex.set(node.id, node);
+      if (node.children) {
+        node.children.forEach((c) => indexTree(c, node, depth + 1, colorVar, side));
+      }
+    }
+    indexTree(TREE_DATA);
+
+    function getCssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#6366f1";
+    }
+
+    function getNodeDimensions(node) {
+      if (node._depth === 0) return { w: 255, h: 66 };
+      if (node._depth === 1) return { w: 230, h: 52 };
+      return { w: 215, h: 46 };
+    }
+
+    // =========================================================================
+    // Layout Engine (Balanced Radial Mindmap OR Left-to-Right Tree)
+    // =========================================================================
+    const V_GAP = 16;
+    const H_GAP_L1 = 76;
+    const H_GAP_L2 = 58;
+
+    function computeSubtreeHeight(node) {
+      const { h } = getNodeDimensions(node);
+      if (!node.children || node.children.length === 0 || collapsedIds.has(node.id)) {
+        node._subH = h;
+        return h;
+      }
+      let total = 0;
+      node.children.forEach((c, idx) => {
+        total += computeSubtreeHeight(c);
+        if (idx > 0) total += V_GAP;
+      });
+      node._subH = Math.max(h, total);
+      return node._subH;
+    }
+
+    function placeSubtree(node, x, centerY, dir) {
+      const { w, h } = getNodeDimensions(node);
+      node._x = x;
+      node._y = centerY;
+      node._w = w;
+      node._h = h;
+      node._dir = dir;
+
+      if (!node.children || node.children.length === 0 || collapsedIds.has(node.id)) {
+        return;
+      }
+
+      const gap = node._depth === 0 ? H_GAP_L1 : H_GAP_L2;
+      let cursorY = centerY - node._subH / 2;
+
+      node.children.forEach((child) => {
+        const cDim = getNodeDimensions(child);
+        const childCenterY = cursorY + child._subH / 2;
+        const childX = dir === 1
+          ? x + w / 2 + gap + cDim.w / 2
+          : x - w / 2 - gap - cDim.w / 2;
+        placeSubtree(child, childX, childCenterY, dir);
+        cursorY += child._subH + V_GAP;
+      });
+    }
+
+    function computeLayout() {
+      const root = TREE_DATA;
+      const rootDim = getNodeDimensions(root);
+      root._x = 0;
+      root._y = 0;
+      root._w = rootDim.w;
+      root._h = rootDim.h;
+      root._dir = 0;
+
+      if (collapsedIds.has("root")) return;
+
+      if (layoutMode === "tree") {
+        computeSubtreeHeight(root);
+        placeSubtree(root, 0, 0, 1);
+        return;
+      }
+
+      const leftBranches = root.children.filter((c) => c._side === "left");
+      const rightBranches = root.children.filter((c) => c._side === "right");
+
+      const layoutSide = (branches, dir) => {
+        let totalH = 0;
+        branches.forEach((b, idx) => {
+          totalH += computeSubtreeHeight(b);
+          if (idx > 0) totalH += V_GAP * 1.45;
+        });
+        let cursorY = -totalH / 2;
+        branches.forEach((b) => {
+          const bDim = getNodeDimensions(b);
+          const cy = cursorY + b._subH / 2;
+          const bx = dir === 1
+            ? rootDim.w / 2 + H_GAP_L1 + bDim.w / 2
+            : -(rootDim.w / 2 + H_GAP_L1 + bDim.w / 2);
+          placeSubtree(b, bx, cy, dir);
+          cursorY += b._subH + V_GAP * 1.45;
+        });
+      };
+
+      layoutSide(leftBranches, -1);
+      layoutSide(rightBranches, 1);
+    }
+
+    function getVisibleNodes() {
+      const list = [];
+      function walk(node) {
+        list.push(node);
+        if (node.children && !collapsedIds.has(node.id)) {
+          node.children.forEach(walk);
+        }
+      }
+      walk(TREE_DATA);
+      return list;
+    }
+
+    function matchesQuery(node, q) {
+      if (!q) return false;
+      const hay = [
+        node.label,
+        node.sub,
+        node.file,
+        node.desc,
+        ...(node.metrics || [])
+      ].join(" ").toLowerCase();
+      return hay.includes(q);
+    }
+
+    // =========================================================================
+    // SVG Rendering
+    // =========================================================================
+    const svgEl = document.getElementById("mindmap-svg");
+    const viewportGroup = document.getElementById("viewport-group");
+    const edgesLayer = document.getElementById("edges-layer");
+    const nodesLayer = document.getElementById("nodes-layer");
+
+    function svgElCreate(tag, attrs = {}) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, String(v));
+      }
+      return el;
+    }
+
+    function render() {
+      computeLayout();
+      const visible = getVisibleNodes();
+
+      const cardBg = getCssVar("--card");
+      const borderCol = getCssVar("--border");
+      const fgCol = getCssVar("--foreground");
+      const mutedCol = getCssVar("--muted-foreground");
+      const primaryCol = getCssVar("--primary");
+      const primaryFg = getCssVar("--primary-foreground");
+
+      const q = searchTerm.trim().toLowerCase();
+      const matchedIds = new Set();
+      if (q) {
+        visible.forEach((n) => {
+          if (matchesQuery(n, q)) matchedIds.add(n.id);
+        });
+      }
+
+      const matchBadge = document.getElementById("match-count");
+      if (q) {
+        matchBadge.textContent = `· ${matchedIds.size} match${matchedIds.size === 1 ? "" : "es"}`;
+        matchBadge.classList.remove("hidden");
+      } else {
+        matchBadge.classList.add("hidden");
+      }
+
+      edgesLayer.innerHTML = "";
+      nodesLayer.innerHTML = "";
+
+      visible.forEach((node) => {
+        if (!node._parent) return;
+        const p = node._parent;
+        const dir = node._dir || 1;
+        const x1 = p._x + (dir === 1 ? p._w / 2 : -p._w / 2);
+        const y1 = p._y;
+        const x2 = node._x + (dir === 1 ? -node._w / 2 : node._w / 2);
+        const y2 = node._y;
+        const dx = Math.abs(x2 - x1) * 0.52;
+        const cx1 = x1 + dir * dx;
+        const cx2 = x2 - dir * dx;
+
+        const accent = getCssVar(node._colorVar);
+        const isHighlighted = !q || matchedIds.has(node.id) || matchedIds.has(p.id);
+        const isSelectedEdge = node.id === selectedId || p.id === selectedId;
+
+        const path = svgElCreate("path", {
+          d: `M ${x1} ${y1} C ${cx1} ${y1}, ${cx2} ${y2}, ${x2} ${y2}`,
+          stroke: accent,
+          "stroke-width": isSelectedEdge ? 3 : (node._depth === 1 ? 2.4 : 1.7),
+          "stroke-opacity": isHighlighted ? (isSelectedEdge ? 0.95 : 0.65) : 0.14,
+          class: "edge-path"
+        });
+        edgesLayer.appendChild(path);
+      });
+
+      visible.forEach((node) => {
+        const accent = getCssVar(node._colorVar);
+        const isRoot = node._depth === 0;
+        const isSelected = node.id === selectedId;
+        const isMatch = q && matchedIds.has(node.id);
+        const isDimmed = q && !isMatch && !isRoot;
+
+        const g = svgElCreate("g", {
+          class: `node-group${isDimmed ? " dimmed" : ""}`,
+          transform: `translate(${node._x - node._w / 2}, ${node._y - node._h / 2})`
+        });
+
+        g.appendChild(svgElCreate("rect", {
+          width: node._w,
+          height: node._h,
+          rx: isRoot ? 14 : 10,
+          ry: isRoot ? 14 : 10,
+          fill: isRoot ? primaryCol : cardBg,
+          stroke: isSelected || isMatch ? accent : (isRoot ? primaryCol : borderCol),
+          "stroke-width": isSelected || isMatch ? 2.5 : 1.2,
+          class: "node-rect"
+        }));
+
+        if (!isRoot) {
+          const barX = node._dir === -1 ? node._w - 5 : 0;
+          g.appendChild(svgElCreate("rect", {
+            x: barX,
+            y: 0,
+            width: 5,
+            height: node._h,
+            rx: 2,
+            fill: accent
+          }));
+        }
+
+        const textX = isRoot ? node._w / 2 : (node._dir === -1 ? node._w - 14 : 14);
+        const anchor = isRoot ? "middle" : (node._dir === -1 ? "end" : "start");
+        const titleEl = svgElCreate("text", {
+          x: textX,
+          y: isRoot ? 29 : (node._depth === 1 ? 22 : 19),
+          "text-anchor": anchor,
+          fill: isRoot ? primaryFg : fgCol,
+          "font-size": isRoot ? 13.5 : (node._depth === 1 ? 12.5 : 12),
+          "font-weight": isRoot || node._depth === 1 ? 650 : 600
+        });
+        titleEl.textContent = node.label;
+        g.appendChild(titleEl);
+
+        if (node.sub) {
+          const subEl = svgElCreate("text", {
+            x: textX,
+            y: isRoot ? 48 : (node._depth === 1 ? 39 : 35),
+            "text-anchor": anchor,
+            fill: isRoot ? primaryFg : mutedCol,
+            "fill-opacity": isRoot ? 0.88 : 1,
+            "font-size": 11
+          });
+          subEl.textContent = node.sub;
+          g.appendChild(subEl);
+        }
+
+        g.addEventListener("click", (e) => {
+          e.stopPropagation();
+          selectNode(node.id);
+        });
+
+        if (node.children && node.children.length > 0 && !isRoot) {
+          const isCollapsed = collapsedIds.has(node.id);
+          const dir = node._dir || 1;
+          const bx = dir === 1 ? node._w + 1 : -1;
+          const by = node._h / 2;
+
+          const toggleG = svgElCreate("g", {
+            transform: `translate(${bx}, ${by})`,
+            style: "cursor: pointer;"
+          });
+          toggleG.appendChild(svgElCreate("circle", {
+            r: 9,
+            fill: isCollapsed ? accent : cardBg,
+            stroke: accent,
+            "stroke-width": 1.6
+          }));
+          const sym = svgElCreate("text", {
+            x: 0,
+            y: 3.8,
+            "text-anchor": "middle",
+            fill: isCollapsed ? primaryFg : accent,
+            "font-size": 12,
+            "font-weight": 700
+          });
+          sym.textContent = isCollapsed ? "+" : "−";
+          toggleG.appendChild(sym);
+
+          toggleG.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (collapsedIds.has(node.id)) collapsedIds.delete(node.id);
+            else collapsedIds.add(node.id);
+            render();
+          });
+
+          g.appendChild(toggleG);
+        }
+
+        nodesLayer.appendChild(g);
+      });
+
+      applyTransform();
+    }
+
+    // =========================================================================
+    // Inspector Panel
+    // =========================================================================
+    function selectNode(id) {
+      const node = nodeIndex.get(id);
+      if (!node) return;
+      selectedId = id;
+
+      const badge = document.getElementById("insp-badge");
+      const stats = document.getElementById("insp-stats");
+      const title = document.getElementById("insp-title");
+      const file = document.getElementById("insp-file");
+      const desc = document.getElementById("insp-desc");
+      const metricsUl = document.getElementById("insp-metrics");
+      const childrenDiv = document.getElementById("insp-children");
+      const childrenWrap = document.getElementById("insp-children-wrap");
+
+      const levelLabels = ["Core System", "Architectural Pillar", "Component / Rule"];
+      badge.textContent = levelLabels[Math.min(node._depth, 2)];
+      badge.style.backgroundColor = getCssVar(node._colorVar);
+
+      const childCount = node.children ? node.children.length : 0;
+      stats.textContent = childCount > 0 ? `${childCount} sub-node${childCount === 1 ? "" : "s"}` : "Leaf detail";
+      title.textContent = node.label;
+      file.textContent = node.file || "";
+      desc.textContent = node.desc || "";
+
+      metricsUl.innerHTML = "";
+      (node.metrics || []).forEach((m) => {
+        const li = document.createElement("li");
+        li.className = "metric-item";
+        const dot = document.createElement("span");
+        dot.className = "metric-dot";
+        dot.style.background = getCssVar(node._colorVar);
+        const span = document.createElement("span");
+        span.textContent = m;
+        li.appendChild(dot);
+        li.appendChild(span);
+        metricsUl.appendChild(li);
+      });
+
+      childrenDiv.innerHTML = "";
+      if (childCount > 0) {
+        childrenWrap.classList.remove("hidden");
+        node.children.forEach((child) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "child-chip";
+          btn.textContent = child.label;
+          btn.addEventListener("click", () => {
+            collapsedIds.delete(node.id);
+            selectNode(child.id);
+          });
+          childrenDiv.appendChild(btn);
+        });
+      } else {
+        childrenWrap.classList.add("hidden");
+      }
+
+      render();
+    }
+
+    // =========================================================================
+    // Pan, Zoom & Fit-to-Screen
+    // =========================================================================
+    function applyTransform() {
+      viewportGroup.setAttribute("transform", `translate(${panX}, ${panY}) scale(${scale})`);
+      document.getElementById("zoom-readout").textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    function fitToScreen() {
+      computeLayout();
+      const visible = getVisibleNodes();
+      if (visible.length === 0) return;
+
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      visible.forEach((n) => {
+        minX = Math.min(minX, n._x - n._w / 2 - 20);
+        maxX = Math.max(maxX, n._x + n._w / 2 + 20);
+        minY = Math.min(minY, n._y - n._h / 2 - 20);
+        maxY = Math.max(maxY, n._y + n._h / 2 + 20);
+      });
+
+      const rect = svgEl.getBoundingClientRect();
+      const pad = 42;
+      const contentW = Math.max(1, maxX - minX);
+      const contentH = Math.max(1, maxY - minY);
+      const availW = Math.max(200, rect.width - pad * 2);
+      const availH = Math.max(200, rect.height - pad * 2);
+
+      scale = Math.min(1.15, Math.max(0.35, Math.min(availW / contentW, availH / contentH)));
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      panX = rect.width / 2 - cx * scale;
+      panY = rect.height / 2 - cy * scale;
+      applyTransform();
+    }
+
+    const canvasWrap = document.getElementById("canvas-wrap");
+    canvasWrap.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      isDragging = true;
+      dragStartX = e.clientX - panX;
+      dragStartY = e.clientY - panY;
+      canvasWrap.classList.add("dragging");
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!isDragging) return;
+      panX = e.clientX - dragStartX;
+      panY = e.clientY - dragStartY;
+      applyTransform();
+    });
+    window.addEventListener("mouseup", () => {
+      isDragging = false;
+      canvasWrap.classList.remove("dragging");
+    });
+
+    canvasWrap.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const rect = svgEl.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const factor = e.deltaY < 0 ? 1.1 : 0.9;
+      const nextScale = Math.min(2.2, Math.max(0.3, scale * factor));
+      const ratio = nextScale / scale;
+      panX = mx - (mx - panX) * ratio;
+      panY = my - (my - panY) * ratio;
+      scale = nextScale;
+      applyTransform();
+    }, { passive: false });
+
+    // =========================================================================
+    // Toolbar Actions
+    // =========================================================================
+    const searchInput = document.getElementById("search-input");
+    const clearBtn = document.getElementById("clear-search");
+
+    searchInput.addEventListener("input", () => {
+      searchTerm = searchInput.value;
+      clearBtn.classList.toggle("hidden", !searchTerm);
+      if (searchTerm.trim()) {
+        const q = searchTerm.trim().toLowerCase();
+        nodeIndex.forEach((n) => {
+          if (matchesQuery(n, q)) {
+            let p = n._parent;
+            while (p) {
+              collapsedIds.delete(p.id);
+              p = p._parent;
+            }
+          }
+        });
+      }
+      render();
+    });
+
+    clearBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      searchTerm = "";
+      clearBtn.classList.add("hidden");
+      render();
+    });
+
+    const btnRadial = document.getElementById("btn-radial");
+    const btnTree = document.getElementById("btn-tree");
+
+    btnRadial.addEventListener("click", () => {
+      layoutMode = "balanced";
+      btnRadial.classList.add("active");
+      btnTree.classList.remove("active");
+      render();
+      fitToScreen();
+    });
+
+    btnTree.addEventListener("click", () => {
+      layoutMode = "tree";
+      btnTree.classList.add("active");
+      btnRadial.classList.remove("active");
+      render();
+      fitToScreen();
+    });
+
+    document.getElementById("btn-expand").addEventListener("click", () => {
+      collapsedIds.clear();
+      render();
+      fitToScreen();
+    });
+
+    document.getElementById("btn-collapse").addEventListener("click", () => {
+      TREE_DATA.children.forEach((c) => collapsedIds.add(c.id));
+      render();
+      fitToScreen();
+    });
+
+    document.getElementById("btn-fit").addEventListener("click", () => fitToScreen());
+
+    document.getElementById("btn-zoom-in").addEventListener("click", () => {
+      scale = Math.min(2.2, scale * 1.15);
+      applyTransform();
+    });
+
+    document.getElementById("btn-zoom-out").addEventListener("click", () => {
+      scale = Math.max(0.3, scale * 0.87);
+      applyTransform();
+    });
+
+    themeBtn.addEventListener("click", () => {
+      rootHtml.classList.toggle("dark");
+      syncThemeButton();
+      selectNode(selectedId);
+    });
+
+    window.addEventListener("resize", () => fitToScreen());
+
+    // Initial Boot
+    selectNode("root");
+    requestAnimationFrame(() => fitToScreen());
+  </script>
+</body>
+</html>

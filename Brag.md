@@ -51,6 +51,69 @@ This file tracks completed work, current work, and future plans for the HR Polic
 > - **Checkpoint 2 (Phase 2 / V2)** (`git tag: v2.0-checkpoint`): Everything completed from 2026-11-25 through 2026-11-27 (`d0c3e34`) covering the embeddable website popover UI, fresh-chat-on-open behavior, expanded greeting/chitchat routing, Adaptive Scope & Zero-Filler prompting, and tightened RAG retrieval (`topK = 3`, `minScore = 0.55`).
 > - **Part 3 (Phase 3 / V3)**: Everything implemented after Checkpoint 2 belongs to Part 3.
 
+### 2026-12-01 (Part 3 — PRD, Workflow, Agent Logic & Persistent Technical Walkthrough Documentation)
+
+#### Completed
+- Created and consolidated the full documentation suite under `docs/`:
+  - `docs/PRD.md`: Full Product Requirements Document covering vision, problem statement, 8 supported Studio OS roles, FR-1 through FR-9 functional requirements, NFRs & verified benchmark baselines, API contracts, phase history, and roadmap.
+  - `docs/WORKFLOW.md`: Detailed system and operational workflows with Mermaid diagrams for offline PDF indexing, Naive Bayes intent training, the 10-stage `/api/chat` waterfall & 6-path exit matrix, client session/streaming state machine, and maintenance runbook.
+  - `docs/AGENT_LOGIC.md`: Complete Waterfall Hybrid Agent specification detailing Layer A input guardrails, Step 0 abbreviation normalization, stopword-preserving Naive Bayes probability/margin routing, context-rewrite gate & durable memory extraction, 3-step category-filtered hybrid RAG formulas, Layer B XML prompt engineering & failover, Layer C atomic PII/secret redaction, and multi-turn execution traces.
+  - `docs/Walkthrough.md`: Comprehensive living end-to-end technical walkthrough covering system architecture, offline pipelines, the 10-stage `/api/chat` lifecycle, 3-layer security guardrails, Step 0 query normalization, category-filtered hybrid RAG, frontend popover UX, optional Supabase persistence, verification benchmarks, and operational runbooks.
+  - `docs/MINDMAP.md` & `docs/mindmap.html`: Detailed visual Mermaid + hierarchical architecture mindmap and a standalone offline-ready interactive HTML mindmap explorer (pan/zoom, search, Balanced/Tree layouts, Light/Dark theme toggle, Node Inspector) spanning all 8 system pillars.
+- Updated `AGENTS.md`, `README.md`, and all `docs/` files with a mandatory 8-file live documentation sync rule so `README.md`, `Brag.md`, `docs/PRD.md`, `docs/WORKFLOW.md`, `docs/AGENT_LOGIC.md`, `docs/Walkthrough.md`, `docs/MINDMAP.md`, and `docs/mindmap.html` are always updated together on every change.
+
+### 2026-11-30 (Part 3 — 3-Layer Guardrail Middleware: Security, PII Redaction & Content Moderation)
+
+#### Completed
+- Created zero-latency guardrail middleware `lib/guardrails.js`:
+  - **Layer A (`inspectUserInput`)**: Strips zero-width and Unicode tag characters (`[\u200B-\u200D\uFEFF\u{E0000}-\u{E007F}]`), enforces a `1500`-character payload limit (`INPUT_TOO_LONG`), blocks prompt-injection / jailbreak / secret-extraction attempts (`PROMPT_INJECTION`) with an opaque refusal, and blocks abusive/harassing/violent/self-harm prompts (`CONTENT_MODERATION`) with a neutral refusal (`0` embedding or LLM calls).
+  - **Layer B (`ANTI_INJECTION_SYSTEM_DIRECTIVE` & `GEMINI_SAFETY_SETTINGS`)**: Wraps retrieved chunks in `<retrieved_policy_context>...</retrieved_policy_context>` and user input in `<user_query>...</user_query>` with an explicit untrusted-data anti-injection directive at the top of `BASE_SYSTEM_INSTRUCTION`, plus explicit Gemini `safetySettings` (`HARM_CATEGORY_HARASSMENT`, `HARM_CATEGORY_HATE_SPEECH`, `HARM_CATEGORY_SEXUALLY_EXPLICIT`, `HARM_CATEGORY_DANGEROUS_CONTENT` at `BLOCK_MEDIUM_AND_ABOVE`).
+  - **Layer C (`sanitizeAssistantOutput`)**: Masks Gemini API keys (`AIza...`), JWTs (`eyJ...`), Postgres connection URLs, sensitive env var names (`GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`), Aadhaar numbers (`[REDACTED_AADHAAR]`), PAN numbers (`[REDACTED_PAN]`), Indian mobile numbers (`[REDACTED_PHONE]`), and personal emails (`[REDACTED_EMAIL]`) while preserving official generic support emails and API routes (`/login`, `/api/webhooks/blocker`, `/api/hr/create-user`).
+- Wired all three layers into `app/api/chat/route.js` (input guard runs first with server-side `console.warn` audit logging and optional Supabase persistence; post-LLM output redaction runs across the complete assembled reply before streaming to the client and saving to Supabase so secrets/PII split across streamed tokens cannot leak).
+- Added and ran `scripts/test-guardrails.js`, passing prompt-injection block, Unicode smuggling & length guard, content-moderation block, full secret + Indian PII output redaction, and zero false positives on valid HR/OS queries (including `"delete a user in /hr"`).
+
+### 2026-11-30 (Part 3 — Fast-Path `OUT_OF_SCOPE` Guardrail & Confidence Margin Exposure)
+
+#### Completed
+- Upgraded `classifyIntent()` in `lib/intent-classifier.js` to normalize Naive Bayes scores into positive probabilities (supporting both positive likelihoods and softmax-normalized negative log-likelihoods), export `OUT_OF_SCOPE_MARGIN_THRESHOLD = 1.75`, and return `{ intent, confidence, runnerUpIntent, confidenceMargin, allScores }`.
+- Added the `FAST_OUT_OF_SCOPE` short-circuit in `app/api/chat/route.js` immediately after `normalizeUserQuery()` and `classifyIntent()`:
+  - When `intent === "OUT_OF_SCOPE"` and `confidenceMargin >= 1.75`, bypasses `gemini-embedding-001`, `searchPolicyChunks()`, and `gemini-3.1-flash-lite` completely, streams a polite randomized deflection response tagged with `route: "FAST_OUT_OF_SCOPE"` (plus `confidence`, `runnerUpIntent`, `confidenceMargin`), and persists both user and assistant messages to Supabase `chatbot_messages`.
+  - When `confidenceMargin < 1.75`, safely falls through to `POLICY_RAG` retrieval without false blocking.
+- Added `"csv"` and `"comma separated values"` to `CATEGORY_KEYWORDS.hr_admin` in `lib/rag-engine.js` so normalized CSV upload queries pre-filter directly to `hr_admin`.
+- Added and ran `scripts/verify-out-of-scope.js`, confirming `FAST_OUT_OF_SCOPE` on `"what is the weather in mumbai today"` (`811.84x`) and `"write a python script to sort an array"` (`434.42x`), `POLICY_RAG` → `hr_admin` → `chunk-10` on `"how do I upload legacy csv records"`, and safe fallthrough to RAG on borderline `"best laptop for cad work"` (`1.50x < 1.75x`).
+
+### 2026-11-30 (Part 3 — Step 0 Abbreviation Normalization, 54-Query RAG Benchmark & Shorthand Retraining)
+
+#### Completed
+- Added standalone 54-query RAG evaluation benchmark `scripts/test-metadata-rag.js` (auditing all 18 chunk tags and measuring Category Accuracy, Recall@3 `88.9%`, Rank #1 `77.8%`, MRR `0.8302`, Fallback Rate `3.7%`, and 3 cross-section edge cases with zero LLM generation calls).
+- Built Step 0 abbreviation & slang normalization dictionary (`data/abbreviations.json` synced with `data/chatbot_abbreviations_slang_training_reference.md`) and `lib/query-normalizer.js` (`normalizeUserQuery(rawQuery)` -> `{ originalQuery, normalizedQuery }`) covering 9 multi-word phrases (expanded longest-first) and 152 general + Archemist Studio OS domain shorthands while protecting `/routes`, `ctrl+k`, `@mentions`, and `06:30 pm` time suffixes.
+- Wired `normalizeUserQuery` across the entire pipeline:
+  - `lib/intent-features.js` and `scripts/train-intent.js` (shared training & runtime normalized vocabulary).
+  - `lib/rag-engine.js` (re-exported `normalizeUserQuery`, added canonical expanded forms like `"good for construction"`, `"computer aided design"`, `"three dimensional"`, `"session log"` to `CATEGORY_KEYWORDS`, and normalized inputs inside `detectQueryCategory` and `searchPolicyChunksWithMeta`).
+  - `app/api/chat/route.js` (Step 0 normalization before `classifyIntent`, `getChitchatReply`, `needsContextRewrite` / `routeAndRewrite`, `searchPolicyChunks`, and Gemini prompt construction while preserving original user text in Supabase `chatbot_messages`).
+- Appended 8 balanced shorthand utterances per class into `data/intent-dataset.json` (44 samples/class, 176 total) and retrained/re-serialized `data/intent-model.json` (`1039` learned unigram+bigram features).
+- Added and ran `scripts/verify-abbreviations.js`, verifying full dictionary idempotency, protected tokens, `"how r u ?"` -> `"how are you"` (`CHITCHAT`, `1.15ms`), `"chk my cl & sl bal"` -> `"check my casual leave & sick leave balance"` (`DB_LOOKUP`), `"whr to upload dsr photos asap"` -> `site_dsr` (`chunk-11`, `0.8725`), `"gfc rev rules"` -> `architecture_design` (`chunk-13`, `0.8055` + `chunk-14`), and mixed greeting + shorthand guardrail routing to `POLICY_RAG`.
+
+#### Issues or Decisions
+- Ensured strict idempotency across all 161 dictionary mappings (no expansion value contains another standalone dictionary key, e.g., `"3d"` -> `"three dimensional"`) and protected special tokens (`ctrl+k`, `/hr`, `@mention`, `06:30 pm`) from accidental single-word expansion (`k`, `hr`, `pm`).
+
+### 2026-11-30 (Part 3 — Archemist Studio OS v1 Category Metadata Filtering)
+
+#### Completed
+- Implemented deterministic zero-LLM section-`category` metadata auto-tagging in `lib/rag-engine.js` (`CATEGORY_KEYWORDS`, `detectChunkCategory`, `detectDocVersion`, `buildChunkMetadata`) and `scripts/build-index.js` aligned to the 7 sections of `private-docs/archemist-studio-os-policy.pdf` without role restrictions or `allowedRoles`.
+- Regenerated `data/vector-store.json` (18 chunks, `docVersion: "v2.0"`) with structured `metadata: { category, sectionTitle, docVersion }` only:
+  - Category distribution: `overview: 1`, `navigation_attendance: 3`, `hr_admin: 6`, `site_dsr: 3`, `architecture_design: 1`, `procurement_vendor: 2`, `troubleshooting_faq: 2`.
+- Implemented `detectQueryCategory(query)` and upgraded `searchPolicyChunks(query, options)` / `searchPolicyChunksWithMeta(query, options)` in `lib/rag-engine.js` (`{ topK = 3, minScore = 0.55 }`):
+  - Step A: Pre-filters chunks by `chunk.metadata.category === detectedCategory` whenever `detectedCategory !== null`.
+  - Step B: Runs 768-dim cosine similarity (`gemini-embedding-001`) + Porter/Jaro-Winkler keyword bonus strictly on the pre-filtered pool.
+  - Step C: Safe Fallback Guard automatically re-runs retrieval across all chunks (`category = null`) whenever `detectedCategory !== null` yields `< 2` matches or top score `< minScore`.
+- Updated `app/api/chat/route.js` to call `searchPolicyChunks(rewrittenQuery)` directly (zero employee `role` lookups in Supabase) and format `<POLICY_CONTEXT>` entries as `[${chunk.metadata.sectionTitle}] ${chunk.text}` while preserving existing UI components, Naive Bayes routing, and Supabase chat schemas.
+- Verified with `scripts/verify-metadata-filter.js`: confirmed zero `allowedRoles` in `data/vector-store.json`, accurate pre-filtering across all 6 operational categories (`navigation_attendance`, `hr_admin`, `site_dsr`, `architecture_design`, `procurement_vendor`, `troubleshooting_faq`), broad multi-section queries (`category: null`), and Safe Fallback Guard recovery on sparse `architecture_design` (`chunk-13` + `chunk-14`).
+
+#### Issues or Decisions
+- Kept metadata filtering strictly topic/section-scoped (`category`, `sectionTitle`, `docVersion`) with zero RBAC gating or extra Supabase `role` queries so retrieval remains fast, stateless, and universally accessible across all 18 policy chunks.
+- Restricted stem-based category matching in `detectQueryCategory` to single plain alphabetic keywords (`>= 4` chars) while matching multi-word phrases and special tokens (`09:30`, `ctrl+k`, `cmd+k`, `@mention`, `tab close`, `not opening`) via dedicated regexes to prevent stopword-stripped false category collisions.
+
 ### 2026-11-28 (Part 3 — PDF-Driven Intent Training Pipeline & Serialized Naive Bayes Model)
 
 #### Completed
