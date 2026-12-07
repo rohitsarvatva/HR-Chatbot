@@ -51,6 +51,16 @@ This file tracks completed work, current work, and future plans for the HR Polic
 > - **Checkpoint 2 (Phase 2 / V2)** (`git tag: v2.0-checkpoint`): Everything completed from 2026-11-25 through 2026-11-27 (`d0c3e34`) covering the embeddable website popover UI, fresh-chat-on-open behavior, expanded greeting/chitchat routing, Adaptive Scope & Zero-Filler prompting, and tightened RAG retrieval (`topK = 3`, `minScore = 0.55`).
 > - **Part 3 (Phase 3 / V3)**: Everything implemented after Checkpoint 2 belongs to Part 3.
 
+### 2026-12-07 (Part 3 — Direct `natural` Submodule Imports for Vercel Serverless Compatibility)
+
+#### Completed
+- Replaced root `import natural from "natural"` with direct submodule imports across all 4 server-side/script consumers so `SentimentAnalyzer.js` and `afinn-165` are never loaded at runtime (preventing Vercel serverless crashes and reducing cold-start overhead):
+  - `lib/nlp-matcher.js`: `natural/lib/natural/stemmers/porter_stemmer.js`, `natural/lib/natural/tokenizers/regexp_tokenizer.js` (`{ WordTokenizer }`), and `natural/lib/natural/distance/jaro-winkler_distance.js`
+  - `lib/intent-features.js`: `natural/lib/natural/stemmers/porter_stemmer.js`
+  - `lib/intent-classifier.js`: `natural/lib/natural/classifiers/bayes_classifier.js`
+  - `scripts/train-intent.js`: `natural/lib/natural/classifiers/bayes_classifier.js`
+- Verified via Node ESM smoke test (`require.cache` confirms `0` `sentiment`/`afinn` modules loaded), `npm run intent:train` (320 samples, 2,063 features), and `npm run build` (clean production build).
+
 ### 2026-12-03 (Part 3 — Per-User Adaptive Preference & Feedback Memory System (`chatbot_user_memory`))
 
 #### Completed

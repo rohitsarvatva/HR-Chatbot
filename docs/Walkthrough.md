@@ -27,7 +27,7 @@ The chatbot is designed around five core engineering principles:
 | **Styling** | Tailwind CSS `4.3.5` | Popover widget and responsive layout in [page.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/page.js) |
 | **Embeddings** | Google Gemini `gemini-embedding-001` (`@google/genai` `^3.4.0`) | 768-dim vectors (`RETRIEVAL_DOCUMENT` at index time, `RETRIEVAL_QUERY` at runtime) |
 | **Generation & Routing** | `GEMINI_CHAT_MODEL` / `GEMINI_ROUTING_MODEL` (default `gemini-3.1-flash-lite`) | Failover stream chain (`CHAT_MODEL` → `gemini-3.5-flash-lite` → `gemini-3.8-flash`) + JSON follow-up rewriting |
-| **Local NLP** | `natural` `^8.2.6` | `BayesClassifier`, `PorterStemmer`, `WordTokenizer`, `JaroWinklerDistance` (strictly server-side) |
+| **Local NLP** | `natural` `^8.2.6` (direct submodules) | `bayes_classifier.js`, `porter_stemmer.js`, `regexp_tokenizer.js` (`WordTokenizer`), `jaro-winkler_distance.js` (strictly server-side; bypasses `SentimentAnalyzer`/`afinn-165` for Vercel serverless compatibility) |
 | **PDF Parsing** | `pdf-parse` `^2.4.5` | Offline text extraction from `archemist-studio-os-policy.pdf` |
 | **Persistence** | Browser `localStorage` + optional `@supabase/supabase-js` `^2.119.2` | Local sessions & durable facts; optional `user_profiles`, `chatbot_sessions`, `chatbot_messages` tables |
 

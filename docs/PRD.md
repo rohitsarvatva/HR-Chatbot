@@ -149,7 +149,7 @@ The Archemist Studio OS v1 policy manual serves eight internal access roles (all
 | **Retrieval Ranking (Rank #1 & MRR)** | `>= 75%` Rank #1, `>= 0.80` MRR | **`77.8%`** Rank #1, **`0.8302`** MRR, **`3.7%`** Fallback Rate |
 | **Guardrail False Positives** | `0%` false blocks on legitimate HR/OS operational queries | **`0`** false positives verified (`scripts/test-guardrails.js`, including `"delete a user in /hr"`) |
 | **Reliability & Resilience** | Automatic retry on transient `429`/`503` + model fallback | 4-attempt exponential backoff on embeddings; 3-model × 2-attempt failover on generation |
-| **Server-Side Isolation** | `natural` and `pdf-parse` must never leak into client bundles | Enforced via `serverExternalPackages: ["pdf-parse", "natural"]` in `next.config.mjs` |
+| **Server-Side Isolation** | `natural` and `pdf-parse` must never leak into client bundles and must avoid loading `SentimentAnalyzer`/`afinn-165` on serverless | Enforced via `serverExternalPackages: ["pdf-parse", "natural"]` in `next.config.mjs` plus direct `natural` submodule imports (`porter_stemmer.js`, `regexp_tokenizer.js`, `jaro-winkler_distance.js`, `bayes_classifier.js`) |
 | **Serverless Deployability** | Include `data/*` artifacts in traced API bundles | Enforced via `outputFileTracingIncludes: { "/api/**/*": ["./data/**/*"] }` |
 | **Data Privacy** | Zero leakage of API keys, JWTs, DB URLs, Aadhaar, PAN, mobile numbers, personal emails | Atomic full-reply Layer C redaction before client emission and DB write |
 

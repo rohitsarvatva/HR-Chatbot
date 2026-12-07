@@ -942,7 +942,7 @@
               label: "Intent Training Pipeline",
               sub: "generate-intent-data + train-intent",
               file: "scripts/generate-intent-data.js · scripts/train-intent.js",
-              desc: "Combines curated 5-policy queries with batched per-policy gemini-3.1-flash-lite structured JSON generation, balances 4 classes (80/class), and serializes BayesClassifier.",
+              desc: "Combines curated 5-policy queries with batched per-policy gemini-3.1-flash-lite structured JSON generation, balances 4 classes (80/class), and serializes BayesClassifier via direct natural submodules (bypassing SentimentAnalyzer/afinn-165).",
               metrics: [
                 "80 balanced utterances/class (320 total, 2,063 features)",
                 "OUT_OF_SCOPE guardrail: conf >= 0.55 & margin >= 1.75x",

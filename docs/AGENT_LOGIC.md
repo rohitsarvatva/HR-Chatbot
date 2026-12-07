@@ -8,7 +8,7 @@ This document specifies the complete decision architecture, mathematical scoring
 
 ## 1. Architectural Pattern: Waterfall Hybrid Agent
 
-Rather than delegating every step to an expensive generalist LLM, Rohit AI uses a **Waterfall Hybrid Agent** pattern that combines **deterministic rules**, **classical statistical NLP (`natural`)**, **dense semantic retrieval (`gemini-embedding-001`)**, and **constrained generative synthesis (`gemini-3.1-flash-lite`)**:
+Rather than delegating every step to an expensive generalist LLM, Rohit AI uses a **Waterfall Hybrid Agent** pattern that combines **deterministic rules**, **classical statistical NLP (direct `natural` submodules: `porter_stemmer.js`, `regexp_tokenizer.js`, `jaro-winkler_distance.js`, `bayes_classifier.js` — bypassing `SentimentAnalyzer`/`afinn-165`)**, **dense semantic retrieval (`gemini-embedding-001`)**, and **constrained generative synthesis (`gemini-3.1-flash-lite`)**:
 
 | Decision Tier | Engine | Latency | Role in Agent Architecture |
 | --- | --- | :---: | --- |

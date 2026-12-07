@@ -113,7 +113,7 @@ flowchart TD
     - **Protected Tokens**: Skips `/routes`, `@mentions`, `ctrl+k` shortcuts, and `06:30 pm` time suffixes
     - **Guarantees**: 100% idempotent across all 161 entries; original user text preserved for Supabase logging
   - **4. Sub-Millisecond Naive Bayes Intent Router** ([lib/intent-classifier.js](../lib/intent-classifier.js), [lib/intent-features.js](../lib/intent-features.js))
-    - **Model**: Serialized `data/intent-model.json` restored once at startup (`176` balanced samples = `44 × 4` classes, `1,039` Porter-stemmed unigram + bigram features, **retaining stopwords**)
+    - **Model**: Serialized `data/intent-model.json` restored once at startup via direct `natural` submodules (`bayes_classifier.js`, `porter_stemmer.js` — bypassing `SentimentAnalyzer`/`afinn-165` for serverless cold-start safety) (`320` balanced samples = `80 × 4` classes, `2,063` Porter-stemmed unigram + bigram features, **retaining stopwords**)
     - **Probability & Margin**: Normalizes positive likelihoods or log-likelihoods (softmax) to compute `confidenceMargin = P(top) / P(runnerUp)`
     - **Routing Guardrails**: `CHITCHAT >= 2.0x` (zero-cost deterministic reply), `FAST_OUT_OF_SCOPE >= 1.75x` (4 randomized deflections, zero API calls), `< 1.05x` ambiguity defaults to `POLICY_RAG`, `DB_LOOKUP` classified and ready for future live Supabase lookup hooks
   - **5. Conversational Context & Selective Memory** ([app/api/chat/route.js](../app/api/chat/route.js))

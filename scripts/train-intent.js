@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import natural from "natural";
+import BayesClassifier from "natural/lib/natural/classifiers/bayes_classifier.js";
 import { extractIntentFeatures } from "../lib/intent-features.js";
 import { normalizeUserQuery } from "../lib/query-normalizer.js";
 
@@ -36,7 +36,7 @@ function main() {
     );
   }
 
-  const classifier = new natural.BayesClassifier();
+  const classifier = new BayesClassifier();
   const classSummary = [];
 
   for (const [label, utterances] of Object.entries(intents)) {
