@@ -51,6 +51,80 @@ This file tracks completed work, current work, and future plans for the HR Polic
 > - **Checkpoint 2 (Phase 2 / V2)** (`git tag: v2.0-checkpoint`): Everything completed from 2026-11-25 through 2026-11-27 (`d0c3e34`) covering the embeddable website popover UI, fresh-chat-on-open behavior, expanded greeting/chitchat routing, Adaptive Scope & Zero-Filler prompting, and tightened RAG retrieval (`topK = 3`, `minScore = 0.55`).
 > - **Part 3 (Phase 3 / V3)**: Everything implemented after Checkpoint 2 belongs to Part 3.
 
+### 2026-12-03 (Part 3 — Per-User Adaptive Preference & Feedback Memory System (`chatbot_user_memory`))
+
+#### Completed
+- **Strict Per-User Auth Resolver & Full Profile Metadata (`lib/supabaseServer.ts`)**:
+  - Added `resolveAuthenticatedUser(request, { userEmail, sessionId })` resolving verified employee UUIDs (`auth.users(id)` / `user_profiles.id`) via (1) Supabase Auth Bearer JWT or `@supabase/ssr` session cookies (`supabase.auth.getUser`), (2) verified `user_profiles.email`, or (3) verified `chatbot_sessions.user_id` ownership — with **zero shared/global fallback ID** so unauthenticated turns skip memory safely.
+  - Expanded `EmployeeProfile` and added `formatEmployeeProfileContext()` covering `department`, `designation`, `employment_type`, `work_location`, `role_title`, and `role`.
+- **Per-User Feedback Detector & Adaptive Memory Engine (`lib/feedback-memory.ts`)**:
+  - Built `detectFeedbackSignal()` and `detectAndProcessFeedback()` detecting positive (`"thank you"`, `"thanks"`, `"good"`, `"great"`, `"perfect"`, `"helpful"`, `"nice"`, `"awesome"`, `"got it"`, `"makes sense"`) and negative (`"no"`, `"not like this"`, `"wrong"`, `"incorrect"`, `"too long"`, `"too short"`, `"confusing"`, `"that's not what i asked"`, `"bad answer"`, `"try again"`) reactions (both standalone `< 12` words, compound standalone like `"great, very helpful!"`, and combined feedback + new questions like `"thanks, now what is the sick leave rule?"`) with false-positive guards against normal HR questions.
+  - On positive feedback (async `0ms` via `after()`), extracts 1 concise style rule via `gemini-3.1-flash-lite` JSON mode, increments `positive_count`, and upserts up to 5 deduplicated rules in `chatbot_user_memory` strictly for `user_id`.
+  - On negative feedback, logs `THUMBS_DOWN` to company-wide `chatbot_missed_queries` asynchronously for `/admin/insights` K-Means clustering, extracts 1 actionable correction rule, removes conflicting older rules, increments `negative_count`, and prepends to `preferences` (capped at 5) strictly for `user_id`.
+  - Added `getUserMemoryPrompt(userId)` injecting the employee's private `INDIVIDUAL EMPLOYEE RESPONSE PREFERENCES` block while explicitly enforcing that HR policy grounding rules always override style preferences.
+- **Chat Pipeline, Thumbs-Up/Down & "My Preferences" Drawer (`app/api/chat/route.js`, `app/api/chat/feedback/route.ts`, `app/api/chat/preferences/route.ts`, `app/page.js`)**:
+  - Integrated `resolveLastExchange()` and `detectAndProcessFeedback()` into `app/api/chat/route.js`: standalone positive replies return a warm instant acknowledgment (`0` vector searches); standalone negative replies automatically regenerate `previousUserQuery` with the newly extracted correction rule; combined feedback + new questions process feedback in background and run normal RAG on the remaining question; all `POLICY_RAG` turns inject `formatEmployeeProfileContext()` + `getUserMemoryPrompt(authenticatedUserId)`.
+  - Upgraded `POST /api/chat/feedback` to support both `THUMBS_UP` (`positive`) and `THUMBS_DOWN` (`negative`) scoped strictly to `authenticatedUserId`.
+  - Created `GET / PATCH / DELETE /api/chat/preferences` and added flexible toggleable thumbs-up/down buttons (users can switch between 👍 and 👎 or click again to undo, updating counters and removing accidental `THUMBS_DOWN` miss logs) plus a **"My Bot Preferences"** popover drawer in the chat header of `app/page.js` supporting individual rule removal, adding custom rules, and **"Reset My Preferences"**.
+- **Verification**:
+  - Passed `npm run build` cleanly and ran live multi-user isolation tests confirming unauthenticated requests return `authenticated: false`, Employee A's positive/negative/combined/thumbs-up feedback learns isolated rules and auto-regenerates `"too long"` into a 1-line grounded reply, Employee B sees `preferences: []` (`0` leakage), and `DELETE /api/chat/preferences` resets only Employee A.
+
+### 2026-12-03 (Part 3 — Non-Blocking Missed Query Logger, K-Means++ Clustering API & Admin Policy Gaps Dashboard)
+
+#### Completed
+- **Non-Blocking Missed Query Logger (`lib/missed-query-logger.ts`)**:
+  - Built `logMissedQuery({ queryText, rewrittenQuery, missReason, detectedIntent, topScore, embedding })` wrapped in full `try/catch` and scheduled via Next.js `after()` (with `void` fallback) so chat responses incur **0ms added latency** and logging failures never impact end users.
+  - Automatically generates 768-dim `gemini-embedding-001` (`outputDimensionality: 768`) vectors in the background when `embedding` is absent (e.g., `OUT_OF_SCOPE` fast-path deflections and `THUMBS_DOWN` user feedback) and formats vectors as pgvector strings (`formatPgVector`) for Supabase `chatbot_missed_queries`.
+- **Chat Route Miss Hooks & Thumbs-Down Feedback (`app/api/chat/route.js`, `app/api/chat/feedback/route.ts`, `lib/rag-engine.js`, `app/page.js`)**:
+  - Exposed true `bestScore` (pre-threshold highest hybrid score) and `queryEmbedding` from `searchPolicyChunksWithMeta` in `lib/rag-engine.js` without changing `searchPolicyChunks` return values or existing `topK = 3` / `minScore = 0.55` retrieval rules.
+  - Hooked non-blocking logging into `app/api/chat/route.js` for:
+    1. `LOW_SCORE`: `POLICY_RAG` turns returning 0 chunks above `minScore` or highest `hybridScore < 0.35` (reusing the already-computed 768-dim query vector), **plus** post-LLM missing-policy fallback detection (`isMissingPolicyReply` checking case-insensitive missing-policy phrases like `"do not contain information"`, `"does not contain information"`, `"not mentioned in the uploaded"`, `"no information regarding"`, `"please check with hr for clarification"`, etc., guarded by `alreadyLoggedMissedQuery` so missing HR sub-topics such as paternity leave or home Wi-Fi reimbursement are captured even when general Leave/Payroll chunks score `>= 0.35`).
+    2. `OUT_OF_SCOPE`: `classifyIntent()` fast-path (and zero-match borderline) `OUT_OF_SCOPE` queries, excluding Layer A guardrail blocks (`INPUT_TOO_LONG`, `PROMPT_INJECTION`, `CONTENT_MODERATION`) and trivial 1–2 character inputs.
+  - Added `POST /api/chat/feedback` accepting `{ queryText, missReason: "THUMBS_DOWN" }`, filtering guardrail-blocked/trivial inputs, scheduling background logging, and returning `{ ok: true }` immediately.
+  - Added subtle thumbs-down buttons with `"Feedback logged"` visual confirmation on assistant messages and subtle **"Policy Gaps"** links in the top header and popover header of `app/page.js`.
+- **Dependency-Free K-Means++ Clustering Engine & Admin API (`lib/kmeans.ts`, `app/api/admin/cluster-misses/route.ts`)**:
+  - Implemented pure TypeScript K-Means++ clustering with Euclidean distance, max 50 iterations, seeded multi-start lowest-inertia selection, empty-cluster recovery, and `parsePgVector()` parsing for Supabase `vector(768)` strings/arrays (zero native dependencies for Vercel).
+  - Implemented `GET /api/admin/cluster-misses` (ranked `chatbot_query_clusters` + unresolved `miss_reason` breakdown), `POST /api/admin/cluster-misses` (enforces `>= 6` unresolved embedded queries, sets `K = min(8, max(2, floor(sqrt(N / 2))))`, selects top 5 closest centroid queries per cluster, calls `gemini-3.1-flash-lite` structured JSON for `topic_title`, `summary`, and `recommended_action` in `ADD_POLICY_DOC | ADD_SHORTFORM_OR_CHUNK | RETRAIN_INTENT_CLASSIFIER`, refreshes `chatbot_query_clusters`, and updates `cluster_id` on `chatbot_missed_queries`), and `PATCH /api/admin/cluster-misses` (marks matching `chatbot_missed_queries` as `is_resolved = true` and deletes the resolved cluster card).
+- **Admin Policy Gaps Dashboard (`app/admin/insights/page.tsx`)**:
+  - Built a clean single-page UI matching the existing Tailwind palette featuring a Summary Strip (total unresolved count, `LOW_SCORE` / `OUT_OF_SCOPE` / `THUMBS_DOWN` badges, **"Run K-Means Clustering"** primary button with spinner and toast alerts) and ranked cluster cards (rank badge, topic title, query count, avg score, miss reason badge, color-coded recommended action badge, summary, sample employee questions, and **"Mark Resolved"** action).
+- **Verification**:
+  - Passed `npm run build` cleanly (zero TypeScript/Next.js errors), passed `scripts/test-guardrails.js` and `scripts/verify-out-of-scope.js`, and verified live end-to-end against Supabase (`GET /admin/insights` `200`, `< 6` `400` guard, prompt-injection & trivial-input exclusion, async `OUT_OF_SCOPE` & `THUMBS_DOWN` vector inserts, `POST /api/admin/cluster-misses` K-Means++ + `gemini-3.1-flash-lite` labeling, and `PATCH /api/admin/cluster-misses` resolution), then cleaned synthetic test rows back to 0.
+
+#### Issues or Decisions
+- Used Next.js 16 `after()` (with `void` fallback outside request scope) instead of bare unawaited promises so background Gemini embedding generation and Supabase writes complete reliably on Vercel serverless functions while adding `0ms` latency to streamed chat responses.
+- Because `app/layout.js` sets `h-full overflow-hidden` on `<html>` and `<body>` for the popover shell, gave `app/admin/insights/page.tsx` its own `h-dvh w-screen overflow-y-auto` scroll container so long cluster lists scroll smoothly.
+
+### 2026-12-02 (Part 3 — Multi-Policy 5-Document HR RAG Upgrade for Archemist & Sarvatva EPC)
+
+#### Completed
+- **Multi-Document Section-Aware Indexer (`scripts/build-index.js`, `lib/rag-engine.js`)**:
+  - Upgraded `scripts/build-index.js` to discover and parse all 5 new HR policy documents inside `private-docs/` (supporting both `.docx` via zero-dependency `zlib` WordprocessingML XML extraction and `.pdf` via `pdf-parse`, while explicitly skipping legacy `archemist-studio-os-policy.pdf`).
+  - Added `chunkPolicySections()` in `lib/rag-engine.js` to preserve logical headings, bullet lists, and intact pipe-delimited tables (Monsoon vs. Non-Monsoon late-mark table in General HR Policies v2, Disciplinary Procedure 5-step table in Disciplinary Action Policy v1, and Appendix A SHCC member table in POSH Policy v1), splitting only sections exceeding `1,200` characters with `~150`-character overlap.
+  - Attached clean structured metadata to every chunk (`policy_name`, `version`, `effective_date: "2026-12-01"`, `applicable_entities: ["Archemist Business Consultancy Pvt. Ltd.", "Sarvatva EPC & Turnkey Delivery"]`, `category`, `sectionTitle`, `docVersion`, `sourceFile`) and rebuilt `data/vector-store.json` with **54 chunks** (768-dim `gemini-embedding-001` vectors): Disciplinary Action Policy (`10`), Exit Policy (`6`), General HR Policies (`10`), Late Sitting Policy (`7`), POSH Policy (`21`).
+  - Updated `CATEGORY_KEYWORDS`, `detectChunkCategory`, `buildChunkMetadata`, `ensureChunkMetadata`, and `expandShortQuery` in `lib/rag-engine.js` for the 5 HR policy categories (`general_hr`, `late_sitting`, `exit_policy`, `disciplinary_action`, `posh_harassment`).
+- **Policy Shortforms & Abbreviations Query Expansion (`data/abbreviations.json`, `lib/query-normalizer.js`, `data/chatbot_abbreviations_slang_training_reference.md`)**:
+  - Added `shcc`, `posh`, `comp off` / `compoff` / `comp-off`, `fnf` / `f&f` / `f & f`, `ppe`, `epc` (with entity-prefix idempotency guard so `"sarvatva epc ..."` never recursively expands), `lop`, `md`, and `hrd` (**169 total entries**: 10 multi-word + 159 single-word).
+- **Expanded Naive Bayes Intent Dataset & Classifier (`scripts/generate-intent-data.js`, `data/intent-dataset.json`, `data/intent-model.json`, `lib/intent-classifier.js`)**:
+  - Expanded `scripts/generate-intent-data.js` with curated utterances spanning all 5 HR policies + batched per-policy `gemini-3.1-flash-lite` structured JSON generation (`5` batched calls) and balanced all 4 classes to **80 samples each (320 total)**.
+  - Retrained `data/intent-model.json` (**2,063 learned unigram + bigram Porter-stemmed features**) and added `OUT_OF_SCOPE_CONFIDENCE_THRESHOLD = 0.55` alongside `OUT_OF_SCOPE_MARGIN_THRESHOLD = 1.75` so valid HR queries never hit `FAST_OUT_OF_SCOPE`.
+- **Dual-Entity System Prompt, Placeholder Rules & Guardrails (`app/api/chat/route.js`, `lib/guardrails.js`, `app/page.js`, `app/api/ingest/route.js`)**:
+  - Updated `BASE_SYSTEM_INSTRUCTION` for **Archemist Business Consultancy Pvt. Ltd.** and **Sarvatva EPC & Turnkey Delivery** (effective 1st December 2026) with untrusted-context XML isolation, clean rendering of bracketed placeholders (`[30]`, `[60]`, `[site / office]`, `[Internal Committee contact]`), explicit HR redirection for unuploaded companion policies (**Travel Policy** and **IT Security Policy**), and exact policy citations.
+  - Allowlisted official HR resignation email `hr.gauri.sarvatva@gmail.com` in `lib/guardrails.js` so Layer C PII redaction preserves it intact.
+  - Updated Quick-Ask presets and preserved policy citations in `app/page.js`.
+- **Consolidated 31-Case Live Evaluation & PDF Report (`tests/hr-eval-dataset.json`, `tests/hr-eval-results.json`, `tests/hr-eval-dataset.pdf`, `scripts/run-hr-eval.js`, `scripts/export-eval-pdf.js`)**:
+  - Created `tests/hr-eval-dataset.json` combining the 20 core ground-truth evaluation cases (`#1`–`#20`) and the 11 extended multi-policy & shorthand test cases (`#21`–`#31`) with `id`, `policy_source`, `query_type`, `question`, and policy-grounded `expected_keywords` (31 total cases).
+  - Built `scripts/run-hr-eval.js` to run all 31 queries live end-to-end through Layer A guardrails, Step 0 normalization, Naive Bayes routing, 3-step Hybrid RAG, `gemini-3.1-flash-lite` generation, and Layer C redaction, scoring each case (`15%` intent + `15%` Top-3 policy retrieval + `70%` ground-truth fact coverage): achieved **100.0% mean accuracy** (**31/31** Top-3 retrieval, **31/31** intent routing, **31/31** 100% answers) stored in `tests/hr-eval-results.json`.
+  - Upgraded `scripts/export-eval-pdf.js` to export a formatted 7-page A4 landscape PDF (`tests/hr-eval-dataset.pdf`, `348.3 KB`) featuring executive KPI cards, per-policy averages, Query Type, Source + Top Chunk score, Question, Chatbot's formatted Answer, and Accuracy % per case.
+- **End-to-End Policy Evaluation Suite (`lib/system-prompt.js`, `data/policy-test-dataset.json`, `scripts/run-policy-test-suite.js`, `data/policy-test-results.json`)**:
+  - Extracted `BASE_SYSTEM_INSTRUCTION` and `formatRetrievedPolicyContext()` into shared `lib/system-prompt.js` (imported by both `app/api/chat/route.js` and `scripts/run-policy-test-suite.js` for zero prompt drift).
+  - Created an 11-query evaluation dataset (`data/policy-test-dataset.json`: 2 queries per each of the 5 HR policy files + 1 companion Travel/IT Security Policy edge case) and executed `scripts/run-policy-test-suite.js` end-to-end against live `gemini-3.1-flash-lite` + Layer A/B/C guardrails + Step 0 normalizer + Naive Bayes + Hybrid RAG: **11/11 PASSED (100.0%)**, confirming intact tables, clean placeholder rendering (`30 days` with no raw `[30]`), preserved `hr.gauri.sarvatva@gmail.com`, exact citations, and unuploaded companion-policy redirection to HR.
+- **Verification & Build**:
+  - Passed `scripts/test-guardrails.js`, `scripts/verify-abbreviations.js`, `scripts/verify-metadata-filter.js`, `scripts/verify-out-of-scope.js` (`29/29` valid HR queries routed to `POLICY_RAG` with `0` false `OUT_OF_SCOPE` blocks; Travel Policy & IT Security Policy retrieve General HR Policies v2 chunks at `0.79`/`0.78`), and `npm run build` (zero TypeScript/JavaScript errors).
+
+#### Issues or Decisions
+- The 5 new policy files placed in `private-docs/` were `.docx` files (`Disciplinary Action Policy_v1.docx`, `Exit_Policy_v1.docx`, `General_HR_Policies_v2.docx`, `Late Sitting Policy_v2 (1).docx`, `Prevention of Discrimination and Sexual Harassment Policy_v1.docx`); implemented zero-dependency `.docx` XML parsing alongside `.pdf` support (preferring `.pdf` if both exist for the same policy) so `build-index.js` handles both formats seamlessly while keeping tables 100% intact.
+- Added an entity-prefix guard (`tokens[index - 1] === "sarvatva"`) in `lib/query-normalizer.js` so `epc` -> `"sarvatva epc and turnkey delivery"` remains strictly idempotent across repeated normalization passes.
+
 ### 2026-12-01 (Part 3 — PRD, Workflow, Agent Logic & Persistent Technical Walkthrough Documentation)
 
 #### Completed
@@ -216,7 +290,7 @@ This file tracks completed work, current work, and future plans for the HR Polic
 - [ ] Add source citations that preserve section names without exposing raw chunk formatting.
 - [ ] Add an administrator view for policy index status and index rebuild history.
 - [ ] Add access control for employee-only deployments.
-- [ ] Add analytics for unanswered questions and low-confidence retrieval.
+- [x] Add analytics for unanswered questions and low-confidence retrieval (`chatbot_missed_queries`, `chatbot_query_clusters`, K-Means++ clustering `/api/admin/cluster-misses`, and `/admin/insights`).
 - [ ] Improve mobile layout and accessibility.
 - [ ] Add CI checks for build, lint, tests, and dependency security.
 - [ ] Support deployment to a serverless or container platform.

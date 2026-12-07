@@ -432,7 +432,7 @@
         <div class="brand-icon">AI</div>
         <div>
           <h1 class="brand-title">Rohit AI — HR Policy RAG Chatbot Mindmap</h1>
-          <p class="brand-sub">Archemist Studio OS v1 (v2.0) · 8 Architectural Pillars · Standalone Offline Explorer</p>
+          <p class="brand-sub">Archemist &amp; Sarvatva EPC (5 HR Policies · 2026-12-01) · 8 Architectural Pillars · Standalone Offline Explorer</p>
         </div>
       </div>
 
@@ -545,7 +545,7 @@
     const TREE_DATA = {
       id: "root",
       label: "Rohit AI — HR Policy RAG Chatbot",
-      sub: "Archemist Studio OS v1 · v2.0",
+      sub: "Archemist & Sarvatva EPC · 5 Policies",
       file: "Next.js 16.4.6 · React 19.3.1 · Gemini + natural NLP",
       colorVar: "--primary",
       desc: "Embeddable, zero-hallucination HR & Operations assistant built on a Waterfall Hybrid Agent architecture: local sub-millisecond guardrails & Naive Bayes bouncer, Step 0 abbreviation normalization, 3-step category-filtered hybrid RAG, and grounded Gemini synthesis.",
@@ -667,14 +667,14 @@
           id: "normalizer",
           side: "left",
           label: "3. Step 0 Query Normalizer",
-          sub: "161 shorthands · O(1)",
+          sub: "169 shorthands · O(1)",
           file: "lib/query-normalizer.js · data/abbreviations.json",
           colorVar: "--chart-2",
-          desc: "Expands workplace abbreviations, chat slang, and Studio OS acronyms identically across intent training, runtime classification, category filtering, and RAG retrieval.",
+          desc: "Expands workplace abbreviations, chat slang, and HR policy acronyms (shcc, posh, comp-off, fnf/f&f, ppe, epc, lop, md, hrd) identically across intent training, runtime classification, category filtering, and RAG retrieval.",
           metrics: [
-            "9 multi-word phrases expanded longest-first",
-            "152 single-word abbreviations via O(1) hash lookup",
-            "100% idempotent across all 161 entries"
+            "10 multi-word phrases expanded longest-first",
+            "159 single-word abbreviations via O(1) hash lookup",
+            "100% idempotent across all 169 entries (with 'sarvatva epc' guard)"
           ],
           children: [
             {
@@ -712,8 +712,8 @@
           colorVar: "--chart-3",
           desc: "Restores serialized data/intent-model.json once at server startup to act as a sub-millisecond bouncer with strict runner-up confidence margin guardrails.",
           metrics: [
-            "176 balanced training samples (44 per class)",
-            "1,039 learned unigram + bigram Porter features",
+            "320 balanced training samples (80 per class)",
+            "2,063 learned unigram + bigram Porter features",
             "Retains stopwords so 'who are you' & 'my leave' keep signal"
           ],
           children: [
@@ -792,6 +792,18 @@
                 "Never stores greetings or one-off policy questions",
                 "Persists across New Chat & reloads in archemist_hr_user_memory"
               ]
+            },
+            {
+              id: "mem-adaptive-feedback",
+              label: "Per-User Adaptive Feedback Memory",
+              sub: "chatbot_user_memory (RLS · Max 5 Rules)",
+              file: "lib/feedback-memory.ts · lib/supabaseServer.ts · app/api/chat/feedback/route.ts · app/api/chat/preferences/route.ts",
+              desc: "Strictly isolated per authenticated employee user_id (Supabase Auth JWT, user_profiles email, or owned chatbot_sessions — zero shared fallback). Learns reusable style rules from natural reactions and thumbs-up/down clicks, auto-regenerates standalone negative replies, injects getUserMemoryPrompt(userId) + user_profiles metadata into POLICY_RAG, and exposes My Preferences + Reset.",
+              metrics: [
+                "Positive/negative reaction detector (<12w + combined query split)",
+                "Standalone positive -> instant ack; standalone negative -> auto-regen",
+                "GET/PATCH/DELETE /api/chat/preferences + editable My Preferences drawer & switchable thumbs"
+              ]
             }
           ]
         },
@@ -814,11 +826,11 @@
               label: "Step A: Category Pre-Filter",
               sub: "detectQueryCategory()",
               file: "lib/rag-engine.js (lines 19-350)",
-              desc: "Maps unambiguous single-section queries to 1 of 6 operational categories before vector scoring (broad or multi-section queries return null and search all 18 chunks).",
+              desc: "Maps unambiguous single-policy queries to 1 of 5 HR policy categories (general_hr, late_sitting, exit_policy, disciplinary_action, posh_harassment) before vector scoring (broad queries search all 54 chunks).",
               metrics: [
-                "6 operational sections + overview (zero RBAC/allowedRoles)",
+                "5 HR policies effective 2026-12-01 (Archemist & Sarvatva EPC)",
                 "Direct regex match: +2.0 · single-word stem (>=4 chars): +1.5",
-                "Pre-filters ONLY when exactly 1 category scores > 0"
+                "Pre-filters ONLY when exactly 1 policy category scores > 0"
               ]
             },
             {
@@ -884,6 +896,18 @@
                 "GET & DELETE /api/history/session/[id]",
                 "GET & POST /api/ingest (vector store warm-up)"
               ]
+            },
+            {
+              id: "gen-kmeans-gaps",
+              label: "K-Means++ Policy Gaps Analytics",
+              sub: "0ms Logger · K-Means++ · /admin/insights",
+              file: "lib/missed-query-logger.ts · lib/kmeans.ts · app/api/admin/cluster-misses/route.ts · app/admin/insights/page.tsx",
+              desc: "Captures LOW_SCORE (both retrieval < 0.35 / zero-match misses and post-LLM missing-policy fallback replies), OUT_OF_SCOPE (excluding blocked & <=2 char noise), and THUMBS_DOWN queries non-blockingly via Next.js after() with 768-dim pgvector embeddings, clusters unresolved misses via dependency-free K-Means++ (Euclidean, max 50 iters), labels gaps via gemini-3.1-flash-lite, and exposes Mark Resolved on /admin/insights.",
+              metrics: [
+                "POST /api/chat/feedback (THUMBS_DOWN, 0ms latency)",
+                "GET/POST/PATCH /api/admin/cluster-misses (K = clamp(2..8, floor(sqrt(N/2))))",
+                "Actions: ADD_POLICY_DOC · ADD_SHORTFORM_OR_CHUNK · RETRAIN_INTENT_CLASSIFIER"
+              ]
             }
           ]
         },
@@ -894,23 +918,23 @@
           sub: "scripts/ · data/ · 5 Verifiers",
           file: "scripts/* · data/*",
           colorVar: "--success",
-          desc: "Repeatable CLI scripts build the 18-chunk vector index, auto-generate the 4-class intent dataset from the PDF, serialize the Bayes model, and validate every subsystem.",
+          desc: "Repeatable CLI scripts build the 54-chunk multi-policy vector index, auto-generate the 320-sample 4-class intent dataset across all 5 policies, serialize the Bayes model, and validate every subsystem.",
           metrics: [
-            "npm run build:index -> data/vector-store.json (18 chunks)",
-            "npm run intent:generate -> data/intent-dataset.json (176 samples)",
-            "npm run intent:train -> data/intent-model.json (1,039 features)"
+            "npm run build:index -> data/vector-store.json (54 chunks / 5 policies)",
+            "npm run intent:generate -> data/intent-dataset.json (320 samples)",
+            "npm run intent:train -> data/intent-model.json (2,063 features)"
           ],
           children: [
             {
               id: "off-index",
-              label: "PDF Indexing Pipeline",
+              label: "Multi-Policy Indexing Pipeline",
               sub: "scripts/build-index.js",
               file: "scripts/build-index.js · lib/rag-engine.js",
-              desc: "Extracts text via pdf-parse, repairs custom PUA glyphs (\\uE081/\\uE082/\\uE092/\\uE087), chunks by section & sentence (600–900 chars), tags 7 categories deterministically, and embeds via gemini-embedding-001.",
+              desc: "Parses all 5 .docx/.pdf policies in private-docs/ (ignoring legacy PDF), preserves full Markdown tables (Monsoon late marks, Disciplinary Procedure, SHCC Appendix A), chunks by section (<=1,200 chars, ~150 overlap), and embeds via gemini-embedding-001.",
               metrics: [
-                "overview:1 · nav_att:3 · hr_admin:6 · site_dsr:3",
-                "arch_design:1 · procurement:2 · troubleshooting:2",
-                "docVersion: v2.0 · 7 pages · 0 allowedRoles"
+                "General HR v2: 10 · Late Sitting v2: 7 · Exit v1: 6",
+                "Disciplinary v1: 10 · POSH v1: 21 (54 chunks total)",
+                "effective_date: 2026-12-01 · 2 applicable_entities"
               ]
             },
             {
@@ -918,24 +942,24 @@
               label: "Intent Training Pipeline",
               sub: "generate-intent-data + train-intent",
               file: "scripts/generate-intent-data.js · scripts/train-intent.js",
-              desc: "Synthesizes 3 question styles per chunk (short, natural, specific) using gemini-3.1-flash-lite structured JSON, balances 4 classes with shorthand augmentation, and serializes BayesClassifier.",
+              desc: "Combines curated 5-policy queries with batched per-policy gemini-3.1-flash-lite structured JSON generation, balances 4 classes (80/class), and serializes BayesClassifier.",
               metrics: [
-                "52 unique raw policy questions -> 44 balanced/class (176 total)",
-                "Includes 8 shorthand utterances per class",
-                "Shared lib/intent-features.js ensures train/runtime parity"
+                "80 balanced utterances/class (320 total, 2,063 features)",
+                "OUT_OF_SCOPE guardrail: conf >= 0.55 & margin >= 1.75x",
+                "0/29 false-positive OUT_OF_SCOPE blocks across all 5 policies"
               ]
             },
             {
               id: "off-tests",
-              label: "5 Automated Verifiers",
-              sub: "88.9% Recall@3 · 0 FP",
-              file: "scripts/test-*.js · scripts/verify-*.js",
-              desc: "Standalone scripts verifying guardrails, abbreviation idempotency, out-of-scope margins, metadata filtering, and 54-query retrieval quality.",
+              label: "6 Automated Verifiers",
+              sub: "31/31 Live Eval (100%) · 0 FP",
+              file: "scripts/run-hr-eval.js · scripts/export-eval-pdf.js · tests/hr-eval-dataset.pdf",
+              desc: "Standalone scripts verifying guardrails (preserving hr.gauri.sarvatva@gmail.com), 169-entry abbreviation idempotency, out-of-scope margins, 5-policy metadata & table integrity, and 31-case live end-to-end Gemini evaluation exported to PDF.",
               metrics: [
-                "test-guardrails.js (Layer A/B/C + 0 false positives)",
-                "verify-abbreviations.js (161 entries idempotency + shorthand RAG)",
-                "verify-out-of-scope.js · verify-metadata-filter.js",
-                "test-metadata-rag.js (54 queries: 88.9% R@3, 0.8302 MRR)"
+                "run-hr-eval.js (31/31 = 100.0% mean accuracy, retrieval & intent)",
+                "export-eval-pdf.js -> tests/hr-eval-dataset.pdf (7 pages: Query Type, Source, Que, Answer, Accuracy %)",
+                "test-guardrails.js · verify-abbreviations.js (169 entries idempotency)",
+                "verify-out-of-scope.js (29/29 valid HR queries -> POLICY_RAG) · verify-metadata-filter.js"
               ]
             }
           ]

@@ -1,6 +1,8 @@
 import path from "path";
 import dotenv from "dotenv";
 import {
+  APPLICABLE_ENTITIES,
+  DEFAULT_EFFECTIVE_DATE,
   detectQueryCategory,
   loadVectorStore,
   searchPolicyChunksWithMeta,
@@ -18,86 +20,142 @@ function assert(condition, message) {
 async function main() {
   const records = loadVectorStore(true);
   assert(
-    records.length === 18,
-    `Expected 18 chunks in data/vector-store.json, got ${records.length}`
+    records.length >= 30,
+    `Expected multi-policy vector store (>= 30 chunks), got ${records.length}`
   );
 
-  // 1. Validate schema on all 18 chunks: ONLY category, sectionTitle, docVersion (no allowedRoles)
+  // 1. Validate metadata schema & 768-dim embeddings on ALL chunks
+  const byPolicy = {};
   const byCategory = {};
 
   for (const record of records) {
     const meta = record.metadata;
     assert(
       meta &&
+        typeof meta.policy_name === "string" &&
+        meta.policy_name.length > 0 &&
+        typeof meta.version === "string" &&
+        /^v\d+\.\d+$/.test(meta.version) &&
+        meta.effective_date === DEFAULT_EFFECTIVE_DATE &&
+        Array.isArray(meta.applicable_entities) &&
+        meta.applicable_entities.length === 2 &&
+        meta.applicable_entities[0] === APPLICABLE_ENTITIES[0] &&
+        meta.applicable_entities[1] === APPLICABLE_ENTITIES[1] &&
         typeof meta.category === "string" &&
-        typeof meta.sectionTitle === "string" &&
-        meta.docVersion === "v2.0" &&
-        !("allowedRoles" in meta) &&
-        !("audience" in meta),
-      `Chunk ${record.id} has unexpected metadata shape: ${JSON.stringify(meta)}`
+        typeof meta.sectionTitle === "string",
+      `Chunk ${record.id} has unexpected metadata: ${JSON.stringify(meta)}`
+    );
+    assert(
+      Array.isArray(record.embedding) && record.embedding.length === 768,
+      `Chunk ${record.id} missing 768-dim embedding (got ${record.embedding?.length})`
     );
 
+    byPolicy[meta.policy_name] = (byPolicy[meta.policy_name] || 0) + 1;
     byCategory[meta.category] = (byCategory[meta.category] || 0) + 1;
   }
 
-  console.log("=== 1. Indexed Vector Store Summary ===");
-  console.log(`Total indexed chunks: ${records.length}`);
-  console.log("Counts by category:", byCategory);
-  console.log("Confirmed: zero `allowedRoles` fields present in data/vector-store.json.\n");
+  assert(
+    Object.keys(byPolicy).length === 5,
+    `Expected all 5 HR policies indexed, got ${Object.keys(byPolicy).length}: ${Object.keys(byPolicy).join(", ")}`
+  );
 
-  // 2. Verify all 6 section categories with zero role restrictions
+  // Verify the 3 critical tables stayed intact in single chunks
+  const monsoonTableChunk = records.find(
+    (r) =>
+      r.metadata.policy_name === "General HR Policies" &&
+      /Non-monsoon/i.test(r.text) &&
+      /10:01 AM to 10:30 AM/i.test(r.text) &&
+      /After 10:30 AM/i.test(r.text)
+  );
+  assert(monsoonTableChunk, "Monsoon vs Non-Monsoon late-mark table must be intact in a single chunk!");
+
+  const disciplinaryTableChunk = records.find(
+    (r) =>
+      r.metadata.policy_name === "Disciplinary Action Policy" &&
+      /Capture the incident in detail/i.test(r.text) &&
+      /3 Working days from the report/i.test(r.text) &&
+      /maximum of 3 written warnings/i.test(r.text)
+  );
+  assert(disciplinaryTableChunk, "Disciplinary Procedure table must be intact in a single chunk!");
+
+  const shccTableChunk = records.find(
+    (r) =>
+      r.metadata.policy_name === "Prevention of Discrimination & Sexual Harassment Policy" &&
+      /Mrs\. Vrushali Kulkarni \(Chair\)/i.test(r.text) &&
+      /Mrs\. Gauri Potekar/i.test(r.text) &&
+      /Mrs\. Supriya Sawant/i.test(r.text) &&
+      /Advocate/i.test(r.text) &&
+      /Mr\. Sarang Alandkar/i.test(r.text)
+  );
+  assert(shccTableChunk, "Appendix A SHCC member table must be intact in a single chunk!");
+
+  console.log("=== 1. Indexed Multi-Policy Vector Store Summary ===");
+  console.log(`Total indexed chunks: ${records.length}`);
+  console.log("Counts by policy:", byPolicy);
+  console.log("Counts by category:", byCategory);
+  console.log("Confirmed: All 3 key policy tables intact and all embeddings are 768-dim.\n");
+
+  // 2. Verify retrieval across all 5 policy categories
   const testCases = [
     {
-      name: "navigation_attendance",
-      query: "At what exact time does the system start marking employees as late?",
-      expectedCategory: "navigation_attendance",
-      expectFallback: false,
+      name: "General HR Policies — Monsoon Late Marks",
+      query: "What is the monsoon vs non-monsoon late mark rule and 4th late mark half-day?",
+      expectedCategory: "general_hr",
       check: (chunks) =>
-        chunks[0]?.id === "chunk-2" &&
-        /09:30:00\s+AM\s+IST/i.test(chunks[0]?.text || ""),
+        chunks.some(
+          (c) =>
+            c.metadata.policy_name === "General HR Policies" &&
+            /10:01 AM to 10:30 AM/i.test(c.text)
+        ),
     },
     {
-      name: "hr_admin",
-      query: "How do I onboard a new employee?",
-      expectedCategory: "hr_admin",
-      expectFallback: false,
-      check: (chunks) => chunks[0]?.id === "chunk-5",
+      name: "Late Sitting Policy — Allowances & Comp-Off",
+      query: "What are the late sitting dinner allowance and travel allowance per km?",
+      expectedCategory: "late_sitting",
+      check: (chunks) =>
+        chunks.some(
+          (c) =>
+            c.metadata.policy_name === "Late Sitting Policy" &&
+            /200/.test(c.text) &&
+            /300/.test(c.text)
+        ),
     },
     {
-      name: "site_dsr",
-      query: "Which endpoint is triggered when a site blocker is critical?",
-      expectedCategory: "site_dsr",
-      expectFallback: false,
+      name: "Exit Policy — Resignation & Assets",
+      query: "Who do I email my resignation to and what are the asset return rules?",
+      expectedCategory: "exit_policy",
       check: (chunks) =>
-        chunks[0]?.id === "chunk-12" &&
-        chunks[0]?.text.includes("/api/webhooks/blocker"),
+        chunks.some(
+          (c) =>
+            c.metadata.policy_name === "Exit Policy" &&
+            /hr\.gauri\.sarvatva@gmail\.com/i.test(c.text)
+        ),
     },
     {
-      name: "architecture_design (Safe Fallback Guard on 1-chunk pool)",
-      query: "How are GFC drawings and CAD revisions managed?",
-      expectedCategory: "architecture_design",
-      expectFallback: true,
+      name: "Disciplinary Action Policy — Phishing Cards",
+      query: "What are the yellow card, orange card, and red card penalties for phishing?",
+      expectedCategory: "disciplinary_action",
       check: (chunks) =>
-        chunks.some((c) => c.id === "chunk-13") &&
-        chunks.some((c) => c.id === "chunk-14"),
+        chunks.some(
+          (c) =>
+            c.metadata.policy_name === "Disciplinary Action Policy" &&
+            /yellow card/i.test(c.text) &&
+            /1000/i.test(c.text) &&
+            /red card/i.test(c.text)
+        ),
     },
     {
-      name: "procurement_vendor",
-      query: "How do I add a verified supplier and link vendor quotes?",
-      expectedCategory: "procurement_vendor",
-      expectFallback: false,
+      name: "POSH Policy — SHCC Members & Appellant Committee",
+      query: "Who are the members of the SHCC committee and who is the Chair?",
+      expectedCategory: "posh_harassment",
       check: (chunks) =>
-        chunks.some((c) => c.id === "chunk-16") &&
-        chunks.every((c) => c.metadata.category === "procurement_vendor"),
-    },
-    {
-      name: "troubleshooting_faq",
-      query: "Why does an error happen when something is not opening?",
-      expectedCategory: "troubleshooting_faq",
-      expectFallback: false,
-      check: (chunks) =>
-        chunks.length >= 2 &&
-        chunks.every((c) => c.metadata.category === "troubleshooting_faq"),
+        chunks.some(
+          (c) =>
+            c.metadata.policy_name ===
+              "Prevention of Discrimination & Sexual Harassment Policy" &&
+            /Vrushali Kulkarni/i.test(c.text) &&
+            /Sarang Alandkar/i.test(c.text)
+        ),
     },
   ];
 
@@ -106,15 +164,14 @@ async function main() {
     const { chunks, filterInfo } = await searchPolicyChunksWithMeta(tc.query);
 
     console.log(`=== Category Test: ${tc.name} ===`);
-    console.log(`Query: "${tc.query}"`);
     console.log("Filter Info:", filterInfo);
     console.log(
       "Matched Chunks:",
       chunks.map((c) => ({
         id: c.id,
         score: c.score,
-        category: c.metadata.category,
-        sectionTitle: c.metadata.sectionTitle,
+        policy: c.metadata.policy_name,
+        section: c.metadata.sectionTitle,
       }))
     );
 
@@ -123,40 +180,13 @@ async function main() {
       `[${tc.name}] Expected detectQueryCategory="${tc.expectedCategory}", got "${detected}"`
     );
     assert(
-      filterInfo.usedFallback === tc.expectFallback,
-      `[${tc.name}] Expected usedFallback=${tc.expectFallback}, got ${filterInfo.usedFallback}`
-    );
-    assert(
       tc.check(chunks),
-      `[${tc.name}] Result check failed for chunks: ${chunks.map((c) => c.id).join(", ")}`
+      `[${tc.name}] Expected policy facts not found in top chunks.`
     );
     console.log(`PASS: ${tc.name}\n`);
   }
 
-  // 3. Broad / Multi-section query -> category: null
-  const broadQuery =
-    "How do login shift timings and leave approval workflows work together?";
-  const broadResult = await searchPolicyChunksWithMeta(broadQuery);
-  console.log("=== Broad / Multi-Section Query (category = null) ===");
-  console.log(`Query: "${broadQuery}"`);
-  console.log("Filter Info:", broadResult.filterInfo);
-  console.log(
-    "Matched Chunks:",
-    broadResult.chunks.map((c) => ({
-      id: c.id,
-      score: c.score,
-      category: c.metadata.category,
-    }))
-  );
-  assert(
-    broadResult.filterInfo.detectedCategory === null &&
-      broadResult.filterInfo.preFilteredCount === 18 &&
-      broadResult.chunks.length > 0,
-    "Expected broad multi-section query to search all 18 chunks with category=null."
-  );
-  console.log("PASS: Broad multi-section query searched all 18 chunks.\n");
-
-  console.log("ALL CATEGORY-ONLY METADATA FILTER VERIFICATIONS PASSED!");
+  console.log("ALL MULTI-POLICY METADATA & RETRIEVAL VERIFICATIONS PASSED!");
 }
 
 main().catch((err) => {

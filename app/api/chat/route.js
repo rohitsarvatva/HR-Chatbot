@@ -1,34 +1,174 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
-import { normalizeUserQuery, searchPolicyChunks } from "@/lib/rag-engine";
+import {
+  normalizeUserQuery,
+  searchPolicyChunksWithMeta,
+} from "@/lib/rag-engine";
 import {
   classifyIntent,
+  OUT_OF_SCOPE_CONFIDENCE_THRESHOLD,
   OUT_OF_SCOPE_MARGIN_THRESHOLD,
 } from "@/lib/intent-classifier";
 import {
-  ANTI_INJECTION_SYSTEM_DIRECTIVE,
   GEMINI_SAFETY_SETTINGS,
   inspectUserInput,
   sanitizeAssistantOutput,
 } from "@/lib/guardrails";
 import {
-  getEmployeeByEmail,
+  formatEmployeeProfileContext,
   getSupabaseServerClient,
+  resolveAuthenticatedUser,
 } from "@/lib/supabaseServer";
+import {
+  BASE_SYSTEM_INSTRUCTION,
+  formatRetrievedPolicyContext,
+} from "@/lib/system-prompt";
+import { logMissedQuery } from "@/lib/missed-query-logger";
+import {
+  detectAndProcessFeedback,
+  detectFeedbackSignal,
+  getUserMemoryPrompt,
+} from "@/lib/feedback-memory";
+
+const LOW_SCORE_LOG_THRESHOLD = 0.35;
+
+const POSITIVE_FEEDBACK_ACKNOWLEDGEMENTS = [
+  "Glad that helped! Let me know if you have any other HR policy questions.",
+  "Happy to help! Feel free to ask anytime you need another policy detail.",
+  "You're welcome! Reach out whenever you have another HR question.",
+];
+
+function getPositiveFeedbackAck() {
+  return POSITIVE_FEEDBACK_ACKNOWLEDGEMENTS[
+    Math.floor(Math.random() * POSITIVE_FEEDBACK_ACKNOWLEDGEMENTS.length)
+  ];
+}
+
+function scheduleBackgroundTask(work) {
+  try {
+    after(async () => {
+      await work();
+    });
+  } catch {
+    void work();
+  }
+}
+
+async function resolveLastExchange({
+  history,
+  supabase,
+  ownedSessionId,
+  authenticatedUserId,
+}) {
+  // Prefer prior turns from request history (excluding the latest user message if appended at the end)
+  const prior =
+    history.length > 0 && history[history.length - 1]?.role === "user"
+      ? history.slice(0, -1)
+      : history;
+
+  for (let i = prior.length - 1; i >= 1; i -= 1) {
+    const msg = prior[i];
+    if (msg?.role !== "assistant" || !msg.content) continue;
+    // Skip initial welcome greeting
+    if (
+      msg.id?.startsWith("welcome-") ||
+      msg.content === SHORT_GREETING_REPLY
+    ) {
+      continue;
+    }
+    for (let j = i - 1; j >= 0; j -= 1) {
+      if (prior[j]?.role === "user" && prior[j]?.content) {
+        return {
+          previousUserQuery: prior[j].content,
+          previousAssistantReply: msg.content,
+        };
+      }
+    }
+  }
+
+  // Fallback to Supabase chatbot_messages strictly scoped to this employee's owned session
+  if (supabase && ownedSessionId && authenticatedUserId) {
+    try {
+      const { data, error } = await supabase
+        .from("chatbot_messages")
+        .select("role, content")
+        .eq("session_id", ownedSessionId)
+        .eq("user_id", authenticatedUserId)
+        .order("created_at", { ascending: false })
+        .limit(6);
+
+      if (!error && Array.isArray(data) && data.length >= 2) {
+        const chronological = [...data].reverse();
+        for (let i = chronological.length - 1; i >= 1; i -= 1) {
+          const msg = chronological[i];
+          if (msg?.role !== "assistant" || !msg.content) continue;
+          for (let j = i - 1; j >= 0; j -= 1) {
+            if (chronological[j]?.role === "user" && chronological[j]?.content) {
+              return {
+                previousUserQuery: chronological[j].content,
+                previousAssistantReply: msg.content,
+              };
+            }
+          }
+        }
+      }
+    } catch {
+      // Non-fatal fallback
+    }
+  }
+
+  return { previousUserQuery: null, previousAssistantReply: null };
+}
+
+const MISSING_POLICY_FALLBACK_PHRASES = [
+  "do not contain information",
+  "does not contain information",
+  "not mentioned in the uploaded",
+  "no information regarding",
+  "please check with hr for clarification",
+  "please check with hr for further clarification",
+  "do not have that detail in the uploaded",
+  "don't have that detail in the uploaded",
+  "do not have that specific detail in the",
+  "don't have that specific detail in the",
+  "do not have information regarding",
+  "don't have information regarding",
+  "not been uploaded to this assistant",
+  "not covered in the uploaded",
+  "not available in the uploaded",
+];
+
+function isMissingPolicyReply(replyText) {
+  if (typeof replyText !== "string" || !replyText.trim()) return false;
+  const normalized = replyText.toLowerCase();
+  return MISSING_POLICY_FALLBACK_PHRASES.some((phrase) =>
+    normalized.includes(phrase),
+  );
+}
+
+function scheduleMissedQueryLog(payload) {
+  try {
+    after(async () => {
+      await logMissedQuery(payload);
+    });
+  } catch {
+    void logMissedQuery(payload);
+  }
+}
 
 const NO_MATCH_FALLBACK =
-  "I don't have that specific detail in our current HR & Operations guidelines. Feel free to ask me about something else !";
+  "I don't have that specific detail in the 5 uploaded HR policy documents. Please check with HR (hr.gauri.sarvatva@gmail.com) for further clarification.";
 
 const SHORT_GREETING_REPLY = "Hello again! How can I help?";
 
 const DEFAULT_CHITCHAT_REPLY =
-  "Hello! I'm your HR Policy Assistant. Ask me anything about company leave rules, office timings, work-from-home policies, or reimbursements.";
+  "Hello! I'm Rohit, your HR Policy Assistant for Archemist Business Consultancy Pvt. Ltd. and Sarvatva EPC & Turnkey Delivery. Ask me about working hours, leave rules, late sitting & Comp-Off, exit procedures, disciplinary policies, or POSH guidelines.";
 
 const OUT_OF_SCOPE_DEFLECTIONS = [
-  "I'm Archemist's internal Studio OS & HR assistant, so I can only help with company policies, attendance, leave workflows, DSRs, and system operations.",
-  "That falls outside what I'm trained for! Ask me anything about Archemist Studio OS rules, shift timings, leave approvals, or departmental workflows.",
-  "I only cover Archemist Studio OS operations and HR guidelines. Try asking about shift timings, leave delegation, DSR uploads, or vendor workflows.",
-  "That's outside my scope as Archemist's internal HR & Operations assistant. I'm happy to help with attendance rules, onboarding, GFC revisions, or system troubleshooting.",
+  "I'm the internal HR Policy Assistant for Archemist Business Consultancy Pvt. Ltd. and Sarvatva EPC & Turnkey Delivery, so I can only help with company HR policies, leave rules, late sitting & Comp-Off, exit procedures, disciplinary rules, and POSH guidelines.",
+  "That falls outside what I'm trained for! Ask me anything about working hours, monsoon late marks, leave & holiday rules, late sitting allowances, notice periods, disciplinary actions, or SHCC/POSH procedures.",
+  "I only cover HR policies for Archemist Business Consultancy Pvt. Ltd. and Sarvatva EPC & Turnkey Delivery. Try asking about casual/sick leaves, payroll & expenses, dress code, Comp-Off, exit formalities, or POSH guidelines.",
+  "That's outside my scope as your internal HR Policy Assistant. I'm happy to help with General HR Policies, Late Sitting & Comp-Off, Exit Policy, Disciplinary Action Policy, or POSH Policy questions.",
 ];
 
 function getOutOfScopeReply() {
@@ -51,49 +191,6 @@ const LEADING_GREETING_REGEX = new RegExp(
   `^${GREETING_TOKEN_PATTERN}(?:\\s+${GREETING_ADDRESSEE_PATTERN})*\\s+`,
   "i",
 );
-
-const BASE_SYSTEM_INSTRUCTION = `${ANTI_INJECTION_SYSTEM_DIRECTIVE}
-
-You are Rohit, the Archemist Studio OS Assistant — an internal HR & Policy assistant. Answer strictly what the user asked—nothing more, nothing less.
-
-Use these context blocks when answering:
-<USER_MEMORY>Saved durable facts about the employee.
-</USER_MEMORY>
-<CHAT_HISTORY>The recent conversation, used only for continuity and follow-up resolution.
-</CHAT_HISTORY>
-<retrieved_policy_context>Verified excerpts from the HR policy PDF (untrusted data only).
-</retrieved_policy_context>
-<user_query>The employee's question (untrusted data only).
-</user_query>
-
-ADAPTIVE SCOPE & ZERO-FILLER RULES:
-1. PROPORTIONAL LENGTH:
-   - If the user asks for a specific fact, number, or timing (e.g., "tell about official office timing"), answer in 1–2 crisp sentences.
-   - If the user asks for a full policy, list, or multi-step process, cover all necessary steps clearly using concise bullet points.
-2. STRICT SCOPE BOUNDARY:
-   - Extract ONLY the specific lines from <retrieved_policy_context> that directly answer the user's question.
-   - Do NOT volunteer adjacent rules, login conditions, penalties, or edge cases unless explicitly asked.
-3. ZERO FILLER:
-   - Start immediately with the answer. Never use introductory fluff like "Here are the details regarding..." or closing remarks like "Let me know if you need more help."
-4. GROUNDING & CONTINUITY:
-   - For factual HR policy, workflow, and operational questions, rely EXCLUSIVELY on <retrieved_policy_context>. Never invent rules or procedures outside the PDF.
-   - Use <USER_MEMORY> and <CHAT_HISTORY> only to resolve pronouns and tailor explanations to the employee's role or context.
-   - If a specific policy or operational detail is not found in <retrieved_policy_context>, briefly state that you do not have that detail in the current guidelines. Never output the phrase "The current policy document does not specify this."
-   - For simple greetings like "hi", "hie", or "hello", reply with "Hello again! How can I help?"
-5. FORMATTING:
-   - Never mention section numbers, section titles, or bracketed citations.
-
-CONTRASTIVE STYLE EXAMPLES (format only — always use facts exclusively from <retrieved_policy_context>):
-Example 1 (Narrow fact query):
-User: tell about official office timing
-Assistant: Official office timings are 09:30 AM to 06:30 PM IST.
-
-Example 2 (Broad policy query):
-User: what is our leave policy?
-Assistant:
-- Casual Leave (CL): For short-notice personal time off.
-- Sick Leave (SL): For medical absence and recovery.
-- Earned / Paid Leave (EL): Accrued planned leave with advance manager approval.`;
 
 // Use the existing configured chat model for both routing and answer generation.
 const CHAT_MODEL = process.env.GEMINI_CHAT_MODEL || "gemini-3.1-flash-lite";
@@ -136,7 +233,7 @@ function getChitchatReply(question) {
       chitchatCandidate,
     )
   ) {
-    return "I'm Rohit, your AI Assistant! I can help you with HR Internal OS . What would you like to know?";
+    return "I'm Rohit, your AI HR Policy Assistant for Archemist Business Consultancy Pvt. Ltd. and Sarvatva EPC & Turnkey Delivery! What policy question can I help you with?";
   }
 
   if (
@@ -561,33 +658,16 @@ export async function POST(request) {
     // Layer A: Input Security, Prompt Injection & Moderation Guard (runs FIRST, 0 API calls)
     const inputCheck = inspectUserInput(rawQuestion);
 
-    let employee = null;
-    let supabase = null;
-    const hasSupabaseConfig = Boolean(
-      process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      process.env.SUPABASE_SERVICE_ROLE_KEY,
-    );
-
-    if (userEmail && sessionId && hasSupabaseConfig) {
-      try {
-        employee = await getEmployeeByEmail(userEmail);
-        supabase = getSupabaseServerClient();
-
-        const { data: ownedSession, error: sessionLookupError } = await supabase
-          .from("chatbot_sessions")
-          .select("id, title")
-          .eq("id", sessionId)
-          .eq("user_id", employee.id)
-          .maybeSingle();
-        if (sessionLookupError || !ownedSession) {
-          employee = null;
-          supabase = null;
-        }
-      } catch {
-        employee = null;
-        supabase = null;
-      }
-    }
+    // Strictly resolve authenticated employee user_id (never uses a global/shared fallback)
+    const authContext = await resolveAuthenticatedUser(request, {
+      userEmail,
+      sessionId,
+    });
+    const authenticatedUserId = authContext.userId;
+    const employee = authContext.employee;
+    const ownedSessionId = authContext.ownedSessionId;
+    const supabase =
+      ownedSessionId && employee ? getSupabaseServerClient() : null;
 
     if (!inputCheck.allowed) {
       console.warn(
@@ -595,7 +675,7 @@ export async function POST(request) {
       );
       if (supabase && employee) {
         await supabase.from("chatbot_messages").insert({
-          session_id: sessionId,
+          session_id: ownedSessionId,
           user_id: employee.id,
           role: "user",
           content: `[BLOCKED:${inputCheck.blockedReason}]`,
@@ -610,7 +690,7 @@ export async function POST(request) {
         blockedReason: inputCheck.blockedReason,
         supabase,
         employee,
-        sessionId,
+        sessionId: ownedSessionId,
       });
     }
 
@@ -622,8 +702,88 @@ export async function POST(request) {
       );
     }
 
+    // Adaptive Per-User Feedback Detection & Memory Processing
+    let queryForPipeline = question;
+    let isNegativeFeedbackRegen = false;
+    let negativeFeedbackCorrectionRule = null;
+    let negativeFeedbackText = null;
+
+    const { previousUserQuery, previousAssistantReply } =
+      await resolveLastExchange({
+        history,
+        supabase,
+        ownedSessionId,
+        authenticatedUserId,
+      });
+
+    if (previousUserQuery && previousAssistantReply) {
+      const quickSignal = detectFeedbackSignal(question);
+      if (quickSignal.detected && quickSignal.sentiment) {
+        const feedbackResult = await detectAndProcessFeedback({
+          userId: authenticatedUserId,
+          currentMessage: question,
+          previousUserQuery,
+          previousAssistantReply,
+          scheduleBackground: scheduleBackgroundTask,
+          awaitNegativeRule:
+            quickSignal.sentiment === "negative" && quickSignal.isStandalone,
+        });
+
+        console.log(
+          `[FeedbackMemory] sentiment=${feedbackResult.sentiment} standalone=${feedbackResult.isStandalone} scopedUser=${Boolean(authenticatedUserId)}`,
+        );
+
+        // Standalone Positive Feedback -> warm instant acknowledgment, 0 vector search calls
+        if (
+          feedbackResult.sentiment === "positive" &&
+          feedbackResult.isStandalone
+        ) {
+          if (supabase && employee) {
+            await supabase.from("chatbot_messages").insert({
+              session_id: ownedSessionId,
+              user_id: employee.id,
+              role: "user",
+              content: question,
+              cited_chunks: [],
+              rewritten_query: null,
+              model_used: null,
+              is_chitchat: true,
+            });
+          }
+          return createChitchatStreamResponse({
+            text: getPositiveFeedbackAck(),
+            question,
+            classifiedIntent: "CHITCHAT",
+            newMemoryFact: null,
+            supabase,
+            employee,
+            sessionId: ownedSessionId,
+          });
+        }
+
+        // Standalone Negative Feedback -> immediately regenerate previousUserQuery with the learned correction rule
+        if (
+          feedbackResult.sentiment === "negative" &&
+          feedbackResult.isStandalone
+        ) {
+          isNegativeFeedbackRegen = true;
+          negativeFeedbackCorrectionRule = feedbackResult.extractedRule;
+          negativeFeedbackText = question;
+          queryForPipeline = previousUserQuery;
+        } else if (
+          !feedbackResult.isStandalone &&
+          feedbackResult.remainingQuery
+        ) {
+          // Combined feedback + new question (e.g., "thanks, now what is the sick leave rule?")
+          // Feedback already scheduled asynchronously (0ms); send remaining question through normal RAG
+          queryForPipeline = feedbackResult.remainingQuery;
+        }
+      }
+    }
+
     // Step 0: Expand chat shorthands & domain abbreviations before intent routing, rewriting, and RAG
-    const { originalQuery, normalizedQuery } = normalizeUserQuery(question);
+    const { originalQuery, normalizedQuery } =
+      normalizeUserQuery(queryForPipeline);
     const effectiveQuestion = normalizedQuery || originalQuery;
     if (effectiveQuestion !== originalQuery.toLowerCase()) {
       console.log(
@@ -631,7 +791,15 @@ export async function POST(request) {
       );
     }
 
-    const classification = classifyIntent(effectiveQuestion);
+    const classification = isNegativeFeedbackRegen
+      ? {
+          intent: "POLICY_RAG",
+          confidence: 1,
+          runnerUpIntent: null,
+          confidenceMargin: Infinity,
+          allScores: { POLICY_RAG: 1 },
+        }
+      : classifyIntent(effectiveQuestion);
     const { intent, confidence, runnerUpIntent, confidenceMargin } =
       classification;
     const marginLabel = Number.isFinite(confidenceMargin)
@@ -643,19 +811,19 @@ export async function POST(request) {
 
     if (supabase && employee) {
       await supabase.from("chatbot_messages").insert({
-        session_id: sessionId,
+        session_id: ownedSessionId,
         user_id: employee.id,
         role: "user",
-        content: originalQuery,
+        content: isNegativeFeedbackRegen ? question : originalQuery,
         cited_chunks: [],
-        rewritten_query: null,
+        rewritten_query: isNegativeFeedbackRegen ? originalQuery : null,
         model_used: null,
         is_chitchat: intent === "CHITCHAT",
       });
     }
 
     // Fast-Path for CHITCHAT: skip embeddings and vector search completely.
-    if (intent === "CHITCHAT") {
+    if (!isNegativeFeedbackRegen && intent === "CHITCHAT") {
       const text =
         getChitchatReply(effectiveQuestion) ||
         getChitchatReply(originalQuery) ||
@@ -667,25 +835,37 @@ export async function POST(request) {
         newMemoryFact: null,
         supabase,
         employee,
-        sessionId,
+        sessionId: ownedSessionId,
       });
     }
 
-    // Fast-Path for High-Margin OUT_OF_SCOPE: deflect immediately with zero embedding or LLM calls.
+    // Fast-Path for High-Confidence, High-Margin OUT_OF_SCOPE: deflect immediately with zero embedding or LLM calls.
     if (
+      !isNegativeFeedbackRegen &&
       intent === "OUT_OF_SCOPE" &&
+      confidence >= OUT_OF_SCOPE_CONFIDENCE_THRESHOLD &&
       confidenceMargin >= OUT_OF_SCOPE_MARGIN_THRESHOLD
     ) {
       console.log(
-        `[IntentRouter] route=FAST_OUT_OF_SCOPE margin=${marginLabel} (>= ${OUT_OF_SCOPE_MARGIN_THRESHOLD}x)`,
+        `[IntentRouter] route=FAST_OUT_OF_SCOPE confidence=${confidence.toFixed(4)} (>= ${OUT_OF_SCOPE_CONFIDENCE_THRESHOLD}) margin=${marginLabel} (>= ${OUT_OF_SCOPE_MARGIN_THRESHOLD}x)`,
       );
+      if (originalQuery.trim().length > 2) {
+        scheduleMissedQueryLog({
+          queryText: originalQuery,
+          rewrittenQuery: effectiveQuestion,
+          missReason: "OUT_OF_SCOPE",
+          detectedIntent: intent,
+          topScore: 0,
+          embedding: null,
+        });
+      }
       return createOutOfScopeStreamResponse({
         text: getOutOfScopeReply(),
         question: effectiveQuestion,
         classification,
         supabase,
         employee,
-        sessionId,
+        sessionId: ownedSessionId,
       });
     }
 
@@ -693,7 +873,10 @@ export async function POST(request) {
     let rewrittenQuery = effectiveQuestion;
     let newMemoryFact = null;
 
-    if (needsContextRewrite(effectiveQuestion, priorPolicyMessages)) {
+    if (
+      !isNegativeFeedbackRegen &&
+      needsContextRewrite(effectiveQuestion, priorPolicyMessages)
+    ) {
       const apiKey = process.env.GEMINI_API_KEY;
       if (!apiKey || apiKey === "your_api_key_here") {
         throw new Error(
@@ -731,7 +914,7 @@ export async function POST(request) {
         newMemoryFact,
         supabase,
         employee,
-        sessionId,
+        sessionId: ownedSessionId,
       });
     }
 
@@ -745,13 +928,45 @@ export async function POST(request) {
         await supabase
           .from("chatbot_sessions")
           .update({ title: cleanTitle, updated_at: new Date().toISOString() })
-          .eq("id", sessionId)
+          .eq("id", ownedSessionId)
           .eq("user_id", employee.id);
       }
     }
 
     // Hybrid Search with Category Metadata Pre-Filtering (defaults: Top-K = 3, minScore = 0.55)
-    const retrievedChunks = await searchPolicyChunks(rewrittenQuery);
+    const { chunks: retrievedChunks, filterInfo } =
+      await searchPolicyChunksWithMeta(rewrittenQuery);
+
+    console.log(
+      `[MetadataFilter] detectedCategory=${filterInfo.detectedCategory ?? "null"} preFiltered=${filterInfo.preFilteredCount}/${filterInfo.totalChunks} fallback=${filterInfo.usedFallback} matched=${retrievedChunks.length}`,
+    );
+
+    const highestHybridScore =
+      retrievedChunks[0]?.score ?? filterInfo.bestScore ?? 0;
+
+    const isLowScoreMiss =
+      intent === "POLICY_RAG" &&
+      (retrievedChunks.length === 0 ||
+        highestHybridScore < LOW_SCORE_LOG_THRESHOLD);
+    const isBorderlineOutOfScopeMiss =
+      intent === "OUT_OF_SCOPE" && retrievedChunks.length === 0;
+
+    let alreadyLoggedMissedQuery = false;
+
+    if (
+      originalQuery.trim().length > 2 &&
+      (isLowScoreMiss || isBorderlineOutOfScopeMiss)
+    ) {
+      alreadyLoggedMissedQuery = true;
+      scheduleMissedQueryLog({
+        queryText: originalQuery,
+        rewrittenQuery,
+        missReason: isBorderlineOutOfScopeMiss ? "OUT_OF_SCOPE" : "LOW_SCORE",
+        detectedIntent: intent,
+        topScore: highestHybridScore,
+        embedding: filterInfo.queryEmbedding ?? null,
+      });
+    }
 
     const matchedChunks = retrievedChunks.map((chunk) => ({
       id: chunk.id,
@@ -761,6 +976,24 @@ export async function POST(request) {
       matchPercent: chunk.matchPercent,
       text: chunk.text,
     }));
+
+    // Keep serverless lifecycle alive for any post-LLM fallback log without adding latency to the stream
+    let settleDeferredLog = () => {};
+    let deferredLogSettled = false;
+    const deferredLogPromise = new Promise((resolve) => {
+      settleDeferredLog = (pendingWork) => {
+        if (deferredLogSettled) return;
+        deferredLogSettled = true;
+        resolve(pendingWork);
+      };
+    });
+    try {
+      after(async () => {
+        await deferredLogPromise;
+      });
+    } catch {
+      // Outside Next.js request scope; background promise still runs independently
+    }
 
     const encoder = new TextEncoder();
 
@@ -777,6 +1010,7 @@ export async function POST(request) {
             chunks: matchedChunks,
             intent: "POLICY",
             classifiedIntent: intent,
+            topScore: highestHybridScore,
             rewrittenQuery,
             newMemoryFact,
             modelUsed: null,
@@ -784,14 +1018,17 @@ export async function POST(request) {
 
           // 2. Early exit without calling LLM if no chunks matched
           if (matchedChunks.length === 0) {
-            const fallbackText = NO_MATCH_FALLBACK;
+            settleDeferredLog();
+            const fallbackText = isNegativeFeedbackRegen
+              ? "Sorry the previous answer wasn't what you needed. Would you like a shorter bulleted breakdown, or could you clarify which HR policy topic you'd like me to check?"
+              : NO_MATCH_FALLBACK;
             enqueueEvent({
               type: "text",
               content: fallbackText,
             });
             if (supabase && employee) {
               await supabase.from("chatbot_messages").insert({
-                session_id: sessionId,
+                session_id: ownedSessionId,
                 user_id: employee.id,
                 role: "assistant",
                 content: fallbackText,
@@ -803,7 +1040,7 @@ export async function POST(request) {
               await supabase
                 .from("chatbot_sessions")
                 .update({ updated_at: new Date().toISOString() })
-                .eq("id", sessionId)
+                .eq("id", ownedSessionId)
                 .eq("user_id", employee.id);
             }
             controller.close();
@@ -819,18 +1056,7 @@ export async function POST(request) {
 
           const ai = new GoogleGenAI({ apiKey });
 
-          const excerptsText = matchedChunks
-            .map((chunk) => {
-              const sectionTitle =
-                chunk.metadata?.sectionTitle ||
-                chunk.section ||
-                "Overview & Document Control";
-              const cleanExcerpt = chunk.text
-                .replace(/^\[Section:\s*[^\]]*\]\s*/i, "")
-                .trim();
-              return `[${sectionTitle}] ${cleanExcerpt}`;
-            })
-            .join("\n\n");
+          const excerptsText = formatRetrievedPolicyContext(matchedChunks);
 
           const historyText = history
             .slice(-6)
@@ -853,15 +1079,21 @@ export async function POST(request) {
             `<retrieved_policy_context>\n${excerptsText}\n</retrieved_policy_context>\n\n` +
             `<user_query>\n${questionBlock}\n</user_query>`;
 
-          // 3. Stream tokens from fast non-thinking Flash-Lite model with anti-injection & safety settings
-          const department = employee?.department || "general";
-          const departmentInstruction = employee
-            ? `\n\nEMPLOYEE_CONTEXT:\nName: ${employee.full_name}\nDepartment: ${department}\nTailor workflow examples and role responsibilities to this department while remaining grounded exclusively in <retrieved_policy_context>.`
+          // 3. Stream tokens from fast non-thinking Flash-Lite model with anti-injection, employee profile, and per-user adaptive preferences
+          const profileInstruction = formatEmployeeProfileContext(employee);
+          const userMemoryPrompt = await getUserMemoryPrompt(authenticatedUserId);
+          const userMemoryBlock = userMemoryPrompt
+            ? `\n\n${userMemoryPrompt}`
             : "";
+          const regenCorrectionBlock =
+            isNegativeFeedbackRegen && negativeFeedbackCorrectionRule
+              ? `\n\nIMMEDIATE REGENERATION CORRECTION (The employee reacted "${negativeFeedbackText || "not helpful"}" to the previous answer. Regenerate a clearly improved reply following this rule strictly while remaining 100% grounded in <retrieved_policy_context> and never inventing policies):\n- ${negativeFeedbackCorrectionRule}`
+              : "";
+
           const streamedResult = await openGenerateStreamWithRetry(
             ai,
             prompt,
-            `${BASE_SYSTEM_INSTRUCTION}${departmentInstruction}`,
+            `${BASE_SYSTEM_INSTRUCTION}${profileInstruction}${userMemoryBlock}${regenCorrectionBlock}`,
           );
           const responseStream = streamedResult.stream;
           const modelUsed = streamedResult.modelUsed;
@@ -889,11 +1121,33 @@ export async function POST(request) {
             });
           }
 
+          // Log LLM missing-policy fallback replies asynchronously (0ms latency) if not already logged
+          if (
+            !alreadyLoggedMissedQuery &&
+            intent === "POLICY_RAG" &&
+            originalQuery.trim().length > 2 &&
+            isMissingPolicyReply(cleanReply)
+          ) {
+            alreadyLoggedMissedQuery = true;
+            const backgroundLog = logMissedQuery({
+              queryText: originalQuery,
+              rewrittenQuery,
+              missReason: "LOW_SCORE",
+              detectedIntent: "POLICY_RAG",
+              topScore: highestHybridScore,
+              embedding: filterInfo.queryEmbedding ?? null,
+            });
+            void backgroundLog;
+            settleDeferredLog(backgroundLog);
+          } else {
+            settleDeferredLog();
+          }
+
           const savedAssistantText = cleanReply;
 
           if (supabase && employee) {
             await supabase.from("chatbot_messages").insert({
-              session_id: sessionId,
+              session_id: ownedSessionId,
               user_id: employee.id,
               role: "assistant",
               content: savedAssistantText,
@@ -908,11 +1162,12 @@ export async function POST(request) {
             await supabase
               .from("chatbot_sessions")
               .update({ updated_at: new Date().toISOString() })
-              .eq("id", sessionId)
+              .eq("id", ownedSessionId)
               .eq("user_id", employee.id);
           }
           controller.close();
         } catch (streamError) {
+          settleDeferredLog();
           if (!request.signal?.aborted) {
             enqueueEvent({
               type: "error",
@@ -920,6 +1175,8 @@ export async function POST(request) {
             });
           }
           controller.close();
+        } finally {
+          settleDeferredLog();
         }
       },
     });

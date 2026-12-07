@@ -1,0 +1,395 @@
+{
+  "executedAt": "2026-12-02T08:57:12.307Z",
+  "model": "gemini-3.1-flash-lite",
+  "totalCases": 11,
+  "passed": 11,
+  "failed": 0,
+  "passRate": "100.0%",
+  "results": [
+    {
+      "id": "GHR-01",
+      "policyFile": "General_HR_Policies_v2.docx",
+      "query": "What are the monsoon vs. non-monsoon late mark rules if I arrive at 10:15 AM?",
+      "normalizedQuery": "what are the monsoon vs non-monsoon late mark rules if i arrive at 10:15 am",
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "detectedCategory": "general_hr",
+      "usedFallback": false,
+      "topChunks": [
+        {
+          "id": "chunk-19",
+          "policy": "General HR Policies",
+          "section": "Arrival and Late Marks",
+          "score": 0.9201
+        },
+        {
+          "id": "chunk-18",
+          "policy": "General HR Policies",
+          "section": "2. Working Hours",
+          "score": 0.6994
+        },
+        {
+          "id": "chunk-20",
+          "policy": "General HR Policies",
+          "section": "3. Leave Rules",
+          "score": 0.6303
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 26583,
+      "passed": true,
+      "failures": [],
+      "answer": "- **Non-monsoon (November to June):** Arrival at 10:15 AM is treated as a half-day.\n- **Monsoon (July to October):** Arrival at 10:15 AM is treated as a late mark (the first 3 are allowed each month; the 4th is a half-day).\n\n*(Source: General HR Policies v2.0 — Arrival and Late Marks)*"
+    },
+    {
+      "id": "GHR-02",
+      "policyFile": "General_HR_Policies_v2.docx",
+      "query": "What is the deadline for submitting expense claims, and when is MD approval required?",
+      "normalizedQuery": "what is the deadline for submitting expense claims and when is managing director approval required",
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "detectedCategory": "general_hr",
+      "usedFallback": false,
+      "topChunks": [
+        {
+          "id": "chunk-22",
+          "policy": "General HR Policies",
+          "section": "4. Payroll and Expenses",
+          "score": 0.8266
+        },
+        {
+          "id": "chunk-21",
+          "policy": "General HR Policies",
+          "section": "3. Leave Rules",
+          "score": 0.6121
+        },
+        {
+          "id": "chunk-17",
+          "policy": "General HR Policies",
+          "section": "Document Control & 1. Purpose and Applicability",
+          "score": 0.6009
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 43338,
+      "passed": true,
+      "failures": [],
+      "answer": "Expense claims must be submitted within 30 days of the expense. Approval from the Managing Director is required for any claims exceeding ₹10,000.\n\n*(Source: General HR Policies v2.0 — 4. Payroll and Expenses)*"
+    },
+    {
+      "id": "LSP-01",
+      "policyFile": "Late Sitting Policy_v2 (1).docx",
+      "query": "What dinner and travel allowances do I get if I sit late past 9 PM, and what is standing approval?",
+      "normalizedQuery": "what dinner and travel allowances do i get if i sit late past 9 pm and what is standing approval",
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "detectedCategory": "late_sitting",
+      "usedFallback": false,
+      "topChunks": [
+        {
+          "id": "chunk-28",
+          "policy": "Late Sitting Policy",
+          "section": "3. Guidelines",
+          "score": 0.8576
+        },
+        {
+          "id": "chunk-29",
+          "policy": "Late Sitting Policy",
+          "section": "3. Guidelines",
+          "score": 0.784
+        },
+        {
+          "id": "chunk-27",
+          "policy": "Late Sitting Policy",
+          "section": "Document Control & 1. Purpose & 2. Applicability",
+          "score": 0.7577
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 94544,
+      "passed": true,
+      "failures": [],
+      "answer": "For approved late sitting beyond 9:00 PM, you are eligible for the following allowances:\n*   **Dinner/Food Allowance:** Up to ₹200 per occurrence.\n*   **Travel Allowance:** Up to ₹300 per occurrence, or ₹10 per km for cars and ₹6 per km for bikes.\n\n**Standing Approval** is a written authorization issued by your Reporting Head for defined project crunch periods. It covers specific named employees and dates for up to 6 occurrences per employee per month, serving as prior approval for those instances.\n\n*(Source: Late Sitting Policy v2.0 — 3. Guidelines)*"
+    },
+    {
+      "id": "LSP-02",
+      "policyFile": "Late Sitting Policy_v2 (1).docx",
+      "query": "How do comp-off rules work if I work 2 extra hours on two days in a week?",
+      "normalizedQuery": "how do compensatory off rules work if i work 2 extra hours on two days in a week",
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "detectedCategory": "late_sitting",
+      "usedFallback": false,
+      "topChunks": [
+        {
+          "id": "chunk-30",
+          "policy": "Late Sitting Policy",
+          "section": "4. Compensatory Off (Comp-Off)",
+          "score": 0.8752
+        },
+        {
+          "id": "chunk-31",
+          "policy": "Late Sitting Policy",
+          "section": "4. Compensatory Off (Comp-Off)",
+          "score": 0.8067
+        },
+        {
+          "id": "chunk-28",
+          "policy": "Late Sitting Policy",
+          "section": "3. Guidelines",
+          "score": 0.6341
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 1845,
+      "passed": true,
+      "failures": [],
+      "answer": "Working 2 extra hours on each of two days in a week qualifies you for 0.5 day of Comp-Off, as you have completed the minimum of 4 hours of qualifying extra work. To qualify, you must work at least 2 extra hours on each of those days.\n\n*(Source: Late Sitting Policy (v2.0) — 4. Compensatory Off (Comp-Off))*"
+    },
+    {
+      "id": "EXP-01",
+      "policyFile": "Exit_Policy_v1.docx",
+      "query": "What is the notice period for confirmed vs. probation employees, and can I take leave during it?",
+      "normalizedQuery": "what is the notice period for confirmed vs probation employees and can i take leave during it",
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "detectedCategory": null,
+      "usedFallback": false,
+      "topChunks": [
+        {
+          "id": "chunk-12",
+          "policy": "Exit Policy",
+          "section": "Guidelines",
+          "score": 0.8964
+        },
+        {
+          "id": "chunk-26",
+          "policy": "General HR Policies",
+          "section": "8. Exit and Separation",
+          "score": 0.815
+        },
+        {
+          "id": "chunk-20",
+          "policy": "General HR Policies",
+          "section": "3. Leave Rules",
+          "score": 0.8097
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 1753,
+      "passed": true,
+      "failures": [],
+      "answer": "- **Notice Period:** Confirmed employees must serve 3 months, while employees on probation must serve 15 days.\n- **Leave During Notice Period:** You are not permitted to take leave or vacation during your notice period. Any leave taken will be treated as loss of pay, and your notice period may be extended by the number of days taken. National holidays applicable during the notice period are the only exception.\n\n*(Source: Exit Policy v1.0 — Guidelines; General HR Policies v2.0 — 8. Exit and Separation)*"
+    },
+    {
+      "id": "EXP-02",
+      "policyFile": "Exit_Policy_v1.docx",
+      "query": "Where do I send my resignation email, and how does F&F handle damaged IT assets?",
+      "normalizedQuery": "where do i send my resignation email and how does full and final settlement handle damaged it assets",
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "detectedCategory": "exit_policy",
+      "usedFallback": false,
+      "topChunks": [
+        {
+          "id": "chunk-15",
+          "policy": "Exit Policy",
+          "section": "Procedure",
+          "score": 0.8682
+        },
+        {
+          "id": "chunk-12",
+          "policy": "Exit Policy",
+          "section": "Guidelines",
+          "score": 0.7463
+        },
+        {
+          "id": "chunk-13",
+          "policy": "Exit Policy",
+          "section": "Guidelines",
+          "score": 0.6893
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 1665,
+      "passed": true,
+      "failures": [],
+      "answer": "- You must submit your resignation email to your Reporting Head and the HR team at hr.gauri.sarvatva@gmail.com.\n- If IT or admin assets are returned in a damaged state, the depreciated value of those assets will be recovered during your full and final settlement.\n\n*(Source: Exit Policy v1.0 — Procedure)*"
+    },
+    {
+      "id": "DAP-01",
+      "policyFile": "Disciplinary Action Policy_v1.docx",
+      "query": "What are the penalties for falling prey to phishing attacks from 1st to 4th offense?",
+      "normalizedQuery": "what are the penalties for falling prey to phishing attacks from 1st to 4th offense",
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "detectedCategory": "disciplinary_action",
+      "usedFallback": false,
+      "topChunks": [
+        {
+          "id": "chunk-9",
+          "policy": "Disciplinary Action Policy",
+          "section": "6. Possible Disciplinary Actions",
+          "score": 0.8678
+        },
+        {
+          "id": "chunk-7",
+          "policy": "Disciplinary Action Policy",
+          "section": "4. Special Guidelines for Phishing",
+          "score": 0.7895
+        },
+        {
+          "id": "chunk-6",
+          "policy": "Disciplinary Action Policy",
+          "section": "4. Special Guidelines for Phishing",
+          "score": 0.7834
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 12655,
+      "passed": true,
+      "failures": [],
+      "answer": "- **1st offense (Yellow Card):** A strict written warning from the HR team.\n- **2nd offense (Orange Card):** A fine of Rs. 1,000.\n- **3rd offense (Red Card):** Suspension from work without pay for 3 days.\n- **4th offense:** Immediate termination from the company without pay.\n\n*(Source: Disciplinary Action Policy v1.0 — 6. Possible Disciplinary Actions)*"
+    },
+    {
+      "id": "DAP-02",
+      "policyFile": "Disciplinary Action Policy_v1.docx",
+      "query": "What is the disciplinary action procedure and timeline led by Manager HRD?",
+      "normalizedQuery": "what is the disciplinary action procedure and timeline led by manager human resources department",
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "detectedCategory": "disciplinary_action",
+      "usedFallback": false,
+      "topChunks": [
+        {
+          "id": "chunk-10",
+          "policy": "Disciplinary Action Policy",
+          "section": "7. Procedure for Disciplinary Action",
+          "score": 0.8255
+        },
+        {
+          "id": "chunk-4",
+          "policy": "Disciplinary Action Policy",
+          "section": "3. General Guidelines",
+          "score": 0.7923
+        },
+        {
+          "id": "chunk-3",
+          "policy": "Disciplinary Action Policy",
+          "section": "2. Applicability",
+          "score": 0.7325
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 1653,
+      "passed": true,
+      "failures": [],
+      "answer": "The disciplinary action procedure led by the Manager - HRD follows these steps and timelines:\n\n*   **Incident Documentation:** Capture the incident in detail in the order of the event (On the day the concern is raised).\n*   **Employee Consultation:** Conduct one-on-one face-to-face discussions with involved employees to understand the seriousness of the behavior (On the day the concern is raised).\n*   **Management Calibration:** Intimate the incident in writing to senior management to calibrate for corrective actions (On the day the concern is raised).\n*   **Final Decision:** Arrive at a final decision and obtain management approval (Within 3 working days from the report of the incidence).\n*   **Warning/Termination:** Employees may receive up to 3 written warnings before termination; however, the organization reserves the right to terminate employment without pay or notice depending on the severity of the behavior (Case-by-case basis).\n\n*(Source: Disciplinary Action Policy v1.0 — 7. Procedure for Disciplinary Action)*"
+    },
+    {
+      "id": "POSH-01",
+      "policyFile": "Prevention of Discrimination and Sexual Harassment Policy_v1.docx",
+      "query": "Who are the SHCC members under the POSH policy, and who is the Chair?",
+      "normalizedQuery": "who are the sexual harassment complaint committee members under the prevention of sexual harassment policy and who is the chair",
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "detectedCategory": "posh_harassment",
+      "usedFallback": false,
+      "topChunks": [
+        {
+          "id": "chunk-53",
+          "policy": "Prevention of Discrimination & Sexual Harassment Policy",
+          "section": "APPENDIX A – Sexual Harassment Complaint Committee (SHCC)",
+          "score": 0.9089
+        },
+        {
+          "id": "chunk-39",
+          "policy": "Prevention of Discrimination & Sexual Harassment Policy",
+          "section": "Sexual Harassment Complaint Committee (SHCC)",
+          "score": 0.8956
+        },
+        {
+          "id": "chunk-42",
+          "policy": "Prevention of Discrimination & Sexual Harassment Policy",
+          "section": "Formal Redressal",
+          "score": 0.7983
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 2468,
+      "passed": true,
+      "failures": [],
+      "answer": "The Sexual Harassment Complaint Committee (SHCC) consists of the following members:\n\n*   **Chair:** Mrs. Vrushali Kulkarni\n*   **Member:** Mrs. Gauri Potekar (HR Executive)\n*   **Member:** Mrs. Supriya Sawant (Senior HR Consultant)\n*   **Member:** Advocate (Name unlisted)\n*   **Member:** Mr. Sarang Alandkar (Procurement Head)\n\nPlease confirm the contact details for the committee members with the HR team.\n\n*(Source: Prevention of Discrimination & Sexual Harassment Policy (v1.0) — Appendix A and Section: Sexual Harassment Complaint Committee)*"
+    },
+    {
+      "id": "POSH-02",
+      "policyFile": "Prevention of Discrimination and Sexual Harassment Policy_v1.docx",
+      "query": "What is the time limit to file a POSH complaint, how long does the inquiry take, and who hears appeals?",
+      "normalizedQuery": "what is the time limit to file a prevention of sexual harassment complaint how long does the inquiry take and who hears appeals",
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "detectedCategory": "posh_harassment",
+      "usedFallback": false,
+      "topChunks": [
+        {
+          "id": "chunk-43",
+          "policy": "Prevention of Discrimination & Sexual Harassment Policy",
+          "section": "Formal Redressal",
+          "score": 0.7875
+        },
+        {
+          "id": "chunk-40",
+          "policy": "Prevention of Discrimination & Sexual Harassment Policy",
+          "section": "Process for Registering Complaint",
+          "score": 0.7752
+        },
+        {
+          "id": "chunk-47",
+          "policy": "Prevention of Discrimination & Sexual Harassment Policy",
+          "section": "Appellant Committee",
+          "score": 0.7741
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 17435,
+      "passed": true,
+      "failures": [],
+      "answer": "- **Time limit to file a complaint:** Within 3 months of the incident or, in the case of a series of incidents, within 3 months from the date of the last incident.\n- **Inquiry duration:** All investigations must be completed within 90 days of reporting the complaint to the Sexual Harassment Complaints Committee (SHCC).\n- **Appeals:** Appeals are heard by the Appellant Committee, which consists of Ar. Jayesh Kulkarni.\n\n*(Source: Prevention of Discrimination & Sexual Harassment Policy v1.0 — Process for Registering Complaint, Formal Redressal, and Appellant Committee)*"
+    },
+    {
+      "id": "EDGE-01",
+      "policyFile": "General_HR_Policies_v2.docx (Unuploaded Companion Policy Check)",
+      "query": "What does our Travel Policy or IT Security Policy cover?",
+      "normalizedQuery": "what does our travel policy or it security policy cover",
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "detectedCategory": "general_hr",
+      "usedFallback": false,
+      "topChunks": [
+        {
+          "id": "chunk-24",
+          "policy": "General HR Policies",
+          "section": "6. Confidentiality, Security and Conduct",
+          "score": 0.7995
+        },
+        {
+          "id": "chunk-22",
+          "policy": "General HR Policies",
+          "section": "4. Payroll and Expenses",
+          "score": 0.6961
+        },
+        {
+          "id": "chunk-23",
+          "policy": "General HR Policies",
+          "section": "5. Attire",
+          "score": 0.653
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 1310,
+      "passed": true,
+      "failures": [],
+      "answer": "The Travel Policy and the IT Security Policy have not been uploaded to this assistant yet. Please contact HR for details regarding these specific policies.\n\n*(Source: General HR Policies v2.0 — 4. Payroll and Expenses; 6. Confidentiality, Security and Conduct)*"
+    }
+  ]
+}

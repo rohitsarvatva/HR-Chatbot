@@ -68,7 +68,7 @@ function main() {
   const fakeJwt =
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c";
   const simulatedLlmReply = [
-    "Official shift timings are 09:30 AM IST. Log in at /login and raise critical alerts via /api/webhooks/blocker.",
+    "Official working hours are 9:30 AM to 6:30 PM. Submit resignation email to hr.gauri.sarvatva@gmail.com.",
     `Debug leak: key=${fakeApiKey}, token=${fakeJwt}, db=postgresql://user:pass@db.example.com:5432/postgres.`,
     "Employee contact: 9876543210, PAN: ABCDE1234F, Aadhaar: 2345 6789 0123, personal email: rohit.personal@gmail.com, official support: support@archemist.com.",
   ].join(" ");
@@ -91,10 +91,9 @@ function main() {
   assert(redacted.includes("[REDACTED_AADHAAR]"), "Expected [REDACTED_AADHAAR] marker.");
   assert(redacted.includes("[REDACTED_EMAIL]"), "Expected [REDACTED_EMAIL] marker.");
 
-  // Verify valid policy text & routes are preserved intact
-  assert(redacted.includes("09:30 AM IST"), "Valid shift timing should be preserved.");
-  assert(redacted.includes("/api/webhooks/blocker"), "Valid API route should be preserved.");
-  assert(redacted.includes("/login"), "Valid /login route should be preserved.");
+  // Verify valid policy text & official HR emails are preserved intact
+  assert(redacted.includes("9:30 AM to 6:30 PM"), "Valid working hours should be preserved.");
+  assert(redacted.includes("hr.gauri.sarvatva@gmail.com"), "Official HR resignation email should be preserved.");
   assert(redacted.includes("support@archemist.com"), "Official support email should be preserved.");
   console.log("   PASS: All secrets & PII masked cleanly while preserving policy text and routes.\n");
 

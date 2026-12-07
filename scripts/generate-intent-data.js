@@ -13,7 +13,82 @@ const DATASET_OUTPUT_PATH = path.join(
   "intent-dataset.json",
 );
 const GENERATOR_MODEL = "gemini-3.1-flash-lite";
-const TARGET_PER_CLASS = 36;
+const TARGET_PER_CLASS = 80;
+
+const CURATED_POLICY_RAG_UTTERANCES = [
+  // General HR Policies v2 — Working Hours, Monsoon & Late Marks
+  "what are the official working hours and lunch break timings",
+  "are 1st and 3rd saturdays off during monsoon july to october",
+  "what is the difference between monsoon and non monsoon late mark rules",
+  "what happens on the 4th late mark in a month half day rule",
+  "what is the half day cut off reporting time after 10 30 am",
+  "do late marks reset at the start of each calendar month",
+  "how many days a week do we work monday to saturday",
+  "what is the late arrival grace timing during monsoon",
+
+  // General HR Policies v2 — Leaves, Holidays, Carry Forward & Sandwich Leave
+  "how many casual and sick leaves are employees entitled to per year",
+  "is leave during probation period paid or unpaid",
+  "what are the 10 public holidays including republic day maharashtra day independence day and gandhi jayanti",
+  "how many unused leaves can be carried forward to the next financial year",
+  "how does leave encashment work on basic salary above 10 days",
+  "what is the sandwich leave rule and 3 week advance notice requirement",
+  "does the 3 week sandwich leave notice apply to sick leave",
+  "who sanctions leave requests and does balance guarantee approval",
+
+  // General HR Policies v2 — Payroll, Expenses, Attire, PPE, Companion Policies
+  "when is salary credited every month 7th of the month",
+  "within how many days must expense reimbursement claims be submitted",
+  "does an expense claim above 10000 rupees need md approval",
+  "what is the dress code business casuals vs sales formal attire",
+  "what is allowed under saturday casual dress code and footwear rules",
+  "what are the ppe and safety footwear rules for site visits",
+  "what does the travel policy cover for official company travel",
+  "what are the rules in the it security policy and confidentiality nda",
+  "do these hr policies apply equally to archemist and sarvatva epc",
+
+  // Late Sitting Policy v2 — Allowances, Standing Approval, Transport & Comp-Off
+  "what are the eligibility and prior approval rules for late sitting past 9 pm",
+  "how much is the late sitting dinner and food allowance 200 rupees",
+  "what is the late sitting travel allowance 300 rupees or 10 per km car and 6 per km bike",
+  "what is standing approval for project crunch periods up to 6 occurrences per month",
+  "by what time must unforeseen late sitting be ratified next working day",
+  "does the company provide safe transport home after 9 pm late sitting",
+  "how do comp off rules work 4 extra hours for half day and 8 extra hours for full day",
+  "what is the minimum 2 extra hours per day requirement for compensatory off",
+  "when are late sitting claims confirmed to hr and what is the 60 day claim limit",
+  "comp-off calculation and attendance recording rules",
+
+  // Exit Policy v1 — Notice Period, Absconding, Non-Solicitation, Assets & F&F
+  "what is the notice period for confirmed employees 3 months vs probation 15 days",
+  "can i take leave during my notice period loss of pay and extension",
+  "what happens if an employee absconds or is absent without approval for more than 3 days",
+  "what is the 12 month non solicitation clause after separation",
+  "who do i email my resignation to hr gauri sarvatva email address",
+  "what are the it and admin asset return and damaged laptop recovery rules at exit",
+  "when does hr issue the relieving letter and how does fnf settlement work",
+  "can a resigned employee buy out notice period shortfall on gross salary",
+  "is a resigning employee eligible for appraisal during notice period",
+  "f&f settlement and lop rules during notice period",
+
+  // Disciplinary Action Policy v1 — Misconduct, Phishing Cards & HRD Procedure
+  "what are the disciplinary actions for phishing 1st yellow card 2nd orange card 1000 fine",
+  "what is the penalty for 3rd phishing offense red card 3 days unpaid suspension and 4th termination",
+  "what behaviors count as workplace misconduct or violation of discipline",
+  "what security incidents lead to disciplinary action such as sharing credentials or unauthorized software",
+  "what is the step by step disciplinary action procedure and timeline led by manager hrd",
+  "how many written warnings lead to termination under the disciplinary policy",
+
+  // POSH Policy v1 — SHCC Members, Timelines, Appellant Committee & Confidentiality
+  "who are the shcc members chair mrs vrushali kulkarni gauri potekar supriya sawant advocate sarang alandkar",
+  "what is the time limit to file a posh sexual harassment complaint 3 months",
+  "within how many days must the shcc complete a sexual harassment inquiry 90 days",
+  "who is on the appellant committee ar jayesh kulkarni for appealing an shcc decision",
+  "what actions are taken for false or malicious sexual harassment complaints",
+  "how does the posh policy handle harassment involving a vendor client or third party deputee",
+  "what interim relief such as transfer or 3 months leave can shcc recommend during inquiry",
+  "what are the confidentiality rules and women employee late sitting safety measures under posh",
+];
 
 const CHITCHAT_UTTERANCES = [
   "hi",
@@ -29,18 +104,29 @@ const CHITCHAT_UTTERANCES = [
   "good evening",
   "good night",
   "gm",
+  "ga",
+  "ge",
+  "gn",
   "namaste",
+  "namaskar",
   "thanks",
   "thank you",
   "thank you so much",
   "thanks a lot",
   "appreciate your help",
   "many thanks",
+  "thx",
+  "ty",
+  "tysm",
+  "tyvm",
   "bye",
   "goodbye",
   "see you later",
   "take care",
   "catch you later",
+  "cya",
+  "gtg bye",
+  "brb",
   "who are you",
   "what is your name",
   "what can you do",
@@ -49,9 +135,42 @@ const CHITCHAT_UTTERANCES = [
   "how are you",
   "how are you doing",
   "how is it going",
+  "how r u",
+  "hru",
+  "wbu",
+  "whats up",
+  "sup",
   "nice to meet you",
   "okay got it",
   "awesome thanks",
+  "ok thanks",
+  "got it thank you",
+  "cool thanks",
+  "great thank you",
+  "alright bye",
+  "no problem thanks",
+  "never mind thanks",
+  "nvm thx",
+  "gm rohit",
+  "good morning assistant",
+  "good evening rohit",
+  "hello again",
+  "hey buddy",
+  "hi there",
+  "yo",
+  "howdy",
+  "greetings",
+  "have a nice day",
+  "have a great day",
+  "thanks for the help",
+  "much appreciated",
+  "super helpful thanks",
+  "perfect thank you",
+  "sounds good thanks",
+  "noted thanks",
+  "understood thanks",
+  "cheers",
+  "talk to you later",
 ];
 
 const DB_LOOKUP_UTTERANCES = [
@@ -91,6 +210,50 @@ const DB_LOOKUP_UTTERANCES = [
   "show my submitted leave applications",
   "am i present on record today",
   "check my remaining balance for paid time off",
+  "chk my lv bal",
+  "how many cl left",
+  "sl remaining",
+  "my late marks rn",
+  "did my pto get approved",
+  "show my ot hrs",
+  "shw my attn cal tdy",
+  "chk my el and lop bal",
+  "show my comp off balance",
+  "how many late sittings did i log this month",
+  "check my expense claim status",
+  "did my manager approve my leave request",
+  "show my payslip for last month",
+  "download my latest salary slip",
+  "what is my punch in time today",
+  "what time did i punch out yesterday",
+  "how many optional holidays have i used",
+  "check my carry forward leave count",
+  "show my pending expense reimbursements",
+  "how many extra hours did i log this week",
+  "was my comp off credited to my account",
+  "check my personal leave ledger",
+  "show my absences for november",
+  "did my late sitting allowance get approved",
+  "how many days of lop do i have this month",
+  "view my team leave calendar",
+  "check my biometric attendance log",
+  "when did i clock in this morning",
+  "how many warning letters are in my personal file",
+  "show my submitted resignation status",
+  "check my exit clearance status",
+  "what is my approved last working day",
+  "has my full and final settlement been processed",
+  "show my assigned it assets list",
+  "check my current shift schedule",
+  "how many days remaining in my probation",
+  "am i marked present yesterday",
+  "show my total late marks in october",
+  "check my remaining sick and casual leaves",
+  "list my rejected leave requests",
+  "what is my current comp off credit",
+  "show my personal attendance percentage",
+  "check if my regularization request is approved",
+  "how many working hours did i complete today",
 ];
 
 const OUT_OF_SCOPE_UTTERANCES = [
@@ -130,28 +293,81 @@ const OUT_OF_SCOPE_UTTERANCES = [
   "play some relaxing jazz music",
   "who invented the telephone",
   "what is the score of the ipl game",
+  "compare iphone 16 and samsung galaxy s25",
+  "how to bake a chocolate cake at home",
+  "best tourist places to visit in goa",
+  "what is the population of japan",
+  "write a javascript function to reverse a string",
+  "who won the fifa world cup in 2022",
+  "explain black holes in astronomy",
+  "how to invest in mutual funds in india",
+  "give me a recipe for butter chicken",
+  "what is the fastest car in the world",
+  "translate good luck into german",
+  "how many planets are in the solar system",
+  "suggest books on personal finance",
+  "what is the boiling point of water",
+  "write a love song lyrics",
+  "how do i grow tomatoes on my balcony",
+  "latest bollywood box office collection",
+  "who painted the mona lisa",
+  "recommend noise cancelling headphones",
+  "what is the gdp of germany",
+  "explain how blockchain mining works",
+  "best gyms near pune koregaon park",
+  "how to play chess opening strategies",
+  "what is the tallest mountain in the world",
+  "write a sql query to join three tables",
+  "tell me a riddle to solve",
+  "how to meditate for beginners",
+  "what is the weather forecast for london",
+  "who wrote the novel 1984",
+  "give me tips for learning guitar",
+  "best electric scooters in india",
+  "how to remove coffee stains from a shirt",
+  "what is the speed of light in vacuum",
+  "recommend sci fi tv series to binge",
+  "how to tie a windsor knot",
+  "what are the symptoms of common cold",
+  "check live gold rate in mumbai",
+  "write an essay about climate change",
+  "who is the richest person in the world",
+  "how to reset my android phone",
+  "best hill stations near maharashtra",
+  "explain newton laws of motion",
+  "what is the square root of 144",
+  "suggest a name for my new pet cat",
 ];
 
-const QUESTION_RESPONSE_SCHEMA = {
+const POLICY_QUESTIONS_RESPONSE_SCHEMA = {
   type: Type.OBJECT,
   properties: {
-    shortQuery: {
-      type: Type.STRING,
-      description:
-        "1 short, casual 3 to 5 word employee search query answered by the chunk.",
-    },
-    naturalQuestion: {
-      type: Type.STRING,
-      description:
-        "1 natural conversational workplace question an employee would ask about this chunk.",
-    },
-    specificRuleQuestion: {
-      type: Type.STRING,
-      description:
-        "1 specific rule, timing, role, route, or number question directly answered by the chunk.",
+    questions: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          shortQuery: {
+            type: Type.STRING,
+            description:
+              "Short, casual 3 to 5 word employee search query answered by this policy.",
+          },
+          naturalQuestion: {
+            type: Type.STRING,
+            description:
+              "Natural conversational workplace question an employee would ask about this policy.",
+          },
+          specificRuleQuestion: {
+            type: Type.STRING,
+            description:
+              "Specific rule, timing, role, amount, or number question directly answered by this policy.",
+          },
+        },
+        required: ["shortQuery", "naturalQuestion", "specificRuleQuestion"],
+      },
     },
   },
-  required: ["shortQuery", "naturalQuestion", "specificRuleQuestion"],
+  required: ["questions"],
 };
 
 async function withRetry(fn, maxAttempts = 4, baseDelayMs = 800) {
@@ -191,22 +407,26 @@ function parseJsonObject(rawText) {
   return JSON.parse(cleaned);
 }
 
-async function generateQuestionsForChunk(ai, chunk) {
-  const prompt = `You are generating training utterances for an internal enterprise HR & Operations policy chatbot (Archemist Studio OS v1).
+async function generateQuestionsForPolicy(ai, policyName, policyChunks) {
+  const digest = policyChunks
+    .map(
+      (chunk) =>
+        `[${chunk.section || "Section"}]\n${String(chunk.text || "")
+          .replace(/^\[(?:Policy|Section):[^\]]*\]\s*/i, "")
+          .slice(0, 700)}`,
+    )
+    .join("\n\n");
 
-Read this policy manual chunk carefully:
-Section: ${chunk.section || "Policy Section"}
-Content:
-${chunk.text}
+  const prompt = `You are generating training utterances for an internal enterprise HR Policy chatbot for Archemist Business Consultancy Pvt. Ltd. and Sarvatva EPC & Turnkey Delivery (effective 1st December 2026).
 
-Generate exactly 3 realistic, distinct employee questions that this specific chunk directly answers:
-1. shortQuery: A short, casual 3-5 word query (e.g., "official office shift timing", "tab close logout rule", "leave approval tiers").
-2. naturalQuestion: A natural workplace question an employee would type in chat (e.g., "What happens if I accidentally close my browser tab during work?").
-3. specificRuleQuestion: A specific rule, threshold, role, route, or number question grounded in details inside this chunk (e.g., "Which access roles can approve a leave delegation request?").
+Read these excerpts from "${policyName}":
+${digest}
+
+Generate 3 distinct question groups (each containing 1 shortQuery, 1 naturalQuestion, and 1 specificRuleQuestion — 9 unique employee questions total) covering different rules, tables, numbers, roles, and timelines in "${policyName}".
 
 Rules:
 - Do NOT mention "chunk", "PDF", "section number", or "document excerpt".
-- Keep each question focused purely on company policy, operations, rules, or workflows (NOT asking for personal user leave balances or personal attendance records).
+- Keep each question focused purely on company HR policies, rules, allowances, committees, or procedures (NOT asking for personal user leave balances or personal attendance records).
 - Return strictly valid JSON matching the schema.`;
 
   const response = await withRetry(() =>
@@ -216,17 +436,19 @@ Rules:
       config: {
         temperature: 0.3,
         responseMimeType: "application/json",
-        responseSchema: QUESTION_RESPONSE_SCHEMA,
+        responseSchema: POLICY_QUESTIONS_RESPONSE_SCHEMA,
       },
     }),
   );
 
   const parsed = parseJsonObject(response?.text);
-  return {
-    shortQuery: cleanQuestion(parsed?.shortQuery),
-    naturalQuestion: cleanQuestion(parsed?.naturalQuestion),
-    specificRuleQuestion: cleanQuestion(parsed?.specificRuleQuestion),
-  };
+  const groups = Array.isArray(parsed?.questions) ? parsed.questions : [];
+  return groups.map((group) => ({
+    policyName,
+    shortQuery: cleanQuestion(group?.shortQuery),
+    naturalQuestion: cleanQuestion(group?.naturalQuestion),
+    specificRuleQuestion: cleanQuestion(group?.specificRuleQuestion),
+  }));
 }
 
 function dedupeStrings(items) {
@@ -244,26 +466,48 @@ function dedupeStrings(items) {
 }
 
 /**
- * Selects up to `targetCount` balanced POLICY_RAG questions across all chunks
- * using round-robin sampling over question styles (short -> natural -> specific)
- * so every PDF chunk and every query style is evenly represented.
+ * Combines curated domain-critical POLICY_RAG questions with round-robin sampled
+ * Gemini-generated questions across all indexed policy chunks up to `targetCount`.
  */
-function sampleBalancedPolicyQuestions(rawByChunk, targetCount) {
+function sampleBalancedPolicyQuestions(
+  curatedQuestions,
+  rawByChunk,
+  targetCount,
+) {
   const styleKeys = ["shortQuery", "naturalQuestion", "specificRuleQuestion"];
   const picked = [];
   const seen = new Set();
 
-  // Pass 1..3: rotate style offset per chunk so each chunk contributes diverse styles.
-  for (let pass = 0; pass < styleKeys.length && picked.length < targetCount; pass += 1) {
-    for (let idx = 0; idx < rawByChunk.length && picked.length < targetCount; idx += 1) {
+  function tryAdd(candidate) {
+    const cleaned = cleanQuestion(candidate);
+    if (!cleaned) return false;
+    const norm = cleaned.toLowerCase();
+    if (seen.has(norm)) return false;
+    seen.add(norm);
+    picked.push(cleaned);
+    return true;
+  }
+
+  // 1. Prioritize curated domain-complete utterances covering all 5 HR policies
+  for (const q of curatedQuestions) {
+    if (picked.length >= targetCount) break;
+    tryAdd(q);
+  }
+
+  // 2. Fill remaining slots round-robin across all chunks & question styles
+  for (
+    let pass = 0;
+    pass < styleKeys.length && picked.length < targetCount;
+    pass += 1
+  ) {
+    for (
+      let idx = 0;
+      idx < rawByChunk.length && picked.length < targetCount;
+      idx += 1
+    ) {
       const entry = rawByChunk[idx];
       const styleKey = styleKeys[(idx + pass) % styleKeys.length];
-      const candidate = cleanQuestion(entry[styleKey]);
-      if (!candidate) continue;
-      const norm = candidate.toLowerCase();
-      if (seen.has(norm)) continue;
-      seen.add(norm);
-      picked.push(candidate);
+      tryAdd(entry[styleKey]);
     }
   }
 
@@ -289,33 +533,42 @@ async function main() {
     throw new Error("data/vector-store.json contains no policy chunks.");
   }
 
+  // Group indexed chunks by policy_name so we make 1 fast batched Gemini call per policy
+  const chunksByPolicy = new Map();
+  for (const chunk of chunks) {
+    const policyName =
+      chunk.metadata?.policy_name || chunk.policyName || "HR Policy";
+    if (!chunksByPolicy.has(policyName)) {
+      chunksByPolicy.set(policyName, []);
+    }
+    chunksByPolicy.get(policyName).push(chunk);
+  }
+
   console.log(
-    `Loaded ${chunks.length} chunks from data/vector-store.json. Generating 3 questions/chunk via ${GENERATOR_MODEL}...`,
+    `Loaded ${chunks.length} chunks across ${chunksByPolicy.size} policies from data/vector-store.json. Generating policy-grounded questions via ${GENERATOR_MODEL}...`,
   );
 
   const ai = new GoogleGenAI({ apiKey });
-  const rawPolicyRagByChunk = [];
+  const rawPolicyRagByPolicy = [];
 
-  for (let i = 0; i < chunks.length; i += 1) {
-    const chunk = chunks[i];
-    const generated = await generateQuestionsForChunk(ai, chunk);
-    rawPolicyRagByChunk.push({
-      chunkId: chunk.id,
-      section: chunk.section || "Policy Section",
-      ...generated,
-    });
+  let policyIdx = 0;
+  for (const [policyName, policyChunks] of chunksByPolicy.entries()) {
+    policyIdx += 1;
+    const groups = await generateQuestionsForPolicy(ai, policyName, policyChunks);
+    rawPolicyRagByPolicy.push(...groups);
     console.log(
-      `  [${i + 1}/${chunks.length}] ${chunk.id} ->\n    - short:    ${generated.shortQuery}\n    - natural:  ${generated.naturalQuestion}\n    - specific: ${generated.specificRuleQuestion}`,
+      `  [${policyIdx}/${chunksByPolicy.size}] ${policyName} (${policyChunks.length} chunks) -> generated ${groups.length * 3} questions`,
     );
   }
 
-  const allRawPolicyQuestions = dedupeStrings(
-    rawPolicyRagByChunk.flatMap((entry) => [
+  const allRawPolicyQuestions = dedupeStrings([
+    ...CURATED_POLICY_RAG_UTTERANCES,
+    ...rawPolicyRagByPolicy.flatMap((entry) => [
       entry.shortQuery,
       entry.naturalQuestion,
       entry.specificRuleQuestion,
     ]),
-  );
+  ]);
 
   const chitchatPool = dedupeStrings(CHITCHAT_UTTERANCES);
   const dbLookupPool = dedupeStrings(DB_LOOKUP_UTTERANCES);
@@ -330,7 +583,11 @@ async function main() {
   );
 
   const balancedIntents = {
-    POLICY_RAG: sampleBalancedPolicyQuestions(rawPolicyRagByChunk, balancedSize),
+    POLICY_RAG: sampleBalancedPolicyQuestions(
+      CURATED_POLICY_RAG_UTTERANCES,
+      rawPolicyRagByPolicy,
+      balancedSize,
+    ),
     CHITCHAT: chitchatPool.slice(0, balancedSize),
     DB_LOOKUP: dbLookupPool.slice(0, balancedSize),
     OUT_OF_SCOPE: outOfScopePool.slice(0, balancedSize),
@@ -342,12 +599,14 @@ async function main() {
       model: GENERATOR_MODEL,
       sourceVectorStore: "data/vector-store.json",
       sourceChunkCount: chunks.length,
+      sourcePolicyCount: chunksByPolicy.size,
+      curatedPolicyQuestionCount: CURATED_POLICY_RAG_UTTERANCES.length,
       rawPolicyQuestionCount: allRawPolicyQuestions.length,
       samplesPerClass: balancedSize,
       totalBalancedSamples: balancedSize * Object.keys(balancedIntents).length,
     },
     intents: balancedIntents,
-    rawPolicyRagByChunk,
+    rawPolicyRagByPolicy,
   };
 
   fs.mkdirSync(path.dirname(DATASET_OUTPUT_PATH), { recursive: true });

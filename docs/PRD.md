@@ -3,9 +3,9 @@
 | Field | Value |
 | --- | --- |
 | **Product Name** | HR Policy RAG Chatbot (`Rohit AI — Personal Assistant`) |
-| **Organization / Domain** | Archemist Studio OS v1 (`archemist-ops`, Policy Manual `v2.0`) |
-| **Current Phase** | Phase 3 / Part 3 (Production-Ready NLP, Metadata RAG & 3-Layer Guardrails) |
-| **Last Updated** | 2026-12-01 |
+| **Organization / Domain** | **Archemist Business Consultancy Pvt. Ltd.** & **Sarvatva EPC & Turnkey Delivery** (5 HR Policies, effective `2026-12-01`) |
+| **Current Phase** | Phase 3 / Part 3 (Multi-Policy 5-Doc RAG, Expanded NLP, 3-Layer Guardrails & K-Means Policy Gaps Analytics) |
+| **Last Updated** | 2026-12-03 |
 | **Platform** | Next.js `16.4.6` (App Router) + React `19.3.1` + Google Gemini API + Local `natural` NLP |
 | **Related Docs** | [WORKFLOW.md](./WORKFLOW.md) · [AGENT_LOGIC.md](./AGENT_LOGIC.md) · [Walkthrough.md](./Walkthrough.md) · [MINDMAP.md](./MINDMAP.md) · [mindmap.html](./mindmap.html) · [README.md](../README.md) |
 
@@ -13,9 +13,14 @@
 
 ## 1. Executive Summary & Product Vision
 
-**Rohit AI** is an embeddable, policy-grounded enterprise HR and Operations assistant built specifically for the **Archemist Studio OS v1** manual (`archemist-studio-os-policy.pdf`, 7 pages, 18 structured chunks). Employees across departments can ask questions in natural language—or rapid chat shorthand—about shift timings, late-arrival rules, browser tab-close auto-logout, multi-tier leave approvals, onboarding/offboarding, Daily Site Reports (DSRs), GFC/CAD drawing revisions, procurement workflows, and troubleshooting.
+**Rohit AI** is an embeddable, policy-grounded enterprise HR Policy assistant covering the **5 unified HR policy documents** (54 structured, table-preserving chunks, effective **1st December 2026**) that apply equally to **Archemist Business Consultancy Pvt. Ltd.** and **Sarvatva EPC & Turnkey Delivery**:
+1. **General HR Policies (`v2.0`)**: Working hours, monsoon 1st/3rd Saturday offs, Monsoon vs. Non-Monsoon late marks, 24 casual/sick leaves, 10 public holidays, carry forward & encashment, sandwich leave, payroll & expenses, attire & site PPE, confidentiality.
+2. **Late Sitting Policy (`v2.0`)**: Post-9:00 PM prior approval, ₹200 dinner & ₹300 / per-km travel allowances, standing approval (6/month), safe transport, and Comp-Off rules.
+3. **Exit Policy (`v1.0`)**: 3-month / 15-day notice periods, no leave during notice (LOP + extension), absconding (>3 days), 12-month non-solicitation, IT/admin asset return, relieving letter, F&F settlement, and HR contact (`hr.gauri.sarvatva@gmail.com`).
+4. **Disciplinary Action Policy (`v1.0`)**: Workplace misconduct, security incidents, 4-tier phishing card penalties (Yellow, Orange ₹1,000, Red 3-day unpaid suspension, 4th termination), and 5-step Manager - HRD procedure.
+5. **Prevention of Discrimination & Sexual Harassment Policy (`v1.0`)**: POSH rules, SHCC members (Chair Mrs. Vrushali Kulkarni + 4 members), 3-month filing window, 90-day inquiry timeline, and Appellant Committee (Ar. Jayesh Kulkarni).
 
-The product delivers **instant, concise, hallucination-free answers** directly inside a lightweight bottom-right floating website popover, without requiring an external vector database and while eliminating unnecessary LLM spend through sub-millisecond local NLP fast-paths and 3-layer security guardrails.
+The product delivers **instant, concise, hallucination-free answers with exact policy citations** directly inside a lightweight bottom-right floating website popover, without requiring an external vector database and while eliminating unnecessary LLM spend through sub-millisecond local NLP fast-paths and 3-layer security guardrails. Separate referenced policies (**Travel Policy** and **IT Security Policy**) are transparently flagged as not yet uploaded, directing employees to HR. Live end-to-end evaluation across all 5 policies achieves **100.0% mean accuracy** across the consolidated 31-case benchmark (`tests/hr-eval-dataset.json` → `scripts/run-hr-eval.js` → `tests/hr-eval-results.json` & `tests/hr-eval-dataset.pdf`).
 
 ---
 
@@ -120,8 +125,18 @@ The Archemist Studio OS v1 policy manual serves eight internal access roles (all
 - **FR-8.2**: When `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are configured and a verified staff `userEmail` + `sessionId` are supplied, persist sessions and messages (`cited_chunks`, `rewritten_query`, `model_used`, `is_chitchat`) in `chatbot_sessions` and `chatbot_messages`, and expose `/api/history` CRUD endpoints.
 
 ### FR-9: Offline Indexing & Model Training CLI Tooling
-- **FR-9.1**: `npm run build:index` parses the policy PDF, normalizes custom PUA glyphs, performs section-aware chunking (`600–900` chars), assigns deterministic zero-LLM metadata (`category`, `sectionTitle`, `docVersion`), embeds via `gemini-embedding-001`, and writes `data/vector-store.json`.
+- **FR-9.1**: `npm run build:index` parses the 5 HR policy documents (`.docx`/`.pdf`), preserves tables, performs section-aware chunking (`<= 1,200` chars, `~150` overlap), assigns deterministic zero-LLM metadata (`policy_name`, `version`, `effective_date`, `applicable_entities`, `category`, `sectionTitle`, `docVersion`), embeds via `gemini-embedding-001`, and writes `data/vector-store.json`.
 - **FR-9.2**: `npm run intent:generate` and `npm run intent:train` generate a balanced 4-class dataset (`data/intent-dataset.json`) and serialize the unigram+bigram Naive Bayes model (`data/intent-model.json`).
+
+### FR-10: Non-Blocking Missed Query Analytics & Unsupervised K-Means Policy Gaps (`lib/missed-query-logger.ts`, `lib/kmeans.ts`, `/api/chat/feedback`, `/api/admin/cluster-misses`, `/admin/insights`)
+- **FR-10.1**: Log `LOW_SCORE` (`POLICY_RAG` with 0 matched chunks, highest `hybridScore < 0.35`, **or** post-LLM missing-policy fallback replies matched case-insensitively via `isMissingPolicyReply()` without double-logging), `OUT_OF_SCOPE` (excluding Layer A blocked inputs and trivial 1–2 char inputs), and `THUMBS_DOWN` (user feedback button on assistant replies) asynchronously via Next.js `after()` with **0ms added chat latency**, generating 768-dim `gemini-embedding-001` vectors in the background whenever missing.
+- **FR-10.2**: Run dependency-free TypeScript K-Means++ clustering (Euclidean distance, max 50 iterations, `K = min(8, max(2, floor(sqrt(N / 2))))`, requiring `>= 6` unresolved embedded queries) via `POST /api/admin/cluster-misses`, label each cluster's top-5 centroid-nearest questions with `gemini-3.1-flash-lite` (`topic_title`, `summary`, `recommended_action` in `ADD_POLICY_DOC | ADD_SHORTFORM_OR_CHUNK | RETRAIN_INTENT_CLASSIFIER`), persist to `chatbot_query_clusters`, and write `cluster_id` back to `chatbot_missed_queries`.
+- **FR-10.3**: Expose a clean `/admin/insights` **Policy Gaps** dashboard linked from the main header/popover header showing unresolved counts by `miss_reason`, ranked cluster cards with sample employee questions, a **"Run K-Means Clustering"** trigger, and per-cluster **"Mark Resolved"** (`PATCH /api/admin/cluster-misses`).
+
+### FR-11: Per-User Adaptive Preference & Feedback Memory (`lib/feedback-memory.ts`, `lib/supabaseServer.ts`, `/api/chat/preferences`, `chatbot_user_memory`)
+- **FR-11.1**: Resolve each employee's verified `user_id` strictly from Supabase Auth JWT/cookies, verified `user_profiles.email`, or verified `chatbot_sessions.user_id` (zero shared/global fallback; unauthenticated requests skip DB memory safely).
+- **FR-11.2**: Detect positive/negative conversational reactions (`< 12` words, plus combined feedback + new question) and explicit Thumbs-Up / Thumbs-Down button clicks; learn up to 5 deduplicated formatting/style rules per employee in `chatbot_user_memory` (removing conflicting rules on negative feedback), return instant warm acknowledgments for standalone positive feedback, and auto-regenerate `previousUserQuery` on standalone negative feedback while still logging `THUMBS_DOWN` to company-wide `chatbot_missed_queries`.
+- **FR-11.3**: Inject `getUserMemoryPrompt(userId)` alongside full `user_profiles` metadata (`department`, `designation`, `employment_type`, `work_location`, `role_title`, `role`) on all `POLICY_RAG` turns—keeping strict HR grounding paramount—and provide flexible toggleable 👍/👎 buttons (switchable or undoable anytime) plus a **"My Preferences"** drawer in the chat header (`GET / PATCH / DELETE /api/chat/preferences`) to add, delete, or reset personal rules.
 
 ---
 
@@ -144,7 +159,10 @@ The Archemist Studio OS v1 policy manual serves eight internal access roles (all
 
 | Endpoint | Method | Purpose | Response Format |
 | --- | --- | --- | --- |
-| `/api/chat` | `POST` | Main conversational RAG & guardrail pipeline | `application/x-ndjson` stream (`sources`, `text`, `error` events) |
+| `/api/chat` | `POST` | Main conversational RAG, guardrail & async miss-logging pipeline | `application/x-ndjson` stream (`sources`, `text`, `error` events) |
+| `/api/chat/feedback` | `POST` | Non-blocking `THUMBS_UP` / `THUMBS_DOWN` feedback logger & per-user memory updater | JSON `{ ok: true, sentiment, memoryScoped }` |
+| `/api/chat/preferences` | `GET` / `PATCH` / `DELETE` | View, edit/add/remove individual rules, or reset the authenticated employee's own `chatbot_user_memory` | JSON `{ authenticated, preferences, positiveCount, negativeCount }` / `{ ok: true, preferences }` |
+| `/api/admin/cluster-misses` | `GET` / `POST` / `PATCH` | Read policy gap clusters, run K-Means++ clustering + Gemini labeling, or mark cluster resolved | JSON `{ clusters, unresolvedTotal, unresolvedByReason }` / `{ ok: true, resolvedCount }` |
 | `/api/ingest` | `GET` / `POST` | Warm-up & verify in-memory vector store readiness | JSON `{ status, chunkCount, totalChunks, totalPages }` |
 | `/api/history?email=...` | `GET` | List Supabase chat sessions for verified employee | JSON `{ sessions, employee }` |
 | `/api/history/session` | `POST` | Create new Supabase chat session | JSON `{ session, employee }` |
@@ -157,7 +175,7 @@ The Archemist Studio OS v1 policy manual serves eight internal access roles (all
 ### Completed Milestones
 - **Checkpoint 1 (`v1.0-checkpoint`)**: Core Hybrid RAG Engine, PDF indexing, NDJSON streaming, context rewriting, selective `archemist_hr_user_memory`, full-screen RAG Inspector.
 - **Checkpoint 2 (`v2.0-checkpoint`, commit `d0c3e34`)**: Embeddable floating popover UI (`Rohit AI`), 2-tab `Chat`/`History`, fresh chat on reload/open, hidden chunk metadata, `topK = 3` / `minScore = 0.55`, Adaptive Scope & Zero-Filler prompting (`temperature: 0.1`).
-- **Phase 3 / Part 3 (Current)**: Porter Stemmer + Jaro-Winkler fuzzy matching (`chunkStems` cache), 4-class PDF-driven serialized Naive Bayes classifier with `CHITCHAT` (`>= 2.0x`) and `FAST_OUT_OF_SCOPE` (`>= 1.75x`) fast-paths, 7-category deterministic metadata pre-filtering + Safe Fallback Guard, Step 0 abbreviation normalization (`161` rules), and 3-layer Security/PII Guardrail Middleware.
+- **Phase 3 / Part 3 (Current)**: Porter Stemmer + Jaro-Winkler fuzzy matching (`chunkStems` cache), 5-document multi-policy indexing (`54` chunks, effective `2026-12-01`), 4-class serialized Naive Bayes classifier (`320` balanced samples, `2,063` features) with `CHITCHAT` (`>= 2.0x`) and `FAST_OUT_OF_SCOPE` (`conf >= 0.55` & `margin >= 1.75x`) fast-paths, 5-category deterministic metadata pre-filtering + Safe Fallback Guard, Step 0 abbreviation normalization (`169` rules), 3-layer Security/PII Guardrail Middleware, and **Unsupervised K-Means++ Policy Gap Analytics** (`lib/missed-query-logger.ts`, `lib/kmeans.ts`, `/api/chat/feedback`, `/api/admin/cluster-misses`, `/admin/insights`).
 
 ### Planned Roadmap
 1. **Live `DB_LOOKUP` Integration**: Connect the already-classified `DB_LOOKUP` intent directly to live Supabase queries for employee leave balances, attendance logs, and pending approvals.

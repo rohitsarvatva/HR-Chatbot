@@ -8,36 +8,37 @@ This document maps every offline, online, client-side, and operational workflow 
 
 ## 1. Workflow Overview
 
-The system operates across **four coordinated workflows**:
+The system operates across **five coordinated workflows**:
 
-1. **Offline Knowledge Indexing Workflow** — Converts the policy PDF into a metadata-tagged, 768-dim JSON vector index (`data/vector-store.json`).
+1. **Offline Knowledge Indexing Workflow** — Converts the 5 HR policy documents into a metadata-tagged, 768-dim JSON vector index (`data/vector-store.json`).
 2. **Offline Intent Training Workflow** — Synthesizes a balanced 4-class dataset from the indexed chunks and serializes a local Naive Bayes classifier (`data/intent-model.json`).
-3. **Online Conversational Request Workflow (`POST /api/chat`)** — Processes every employee message through a 10-stage waterfall with 6 possible exit paths.
-4. **Client Session, Streaming & Persistence Workflow (`app/page.js`)** — Manages fresh-chat-on-open UX, NDJSON consumption, Pause/Abort, `localStorage`, and optional Supabase sync.
+3. **Online Conversational Request Workflow (`POST /api/chat`)** — Processes every employee message through a 10-stage waterfall with 6 possible exit paths plus 0ms non-blocking missed-query logging.
+4. **Client Session, Streaming, Feedback & Persistence Workflow (`app/page.js`)** — Manages fresh-chat-on-open UX, NDJSON consumption, Pause/Abort, thumbs-down feedback (`POST /api/chat/feedback`), `localStorage`, and optional Supabase sync.
+5. **Unsupervised K-Means Policy Gap Discovery Workflow (`/api/admin/cluster-misses` & `/admin/insights`)** — Clusters unresolved 768-dim missed query embeddings via K-Means++, labels gaps with `gemini-3.1-flash-lite`, and lets admins resolve gaps once policies or shortforms are updated.
 
 ---
 
-## 2. Offline Workflow 1 — PDF Ingestion & Vector Indexing
+## 2. Offline Workflow 1 — Multi-Policy Ingestion & Vector Indexing
 
-Triggered manually via `npm run build:index` ([scripts/build-index.js](../scripts/build-index.js)) whenever `archemist-studio-os-policy.pdf` is updated.
+Triggered manually via `npm run build:index` or `node scripts/build-index.js` ([scripts/build-index.js](../scripts/build-index.js)) whenever any of the 5 HR policy documents in `private-docs/` is added or updated.
 
 ```mermaid
 flowchart LR
-    A["Policy PDF (private-docs/ or data/)"] --> B["extractPdfContent() via pdf-parse"]
-    B --> C["normalizePdfGlyphs() (PUA -> ASCII)"]
-    C --> D["chunkText(text, 750, 900) Section & Sentence Aware"]
-    D --> E["detectDocVersion() + buildChunkMetadata() (Zero-LLM 7 Categories)"]
+    A["5 HR Policy Docs in private-docs/ (.docx / .pdf, ignores legacy PDF)"] --> B["extractDocxSections() (zlib XML) / extractPdfSections() (pdf-parse)"]
+    B --> C["Preserve Headings, Lists & Intact Markdown Tables"]
+    C --> D["chunkPolicySections(max=1200, overlap=150) Section-Aware"]
+    D --> E["buildChunkMetadata(): policy_name, version, effective_date, applicable_entities, category"]
     E --> F["getEmbedding(chunk, RETRIEVAL_DOCUMENT) gemini-embedding-001 (768-dim)"]
-    F --> G["saveVectorStore() -> data/vector-store.json (18 chunks)"]
+    F --> G["saveVectorStore() -> data/vector-store.json (54 chunks across 5 policies)"]
 ```
 
 ### Step-by-Step Execution
 1. **Environment Bootstrap**: `loadEnvLocal()` loads `GEMINI_API_KEY` from `.env.local` if not already in `process.env`.
-2. **PDF Resolution**: `resolvePdfPath()` checks `private-docs/archemist-studio-os-policy.pdf` first, then `data/archemist-studio-os-policy.pdf`.
-3. **Text & Glyph Cleaning**: `extractPdfContent()` extracts raw text and page count (`7` pages), and `normalizePdfGlyphs()` repairs custom PDF Private Use Area glyphs (`\uE081` → `(`, `\uE082` → `)`, `\uE092` → `:`, `\uE087` → `@`).
-4. **Section-Aware Chunking**: `chunkText(text, 750, 900)` strips page footers (`-- N of M --`), tracks major sections (`Section N: ...`) and numbered subsections (`1. ...`), merges short adjacent blocks (`< 420` chars when combined `<= 900`), splits long paragraphs cleanly at sentence/bullet boundaries, and prepends `[Section: <Heading>] `.
-5. **Deterministic Metadata Tagging**: `detectDocVersion()` extracts `v2.0`, and `buildChunkMetadata()` assigns `{ category, sectionTitle, docVersion }` across 7 categories (`overview`, `navigation_attendance`, `hr_admin`, `site_dsr`, `architecture_design`, `procurement_vendor`, `troubleshooting_faq`) with **zero LLM calls** and **zero `allowedRoles` fields**.
-6. **Embedding & Disk Write**: Each chunk is embedded via `gemini-embedding-001` (`768` dims, `RETRIEVAL_DOCUMENT`, 4-attempt exponential backoff on `429`/`503`) and saved to [data/vector-store.json](../data/vector-store.json) (`18` chunks).
+2. **Multi-Document Discovery**: `discoverPolicyFiles()` scans `private-docs/` for all `.docx` and `.pdf` policy files, explicitly skipping legacy `archemist-studio-os-policy.pdf` and Office lock files (`~$*`), and deduplicating by policy name (preferring `.pdf` if both exist).
+3. **Structured Table-Preserving Extraction**: `.docx` files are parsed directly from `word/document.xml` via Node's built-in `zlib` so headings, bullet items, and full pipe-delimited tables (Monsoon vs. Non-Monsoon late marks, Disciplinary Procedure table, Appendix A SHCC member table) remain intact; `.pdf` files use `pdf-parse` + `normalizePdfGlyphs()`.
+4. **Section-Aware Chunking**: `chunkPolicySections()` keeps every logical policy section intact in one chunk when `<= 1,200` characters, and splits only oversized sections (`> 1,200` chars) with `~150`-character overlap while never splitting a table mid-row.
+5. **Deterministic Metadata Tagging**: `buildChunkMetadata()` attaches `{ policy_name, version, effective_date: "2026-12-01", applicable_entities: ["Archemist Business Consultancy Pvt. Ltd.", "Sarvatva EPC & Turnkey Delivery"], category, sectionTitle, docVersion, sourceFile }` across 5 policy categories (`general_hr`, `late_sitting`, `exit_policy`, `disciplinary_action`, `posh_harassment`) with **zero LLM calls**.
+6. **Embedding & Disk Write**: Each chunk is embedded via `gemini-embedding-001` (`768` dims, `RETRIEVAL_DOCUMENT`, 4-attempt exponential backoff on `429`/`503`) and saved to [data/vector-store.json](../data/vector-store.json) (**54 chunks** across 5 policies).
 
 ---
 
@@ -47,24 +48,27 @@ Triggered via `npm run intent:generate` and `npm run intent:train` whenever `dat
 
 ```mermaid
 flowchart LR
-    VS["data/vector-store.json (18 chunks)"] --> GEN["scripts/generate-intent-data.js (gemini-3.1-flash-lite JSON)"]
-    GEN -->|"3 styles/chunk -> round-robin balance + 3 curated classes"| DS["data/intent-dataset.json (176 balanced samples: 44 x 4)"]
-    ABBR["data/abbreviations.json (161 entries)"] --> NORM["lib/query-normalizer.js"]
+    VS["data/vector-store.json (54 chunks / 5 policies)"] --> GEN["scripts/generate-intent-data.js (Curated + Batched gemini-3.1-flash-lite JSON)"]
+    GEN -->|"Curated 5-policy queries + 9 generated/policy -> balanced 4 classes"| DS["data/intent-dataset.json (320 balanced samples: 80 x 4)"]
+    ABBR["data/abbreviations.json (169 entries)"] --> NORM["lib/query-normalizer.js"]
     DS --> TRAIN["scripts/train-intent.js"]
     NORM --> FEAT["lib/intent-features.js (Unigram + Bigram Porter Stems, Keep Stopwords)"]
     TRAIN --> FEAT
     FEAT --> NB["natural.BayesClassifier.train()"]
-    NB --> MODEL["data/intent-model.json (1,039 learned features)"]
+    NB --> MODEL["data/intent-model.json (2,063 learned features)"]
 ```
 
 ### Step-by-Step Execution
-1. **Per-Chunk Synthetic Policy Queries (`scripts/generate-intent-data.js`)**:
-   - Reads all 18 chunks from `data/vector-store.json`.
-   - Calls `gemini-3.1-flash-lite` (`temperature: 0.3`, strict `responseSchema`) to generate 3 distinct questions per chunk: `shortQuery`, `naturalQuestion`, and `specificRuleQuestion` (`52` deduplicated raw questions).
-   - Round-robin balances `POLICY_RAG` against curated `CHITCHAT`, `DB_LOOKUP`, and `OUT_OF_SCOPE` utterances (36 base + 8 shorthand utterances per class = **44 samples/class, 176 total** in [data/intent-dataset.json](../data/intent-dataset.json)).
+1. **Multi-Policy Dataset Generation (`scripts/generate-intent-data.js`)**:
+   - Reads all 54 chunks grouped across the 5 policies from `data/vector-store.json`.
+   - Combines curated employee utterances covering every topic in all 5 policies with 5 batched `gemini-3.1-flash-lite` (`temperature: 0.3`, strict `responseSchema`) policy calls (`9` generated questions per policy = `45` synthetic questions).
+   - Balances `POLICY_RAG`, `CHITCHAT`, `DB_LOOKUP`, and `OUT_OF_SCOPE` to **80 samples/class (320 total)** in [data/intent-dataset.json](../data/intent-dataset.json).
 2. **Feature Extraction & Serialization (`scripts/train-intent.js`)**:
    - Passes every utterance through `normalizeUserQuery()` and `extractIntentFeatures()` (Porter-stemmed unigrams + bigrams **retaining stopwords**).
-   - Trains `natural.BayesClassifier`, writes [data/intent-model.json](../data/intent-model.json) (`1,039` vocabulary features), and prints a per-class feature diagnostics table.
+   - Trains `natural.BayesClassifier`, writes [data/intent-model.json](../data/intent-model.json) (**2,063** vocabulary features), and prints a per-class feature diagnostics table.
+
+- **End-to-End Live Policy Regression (`scripts/run-policy-test-suite.js`)**: Runs all 11 queries in [data/policy-test-dataset.json](../data/policy-test-dataset.json) (2 per policy file + Travel/IT Security companion-policy edge case) through Layer A guardrails, Step 0 normalization, Naive Bayes routing, 3-step Hybrid RAG, live `gemini-3.1-flash-lite` generation via shared [lib/system-prompt.js](../lib/system-prompt.js), and Layer C output redaction, writing full diagnostics to `data/policy-test-results.json` (**11/11 passed, 100.0%**).
+- **31-Case Live Evaluation & PDF Report (`scripts/run-hr-eval.js` + `scripts/export-eval-pdf.js`)**: Runs all 31 ground-truth cases in [tests/hr-eval-dataset.json](../tests/hr-eval-dataset.json) (`#1`–`#20` core + `#21`–`#31` extended) live against the full RAG pipeline, saves answers and accuracy scores to `tests/hr-eval-results.json` (**100.0% mean accuracy**, **31/31** Top-3 retrieval & intent), and exports a formatted 7-page A4 landscape PDF to [tests/hr-eval-dataset.pdf](../tests/hr-eval-dataset.pdf) with Query Type, Source, Question, Chatbot's Answer, and Accuracy %.
 
 ---
 
@@ -175,7 +179,28 @@ stateDiagram-v2
 
 ---
 
-## 6. Operational Maintenance & Verification Workflow
+## 6. Missed Query Analytics & Unsupervised K-Means Policy Gap Workflow
+
+Implemented across [lib/missed-query-logger.ts](../lib/missed-query-logger.ts), [lib/kmeans.ts](../lib/kmeans.ts), [app/api/chat/feedback/route.ts](../app/api/chat/feedback/route.ts), [app/api/admin/cluster-misses/route.ts](../app/api/admin/cluster-misses/route.ts), and [app/admin/insights/page.tsx](../app/admin/insights/page.tsx).
+
+```mermaid
+flowchart LR
+    M1["POST /api/chat: LOW_SCORE (POLICY_RAG: 0 chunks, topScore < 0.35, or LLM missing-policy fallback)"] -->|"Next.js after() (0ms latency, reuses vector)"| LOG["lib/missed-query-logger.ts"]
+    M2["POST /api/chat: OUT_OF_SCOPE (excludes blocked & <=2 char inputs)"] -->|"Next.js after() (async 768-dim embed)"| LOG
+    M3["UI Thumbs-Down -> POST /api/chat/feedback (THUMBS_DOWN)"] -->|"Next.js after() (async 768-dim embed)"| LOG
+    M4["Natural Reactions & Thumbs-Up/Down (Authenticated user_id)"] -->|"lib/feedback-memory.ts (0ms async Gemini rule extraction)"| UM[("Supabase: chatbot_user_memory (RLS per user_id, max 5 rules)")]
+    UM -->|"getUserMemoryPrompt(userId) + user_profiles metadata"| RAG_INJ["Injected into POLICY_RAG System Prompt & My Preferences Drawer (GET/PATCH/DELETE /api/chat/preferences)"]
+    LOG -->|"pgvector insert"| MQ[("Supabase: chatbot_missed_queries")]
+    MQ -->|"POST /api/admin/cluster-misses (N >= 6)"| KM["lib/kmeans.ts: K-Means++ (Euclidean, max 50 iters, K=clamp(2..8, floor(sqrt(N/2))))"]
+    KM -->|"Top-5 centroid-nearest samples + avg_score + dominant_miss_reason"| GEM["gemini-3.1-flash-lite (JSON topic_title, summary, recommended_action)"]
+    GEM -->|"Refresh clusters & write cluster_id"| CL[("Supabase: chatbot_query_clusters")]
+    CL -->|"GET /api/admin/cluster-misses"| UI["Admin Policy Gaps Dashboard (/admin/insights)"]
+    UI -->|"Mark Resolved -> PATCH /api/admin/cluster-misses"| RES["Set is_resolved=true + delete cluster card"]
+```
+
+---
+
+## 7. Operational Maintenance & Verification Workflow
 
 Whenever the source policy PDF, abbreviation dictionary, or routing/retrieval code changes, execute this exact sequence from the project root:
 

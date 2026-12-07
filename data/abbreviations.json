@@ -1,13 +1,14 @@
 {
   "metadata": {
     "source": "data/chatbot_abbreviations_slang_training_reference.md",
-    "description": "Canonical multi-word phrase and single-word abbreviation lookup dictionary for Rohit AI (Archemist Studio OS v1)"
+    "description": "Canonical multi-word phrase and single-word abbreviation lookup dictionary for Rohit AI (Archemist Business Consultancy Pvt. Ltd. & Sarvatva EPC & Turnkey Delivery HR Policies)"
   },
   "multiWord": {
     "how r u": "how are you",
     "hr u": "how are you",
     "who r u": "who are you",
     "comp off": "compensatory off",
+    "f & f": "full and final settlement",
     "site eng": "site engineer",
     "n/p": "no problem",
     "i'm": "i am",
@@ -108,8 +109,15 @@
     "al": "annual leave",
     "ot": "overtime",
     "compoff": "compensatory off",
+    "comp-off": "compensatory off",
+    "fnf": "full and final settlement",
+    "f&f": "full and final settlement",
     "lop": "loss of pay",
     "lwp": "leave without pay",
+    "ppe": "personal protective equipment",
+    "epc": "sarvatva epc and turnkey delivery",
+    "shcc": "sexual harassment complaint committee",
+    "hrd": "human resources department",
     "att": "attendance",
     "attn": "attendance",
     "cal": "calendar",

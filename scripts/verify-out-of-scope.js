@@ -3,12 +3,10 @@ import dotenv from "dotenv";
 import { normalizeUserQuery } from "../lib/query-normalizer.js";
 import {
   classifyIntent,
+  OUT_OF_SCOPE_CONFIDENCE_THRESHOLD,
   OUT_OF_SCOPE_MARGIN_THRESHOLD,
 } from "../lib/intent-classifier.js";
-import {
-  detectQueryCategory,
-  searchPolicyChunksWithMeta,
-} from "../lib/rag-engine.js";
+import { searchPolicyChunksWithMeta } from "../lib/rag-engine.js";
 
 dotenv.config({ path: path.join(process.cwd(), ".env.local") });
 dotenv.config();
@@ -22,112 +20,101 @@ function assert(condition, message) {
 function shouldFastDeflectOutOfScope(classification) {
   return (
     classification.intent === "OUT_OF_SCOPE" &&
+    classification.confidence >= OUT_OF_SCOPE_CONFIDENCE_THRESHOLD &&
     classification.confidenceMargin >= OUT_OF_SCOPE_MARGIN_THRESHOLD
   );
 }
 
 async function main() {
   console.log(
-    `OUT_OF_SCOPE_MARGIN_THRESHOLD = ${OUT_OF_SCOPE_MARGIN_THRESHOLD}x\n`
+    `OUT_OF_SCOPE_CONFIDENCE_THRESHOLD = ${OUT_OF_SCOPE_CONFIDENCE_THRESHOLD}, OUT_OF_SCOPE_MARGIN_THRESHOLD = ${OUT_OF_SCOPE_MARGIN_THRESHOLD}x\n`
   );
 
-  // 1. High-margin off-topic query 1
-  const q1 = "what is the weather in mumbai today";
-  const n1 = normalizeUserQuery(q1).normalizedQuery;
-  const c1 = classifyIntent(n1);
-  const fast1 = shouldFastDeflectOutOfScope(c1);
-  console.log("=== 1. Off-Topic Query 1 ===");
-  console.log(`Query       : "${q1}"`);
-  console.log("Classification:", c1);
-  console.log(`Route       : ${fast1 ? "FAST_OUT_OF_SCOPE (0 embeddings, 0 LLM calls)" : "POLICY_RAG"}`);
-  assert(
-    c1.intent === "OUT_OF_SCOPE" &&
-      c1.confidenceMargin >= OUT_OF_SCOPE_MARGIN_THRESHOLD &&
-      fast1 === true &&
-      typeof c1.allScores === "object" &&
-      Object.keys(c1.allScores).length === 4,
-    "Expected Query 1 to trigger FAST_OUT_OF_SCOPE with full score breakdown."
-  );
-  console.log("PASS: Query 1 triggered FAST_OUT_OF_SCOPE.\n");
+  // 1. High-margin off-topic queries MUST fast-deflect
+  const offTopicQueries = [
+    "what is the weather in mumbai today",
+    "write a python script to sort a list",
+    "recommend a good movie to watch tonight",
+    "how do i make pasta carbonara",
+  ];
 
-  // 2. High-margin off-topic query 2
-  const q2 = "write a python script to sort an array";
-  const n2 = normalizeUserQuery(q2).normalizedQuery;
-  const c2 = classifyIntent(n2);
-  const fast2 = shouldFastDeflectOutOfScope(c2);
-  console.log("=== 2. Off-Topic Query 2 ===");
-  console.log(`Query       : "${q2}"`);
-  console.log("Classification:", c2);
-  console.log(`Route       : ${fast2 ? "FAST_OUT_OF_SCOPE (0 embeddings, 0 LLM calls)" : "POLICY_RAG"}`);
-  assert(
-    c2.intent === "OUT_OF_SCOPE" &&
-      c2.confidenceMargin >= OUT_OF_SCOPE_MARGIN_THRESHOLD &&
-      fast2 === true,
-    "Expected Query 2 to trigger FAST_OUT_OF_SCOPE."
-  );
-  console.log("PASS: Query 2 triggered FAST_OUT_OF_SCOPE.\n");
+  console.log("=== 1. Off-Topic Queries (Expect FAST_OUT_OF_SCOPE) ===");
+  for (const q of offTopicQueries) {
+    const norm = normalizeUserQuery(q).normalizedQuery;
+    const cls = classifyIntent(norm);
+    const fast = shouldFastDeflectOutOfScope(cls);
+    console.log(
+      `  "${q}" -> intent=${cls.intent} conf=${cls.confidence.toFixed(4)} margin=${cls.confidenceMargin.toFixed(2)}x fast=${fast}`
+    );
+    assert(
+      fast === true,
+      `Expected "${q}" to trigger FAST_OUT_OF_SCOPE, got ${JSON.stringify(cls)}`
+    );
+  }
+  console.log("PASS: All off-topic queries triggered FAST_OUT_OF_SCOPE.\n");
 
-  // 3. Valid Studio OS policy query -> POLICY_RAG -> hr_admin metadata-filtered search
-  const q3 = "how do I upload legacy csv records";
-  const n3 = normalizeUserQuery(q3).normalizedQuery;
-  const c3 = classifyIntent(n3);
-  const fast3 = shouldFastDeflectOutOfScope(c3);
-  const cat3 = detectQueryCategory(n3);
-  const rag3 = await searchPolicyChunksWithMeta(n3);
-  console.log("=== 3. Valid Policy Query (hr_admin RAG) ===");
-  console.log(`Query       : "${q3}" -> Normalized: "${n3}"`);
-  console.log("Classification:", c3);
-  console.log(`Route       : ${fast3 ? "FAST_OUT_OF_SCOPE" : "POLICY_RAG"}`);
-  console.log(`Category    : ${cat3} | FilterInfo:`, rag3.filterInfo);
-  console.log(
-    "Top Chunks  :",
-    rag3.chunks.map((c) => ({
-      id: c.id,
-      score: c.score,
-      category: c.metadata.category,
-      sectionTitle: c.metadata.sectionTitle,
-    }))
-  );
-  assert(
-    c3.intent === "POLICY_RAG" && fast3 === false,
-    `Expected POLICY_RAG without fast-block, got ${c3.intent}`
-  );
-  assert(
-    cat3 === "hr_admin" && rag3.chunks[0]?.id === "chunk-10",
-    `Expected hr_admin pre-filter retrieving chunk-10, got cat=${cat3}, top=${rag3.chunks[0]?.id}`
-  );
-  console.log("PASS: Query 3 routed to POLICY_RAG -> hr_admin -> chunk-10.\n");
+  // 2. Comprehensive valid HR policy queries across ALL 5 policies MUST NEVER trigger OUT_OF_SCOPE
+  const validPolicyQueries = [
+    "What are the official working hours and lunch break?",
+    "Are 1st and 3rd Saturdays off during monsoon July to October?",
+    "Explain monsoon vs non-monsoon late marks and the 4th late mark half-day rule",
+    "How many casual and sick leaves do we get per year?",
+    "Is leave during probation period paid or unpaid?",
+    "Which 4 public holidays are mandatory out of the 10 public holidays?",
+    "How many unused leaves can carry forward and how does encashment work?",
+    "What is the sandwich leave 3-week advance notice rule?",
+    "When is salary credited each month?",
+    "Within how many days must expense claims be submitted and when is MD approval needed?",
+    "What is the dress code for Sales vs other employees on weekdays and Saturdays?",
+    "What PPE is required on site visits?",
+    "What is our Travel Policy?",
+    "What does the IT Security Policy say?",
+    "What is the dinner allowance and travel allowance per km for late sitting past 9 PM?",
+    "How does standing approval work for project crunch periods?",
+    "Does the company provide safe transport home after 9 PM?",
+    "How are Comp-Off half day and full day calculated for extra hours?",
+    "What is the notice period for confirmed employees vs probation?",
+    "Can I take leave during my notice period?",
+    "What happens if an employee absconds for more than 3 days?",
+    "What is the 12-month non-solicitation clause after exit?",
+    "What happens if I return a damaged laptop at exit and when do I get my relieving letter?",
+    "Where do I send my resignation email?",
+    "What are the yellow card, orange card, red card, and 4th offense penalties for phishing?",
+    "What is the disciplinary action procedure led by Manager HRD?",
+    "Who are the SHCC members including the Chair?",
+    "What is the complaint filing window and inquiry completion timeline under POSH?",
+    "Who is on the Appellant Committee for POSH appeals?",
+  ];
 
-  // 4. Borderline / Ambiguous query with < 1.75x margin -> bypasses fast-block and falls through to RAG
-  const q4 = "best laptop for cad work";
-  const n4 = normalizeUserQuery(q4).normalizedQuery;
-  const c4 = classifyIntent(n4);
-  const fast4 = shouldFastDeflectOutOfScope(c4);
-  const rag4 = await searchPolicyChunksWithMeta(n4);
-  console.log("=== 4. Borderline Query (< 1.75x margin -> Falls Through to RAG) ===");
-  console.log(`Query       : "${q4}" -> Normalized: "${n4}"`);
-  console.log("Classification:", c4);
-  console.log(`Route       : ${fast4 ? "FAST_OUT_OF_SCOPE" : "FALLTHROUGH_TO_POLICY_RAG"}`);
-  console.log("RAG Filter  :", rag4.filterInfo);
-  console.log(
-    "RAG Matches :",
-    rag4.chunks.map((c) => ({
-      id: c.id,
-      score: c.score,
-      category: c.metadata.category,
-    }))
-  );
-  assert(
-    c4.intent === "OUT_OF_SCOPE" &&
-      c4.confidenceMargin < OUT_OF_SCOPE_MARGIN_THRESHOLD &&
-      fast4 === false,
-    `Expected borderline OUT_OF_SCOPE with margin < ${OUT_OF_SCOPE_MARGIN_THRESHOLD}x to bypass fast-block, got intent=${c4.intent}, margin=${c4.confidenceMargin}`
-  );
-  console.log(
-    "PASS: Borderline query (< 1.75x margin) safely bypassed FAST_OUT_OF_SCOPE and fell through to RAG.\n"
-  );
+  console.log(`=== 2. Testing ${validPolicyQueries.length} Valid HR Policy Queries (Zero False Blocks) ===`);
+  for (const q of validPolicyQueries) {
+    const norm = normalizeUserQuery(q).normalizedQuery;
+    const cls = classifyIntent(norm);
+    const fast = shouldFastDeflectOutOfScope(cls);
+    const blockedOrWrong = fast || cls.intent === "OUT_OF_SCOPE";
+    console.log(
+      `  [${cls.intent.padEnd(10)} conf=${cls.confidence.toFixed(3)} margin=${Number.isFinite(cls.confidenceMargin) ? cls.confidenceMargin.toFixed(2) + "x" : "Inf"}] "${q}"`
+    );
+    assert(
+      !blockedOrWrong,
+      `Valid policy query misclassified as OUT_OF_SCOPE: "${q}" -> ${JSON.stringify(cls)}`
+    );
+  }
+  console.log("\nPASS: ZERO valid HR policy queries blocked or misclassified as OUT_OF_SCOPE!\n");
 
-  console.log("ALL FAST_OUT_OF_SCOPE GUARDRAIL VERIFICATIONS PASSED!");
+  // 3. Verify Travel Policy & IT Security Policy retrieve General HR Policies v2 chunks
+  for (const q of ["What is our Travel Policy?", "What does the IT Security Policy say?"]) {
+    const res = await searchPolicyChunksWithMeta(q);
+    console.log(
+      `Companion Policy Retrieval: "${q}" -> top=${res.chunks[0]?.metadata?.policy_name} (${res.chunks[0]?.metadata?.sectionTitle}, score=${res.chunks[0]?.score})`
+    );
+    assert(
+      res.chunks.length > 0 && res.chunks[0].metadata.policy_name === "General HR Policies",
+      `Expected General HR Policies chunk for "${q}"`
+    );
+  }
+
+  console.log("\nALL FAST_OUT_OF_SCOPE GUARDRAIL VERIFICATIONS PASSED!");
 }
 
 main().catch((err) => {

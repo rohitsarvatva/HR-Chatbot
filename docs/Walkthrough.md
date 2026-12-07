@@ -1,6 +1,11 @@
 # HR Policy RAG Chatbot (Rohit AI) — Detailed Technical Walkthrough
 
-This walkthrough provides an end-to-end architectural and code-level tour of the **HR Policy RAG Chatbot (`Rohit AI`)**, a standalone Next.js application built to answer employee questions strictly from the **Archemist Studio OS v1** HR and Operations Policy manual (`Version 2.0`, 7 pages, 18 indexed chunks).
+This walkthrough provides an end-to-end architectural and code-level tour of the **HR Policy RAG Chatbot (`Rohit AI`)**, a standalone Next.js application built to answer employee questions strictly from the **5 official HR policy documents** (effective **1st December 2026**, **54 indexed chunks**) applicable equally to **Archemist Business Consultancy Pvt. Ltd.** and **Sarvatva EPC & Turnkey Delivery**:
+- **General HR Policies (`v2.0`)** — 10 chunks
+- **Late Sitting Policy (`v2.0`)** — 7 chunks
+- **Exit Policy (`v1.0`)** — 6 chunks
+- **Disciplinary Action Policy (`v1.0`)** — 10 chunks
+- **Prevention of Discrimination & Sexual Harassment Policy (`v1.0`)** — 21 chunks
 
 ---
 
@@ -31,13 +36,13 @@ The chatbot is designed around five core engineering principles:
 ```mermaid
 flowchart TD
     subgraph Offline["Offline Build & Training Pipelines"]
-        PDF["Policy PDF (7 pages)"] --> BI["scripts/build-index.js"]
-        BI -->|"pdf-parse + chunkText + metadata + gemini-embedding-001"| VS["data/vector-store.json (18 chunks, 768-dim)"]
+        PDF["5 HR Policy Docs in private-docs/ (.docx/.pdf)"] --> BI["scripts/build-index.js"]
+        BI -->|"Table-preserving XML/PDF + chunkPolicySections (<=1200, 150 overlap) + gemini-embedding-001"| VS["data/vector-store.json (54 chunks, 768-dim)"]
         VS --> GID["scripts/generate-intent-data.js"]
-        GID -->|"gemini-3.1-flash-lite JSON + balancing"| IDS["data/intent-dataset.json (176 samples)"]
-        ABBR["data/abbreviations.json (161 entries)"] --> TI["scripts/train-intent.js"]
+        GID -->|"Curated 5-policy queries + batched gemini-3.1-flash-lite JSON"| IDS["data/intent-dataset.json (320 samples)"]
+        ABBR["data/abbreviations.json (169 entries)"] --> TI["scripts/train-intent.js"]
         IDS --> TI
-        TI -->|"Unigram + Bigram Porter-stemmed BayesClassifier"| IM["data/intent-model.json (1,039 features)"]
+        TI -->|"Unigram + Bigram Porter-stemmed BayesClassifier"| IM["data/intent-model.json (2,063 features)"]
     end
 
     subgraph Runtime["Online Request Runtime (Next.js App Router)"]
@@ -69,9 +74,16 @@ flowchart TD
 
 | Path | Role |
 | --- | --- |
-| [app/page.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/page.js) | Client-side embeddable website shell, floating circular avatar launcher, 2-tab popover (`Chat`/`History`), NDJSON stream reader, and `localStorage` state management |
+| [app/page.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/page.js) | Client-side embeddable website shell, floating circular avatar launcher, 2-tab popover (`Chat`/`History`), thumbs-down feedback buttons, Policy Gaps links, NDJSON stream reader, and `localStorage` state management |
+| [app/admin/insights/page.tsx](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/admin/insights/page.tsx) | Admin **Policy Gaps** dashboard displaying unresolved counts by `miss_reason`, **"Run K-Means Clustering"** trigger, ranked cluster cards, and **"Mark Resolved"** actions |
 | [app/layout.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/layout.js) | Root Next.js layout (`HR Policy RAG Chatbot`) |
-| [app/api/chat/route.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/chat/route.js) | Main conversational orchestration endpoint: Layer A guardrails, Step 0 normalization, Naive Bayes routing, fast-paths, context rewriting, hybrid RAG, Layer B/C generation & redaction, NDJSON streaming |
+| [app/api/chat/route.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/chat/route.js) | Main conversational orchestration endpoint: Layer A guardrails, Step 0 normalization, Naive Bayes routing, fast-paths, non-blocking missed-query logging (`after()` for low-score/zero-match, `OUT_OF_SCOPE`, and post-LLM `isMissingPolicyReply` fallbacks), context rewriting, hybrid RAG, Layer B/C generation & redaction, NDJSON streaming |
+| [app/api/chat/feedback/route.ts](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/chat/feedback/route.ts) | Non-blocking `POST` endpoint handling `THUMBS_UP` and `THUMBS_DOWN` feedback (logs `THUMBS_DOWN` to `chatbot_missed_queries` and updates the authenticated employee's isolated `chatbot_user_memory`) |
+| [app/api/chat/preferences/route.ts](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/chat/preferences/route.ts) | Per-user `GET` / `PATCH` / `DELETE` endpoint allowing each authenticated employee to view, add/remove individual rules, or reset their own `chatbot_user_memory` rules via the **"My Preferences"** drawer |
+| [lib/feedback-memory.ts](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/feedback-memory.ts) | Per-user adaptive feedback detector (`detectFeedbackSignal`, `detectAndProcessFeedback`), Gemini style-rule extraction with conflict pruning (max 5 rules), `getUserMemoryPrompt(userId)`, and `resetUserMemory(userId)` |
+| [app/api/admin/cluster-misses/route.ts](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/admin/cluster-misses/route.ts) | `GET` / `POST` / `PATCH` admin API running dependency-free K-Means++ clustering, `gemini-3.1-flash-lite` gap labeling, and cluster resolution |
+| [lib/missed-query-logger.ts](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/missed-query-logger.ts) | Non-blocking async logger (`logMissedQuery`) with automatic 768-dim `gemini-embedding-001` generation and pgvector formatting |
+| [lib/kmeans.ts](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/kmeans.ts) | Pure TypeScript K-Means++ (Euclidean distance, max 50 iterations, seeded lowest-inertia restarts) & pgvector parser |
 | [app/api/ingest/route.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/ingest/route.js) | `GET` / `POST` warm-up & status endpoint loading `data/vector-store.json` into memory |
 | [app/api/history/route.ts](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/history/route.ts) | Optional Supabase `GET` endpoint listing an employee's `chatbot_sessions` |
 | [app/api/history/session/route.ts](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/history/session/route.ts) | Optional Supabase `POST` endpoint creating a new session |
@@ -82,6 +94,9 @@ flowchart TD
 | [lib/intent-classifier.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/intent-classifier.js) | Startup-restored Naive Bayes classifier (`classifyIntent`) with probability normalization and margin guardrails |
 | [lib/nlp-matcher.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/nlp-matcher.js) | Stopword-filtered `PorterStemmer` + `JaroWinklerDistance` fuzzy keyword bonus scorer |
 | [lib/rag-engine.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/rag-engine.js) | PDF glyph normalizer, section-aware chunker, deterministic metadata tagger, category detector, Gemini embeddings, and 3-step category-filtered hybrid search |
+| [lib/system-prompt.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/system-prompt.js) | Single-source-of-truth dual-entity `BASE_SYSTEM_INSTRUCTION` & `formatRetrievedPolicyContext()` shared by `/api/chat` and `scripts/run-policy-test-suite.js` |
+| [tests/hr-eval-dataset.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/tests/hr-eval-dataset.json) | Consolidated 31-case ground-truth evaluation dataset evaluated live via `scripts/run-hr-eval.js` (**100.0% mean accuracy**, **31/31** retrieval & intent in `tests/hr-eval-results.json`) and exported with Chatbot Answers & Accuracy % to [tests/hr-eval-dataset.pdf](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/tests/hr-eval-dataset.pdf) |
+| [data/policy-test-dataset.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/policy-test-dataset.json) | 11-query end-to-end HR policy evaluation dataset (2 per policy file + companion Travel/IT Security Policy edge case; verified **11/11 = 100.0%** via `scripts/run-policy-test-suite.js`) |
 | [lib/supabaseServer.ts](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/supabaseServer.ts) | Cached Supabase service-role client and `getEmployeeByEmail()` lookup against `user_profiles` |
 | [scripts/build-index.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/build-index.js) | Rebuilds `data/vector-store.json` from the policy PDF |
 | [scripts/generate-intent-data.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/generate-intent-data.js) | Generates balanced 4-class `data/intent-dataset.json` from indexed chunks using Gemini structured JSON |
@@ -376,6 +391,9 @@ $$\text{confidenceMargin} = \frac{P(\text{topClass})}{P(\text{runnerUpClass})}$$
 | Endpoint | File | Behavior |
 | --- | --- | --- |
 | `GET` & `POST /api/ingest` | [app/api/ingest/route.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/ingest/route.js) | Calls `loadVectorStore(false)` and returns `{ status: "ready", chunkCount, totalChunks, totalPages }` |
+| `POST /api/chat/feedback` | [app/api/chat/feedback/route.ts](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/chat/feedback/route.ts) | Non-blocking `THUMBS_DOWN` feedback endpoint using `after()` + `logMissedQuery()` and returning `{ ok: true }` immediately |
+| `GET / POST / PATCH /api/admin/cluster-misses` | [app/api/admin/cluster-misses/route.ts](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/admin/cluster-misses/route.ts) | Reads ranked `chatbot_query_clusters` + unresolved counts (`GET`), runs K-Means++ + `gemini-3.1-flash-lite` gap labeling on `>= 6` unresolved 768-dim `chatbot_missed_queries` (`POST`), and resolves + deletes a cluster (`PATCH`) |
+| `/admin/insights` | [app/admin/insights/page.tsx](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/admin/insights/page.tsx) | Clean Policy Gaps dashboard with Summary Strip (`LOW_SCORE`, `OUT_OF_SCOPE`, `THUMBS_DOWN`), **"Run K-Means Clustering"** trigger, ranked cluster cards, sample questions, and **"Mark Resolved"** controls |
 | `GET /api/history?email=...` | [app/api/history/route.ts](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/history/route.ts) | Validates staff email against `user_profiles`, returns user's `chatbot_sessions` ordered by `updated_at DESC` |
 | `POST /api/history/session` | [app/api/history/session/route.ts](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/history/session/route.ts) | Creates a new `"New Conversation"` row in `chatbot_sessions` |
 | `GET /api/history/session/[id]?email=...` | [app/api/history/session/[id]/route.ts](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/history/session/%5Bid%5D/route.ts) | Fetches ordered `chatbot_messages` and **hydrates** lightweight `{ id, score }` `cited_chunks` references with full chunk text/metadata from the in-memory vector store |
@@ -405,7 +423,7 @@ The repository includes five standalone verification scripts under `scripts/`:
 | --- | --- |
 | **Phase 1 (`v1.0-checkpoint`)** | Full-screen chat + RAG Inspector dashboard, section-aware PDF indexing, hybrid RAG (`topK=5`, `minScore=0.35`), NDJSON streaming, follow-up query rewriting, selective `archemist_hr_user_memory` |
 | **Phase 2 (`v2.0-checkpoint`, `d0c3e34`)** | Embeddable floating popover UI (`Rohit AI • Personal Assistant`, 2-tab `Chat`/`History`, no `Voice`/menu), fresh chat on reload/open, hidden chunk metadata, tightened retrieval (`topK=3`, `minScore=0.55`), Adaptive Scope & Zero-Filler prompting (`temp: 0.1`), natural fallback & pause semantics |
-| **Phase 3 / Part 3 (Current)** | Server-side `natural` Porter Stemmer + Jaro-Winkler fuzzy matching + cached `chunkStems`, PDF-driven 4-class serialized Naive Bayes intent classifier (`CHITCHAT >= 2.0x`, `FAST_OUT_OF_SCOPE >= 1.75x`), zero-LLM 7-category metadata pre-filtering with Safe Fallback Guard, Step 0 abbreviation normalization (`161` rules), and 3-layer Guardrail Middleware |
+| **Phase 3 / Part 3 (Current)** | Server-side `natural` Porter Stemmer + Jaro-Winkler fuzzy matching + cached `chunkStems`, 5-document multi-policy indexing (`54` chunks, effective `2026-12-01`), 4-class serialized Naive Bayes intent classifier (`CHITCHAT >= 2.0x`, `FAST_OUT_OF_SCOPE conf >= 0.55 & margin >= 1.75x`), zero-LLM 5-category metadata pre-filtering with Safe Fallback Guard, Step 0 abbreviation normalization (`169` rules), 3-layer Guardrail Middleware, and **Non-Blocking Missed Query Logging + K-Means++ Policy Gaps Dashboard** (`lib/missed-query-logger.ts`, `lib/kmeans.ts`, `/api/chat/feedback`, `/api/admin/cluster-misses`, `/admin/insights`) |
 
 ### Maintenance Runbook (When the Policy PDF Changes)
 

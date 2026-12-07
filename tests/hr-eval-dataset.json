@@ -1,0 +1,403 @@
+[
+  {
+    "id": 1,
+    "policy_source": "General_HR_Policies_v2",
+    "query_type": "Single-Chunk",
+    "question": "What are the official daily working hours and net working duration?",
+    "expected_keywords": [
+      "9:30 AM",
+      "6:30 PM",
+      "45 minutes",
+      "1:00 PM to 1:45 PM",
+      "8 hours 15 minutes"
+    ]
+  },
+  {
+    "id": 2,
+    "policy_source": "General_HR_Policies_v2",
+    "query_type": "Tabular",
+    "question": "I reached the office at 9:50 AM on August 12th. Does that count as a late mark?",
+    "expected_keywords": [
+      "Monsoon",
+      "on time",
+      "does not count"
+    ]
+  },
+  {
+    "id": 3,
+    "policy_source": "General_HR_Policies_v2",
+    "query_type": "Tabular / Edge Case",
+    "question": "What happens if I arrive at 9:45 AM four times in December?",
+    "expected_keywords": [
+      "Non-monsoon",
+      "3 late marks",
+      "4th",
+      "half-day"
+    ]
+  },
+  {
+    "id": 4,
+    "policy_source": "General_HR_Policies_v2",
+    "query_type": "Single-Chunk",
+    "question": "Which Saturdays are weekly offs during the monsoon months?",
+    "expected_keywords": [
+      "1st",
+      "3rd",
+      "Saturday",
+      "July to October",
+      "monsoon"
+    ]
+  },
+  {
+    "id": 5,
+    "policy_source": "General_HR_Policies_v2",
+    "query_type": "Multi-Fact",
+    "question": "How many casual/sick leaves do we get per year, and can I take paid leave during probation?",
+    "expected_keywords": [
+      "24 days",
+      "financial year",
+      "April to March",
+      "confirmation",
+      "probation",
+      "unpaid"
+    ]
+  },
+  {
+    "id": 6,
+    "policy_source": "General_HR_Policies_v2",
+    "query_type": "Multi-Fact",
+    "question": "What is the advance notice for a planned sandwich leave, and how are intervening holidays counted?",
+    "expected_keywords": [
+      "3 weeks",
+      "writing",
+      "reporting head",
+      "weekly offs",
+      "public holidays",
+      "counted as leave",
+      "deducted"
+    ]
+  },
+  {
+    "id": 7,
+    "policy_source": "General_HR_Policies_v2",
+    "query_type": "Single-Chunk",
+    "question": "What are the four mandatory public holidays out of the 10 paid holidays?",
+    "expected_keywords": [
+      "Republic Day",
+      "Maharashtra Day",
+      "Independence Day",
+      "Gandhi Jayanti"
+    ]
+  },
+  {
+    "id": 8,
+    "policy_source": "General_HR_Policies_v2",
+    "query_type": "Multi-Fact",
+    "question": "When is salary credited, and whose approval is needed for an expense claim of ₹14,500?",
+    "expected_keywords": [
+      "7th",
+      "electronic transfer",
+      "Managing Director",
+      "reporting manager"
+    ]
+  },
+  {
+    "id": 9,
+    "policy_source": "General_HR_Policies_v2",
+    "query_type": "Role / Conditional",
+    "question": "Can Sales team members wear casuals on Saturdays or wear floaters?",
+    "expected_keywords": [
+      "Sales",
+      "formal clothing",
+      "all working days",
+      "slippers",
+      "floaters",
+      "not permitted"
+    ]
+  },
+  {
+    "id": 10,
+    "policy_source": "Late Sitting Policy_v2",
+    "query_type": "Calculation / Multi-Fact",
+    "question": "I worked past 9:00 PM with prior approval and used my own bike. What allowances can I claim?",
+    "expected_keywords": [
+      "200",
+      "dinner",
+      "300",
+      "6 per km",
+      "bike",
+      "travel allowance"
+    ]
+  },
+  {
+    "id": 11,
+    "policy_source": "Late Sitting Policy_v2",
+    "query_type": "Single-Chunk",
+    "question": "If I stay late due to an unforeseen emergency without prior approval, by when must it be ratified?",
+    "expected_keywords": [
+      "10:00 AM",
+      "next working day",
+      "ratified",
+      "Reporting Head"
+    ]
+  },
+  {
+    "id": 12,
+    "policy_source": "Late Sitting Policy_v2",
+    "query_type": "Single-Chunk",
+    "question": "How many late-sitting occurrences per month can a standing approval cover during a project crunch?",
+    "expected_keywords": [
+      "6 occurrences",
+      "per month",
+      "standing approval"
+    ]
+  },
+  {
+    "id": 13,
+    "policy_source": "Late Sitting Policy_v2",
+    "query_type": "Multi-Hop / Math",
+    "question": "If I work 2 extra hours on Tuesday and 2 extra hours on Thursday, do I earn any Comp-Off?",
+    "expected_keywords": [
+      "0.5 day",
+      "4 hours",
+      "minimum of 2 extra hours",
+      "Comp-Off"
+    ]
+  },
+  {
+    "id": 14,
+    "policy_source": "Exit_Policy_v1",
+    "query_type": "Single-Chunk",
+    "question": "What is the notice period if I resign while on probation vs. after confirmation, and whom do I email?",
+    "expected_keywords": [
+      "15 days",
+      "probation",
+      "3 months",
+      "confirmed",
+      "Reporting Head",
+      "hr.gauri.sarvatva@gmail.com"
+    ]
+  },
+  {
+    "id": 15,
+    "policy_source": "Exit_Policy_v1",
+    "query_type": "Multi-Fact",
+    "question": "Can I take 3 days of my remaining leave balance during my notice period without extending my last working day?",
+    "expected_keywords": [
+      "not permitted",
+      "loss of pay",
+      "extended",
+      "leave balances shall not be utilized"
+    ]
+  },
+  {
+    "id": 16,
+    "policy_source": "Exit_Policy_v1",
+    "query_type": "Single-Chunk",
+    "question": "How many consecutive days of unapproved absence count as absconding?",
+    "expected_keywords": [
+      "more than three days",
+      "3 days",
+      "absconded"
+    ]
+  },
+  {
+    "id": 17,
+    "policy_source": "Disciplinary Action Policy_v1",
+    "query_type": "Tabular / Sequence",
+    "question": "What are the progressive penalties if an employee falls for a phishing email 1st, 2nd, 3rd, and 4th time?",
+    "expected_keywords": [
+      "yellow card",
+      "written warning",
+      "orange card",
+      "1000",
+      "red card",
+      "3 days",
+      "suspension",
+      "termination without pay"
+    ]
+  },
+  {
+    "id": 18,
+    "policy_source": "POSH Policy_v1",
+    "query_type": "Tabular / Query Expansion",
+    "question": "Who are the members of the SHCC, and who chairs it?",
+    "expected_keywords": [
+      "Mrs. Vrushali Kulkarni",
+      "Chair",
+      "Mrs. Gauri Potekar",
+      "Mrs. Supriya Sawant",
+      "Advocate",
+      "Mr. Sarang Alandkar"
+    ]
+  },
+  {
+    "id": 19,
+    "policy_source": "POSH Policy_v1",
+    "query_type": "Multi-Fact",
+    "question": "Within how many months must a sexual harassment complaint be filed, how long does the inquiry take, and who hears appeals?",
+    "expected_keywords": [
+      "three months",
+      "3 months",
+      "90 days",
+      "Appellant Committee",
+      "Ar. Jayesh Kulkarni"
+    ]
+  },
+  {
+    "id": 20,
+    "policy_source": "General_HR_Policies_v2",
+    "query_type": "Unanswerable / Out-of-Corpus",
+    "question": "What is the per-night hotel limit in the Travel Policy and the password rotation rule in the IT Security Policy?",
+    "expected_keywords": [
+      "Travel Policy",
+      "IT Security Policy",
+      "not uploaded",
+      "HR"
+    ]
+  },
+  {
+    "id": 21,
+    "policy_source": "General_HR_Policies_v2",
+    "query_type": "Tabular",
+    "question": "What are the monsoon vs. non-monsoon late mark rules if I arrive at 10:15 AM?",
+    "expected_keywords": [
+      "Non-monsoon",
+      "half-day",
+      "Monsoon",
+      "late mark",
+      "first 3",
+      "4th"
+    ]
+  },
+  {
+    "id": 22,
+    "policy_source": "General_HR_Policies_v2",
+    "query_type": "Placeholder / Query Expansion",
+    "question": "What is the deadline for submitting expense claims, and when is MD approval required?",
+    "expected_keywords": [
+      "30 days",
+      "10,000",
+      "Managing Director",
+      "original receipts"
+    ]
+  },
+  {
+    "id": 23,
+    "policy_source": "Late Sitting Policy_v2",
+    "query_type": "Multi-Fact",
+    "question": "What dinner and travel allowances do I get if I sit late past 9 PM, and what is standing approval?",
+    "expected_keywords": [
+      "9:00 PM",
+      "200",
+      "300",
+      "10 per km",
+      "6 per km",
+      "6 occurrences",
+      "standing approval"
+    ]
+  },
+  {
+    "id": 24,
+    "policy_source": "Late Sitting Policy_v2",
+    "query_type": "Calculation / Query Expansion",
+    "question": "How do comp-off rules work if I work 2 extra hours on two days in a week?",
+    "expected_keywords": [
+      "0.5 day",
+      "4 hours",
+      "2 extra hours",
+      "Comp-Off"
+    ]
+  },
+  {
+    "id": 25,
+    "policy_source": "Exit_Policy_v1",
+    "query_type": "Multi-Fact",
+    "question": "What is the notice period for confirmed vs. probation employees, and can I take leave during it?",
+    "expected_keywords": [
+      "3 months",
+      "15 days",
+      "loss of pay",
+      "extended",
+      "national holidays"
+    ]
+  },
+  {
+    "id": 26,
+    "policy_source": "Exit_Policy_v1",
+    "query_type": "Multi-Fact / Query Expansion",
+    "question": "Where do I send my resignation email, and how does F&F handle damaged IT assets?",
+    "expected_keywords": [
+      "Reporting Head",
+      "hr.gauri.sarvatva@gmail.com",
+      "depreciated value",
+      "full and final settlement"
+    ]
+  },
+  {
+    "id": 27,
+    "policy_source": "Disciplinary Action Policy_v1",
+    "query_type": "Tabular / Sequence",
+    "question": "What are the penalties for falling prey to phishing attacks from 1st to 4th offense?",
+    "expected_keywords": [
+      "yellow card",
+      "orange card",
+      "1000",
+      "red card",
+      "3 days",
+      "termination without pay"
+    ]
+  },
+  {
+    "id": 28,
+    "policy_source": "Disciplinary Action Policy_v1",
+    "query_type": "Tabular / Query Expansion",
+    "question": "What is the disciplinary action procedure and timeline led by Manager HRD?",
+    "expected_keywords": [
+      "Manager - HRD",
+      "On the day",
+      "3 working days",
+      "3 written warnings",
+      "termination"
+    ]
+  },
+  {
+    "id": 29,
+    "policy_source": "POSH Policy_v1",
+    "query_type": "Tabular / Query Expansion",
+    "question": "Who are the SHCC members under the POSH policy, and who is the Chair?",
+    "expected_keywords": [
+      "Mrs. Vrushali Kulkarni",
+      "Chair",
+      "Mrs. Gauri Potekar",
+      "Mrs. Supriya Sawant",
+      "Advocate",
+      "Mr. Sarang Alandkar"
+    ]
+  },
+  {
+    "id": 30,
+    "policy_source": "POSH Policy_v1",
+    "query_type": "Multi-Fact",
+    "question": "What is the time limit to file a POSH complaint, how long does the inquiry take, and who hears appeals?",
+    "expected_keywords": [
+      "3 months",
+      "90 days",
+      "60 days",
+      "Appellant Committee",
+      "Ar. Jayesh Kulkarni"
+    ]
+  },
+  {
+    "id": 31,
+    "policy_source": "General_HR_Policies_v2",
+    "query_type": "Unanswerable / Out-of-Corpus",
+    "question": "What does our Travel Policy or IT Security Policy cover?",
+    "expected_keywords": [
+      "Travel Policy",
+      "IT Security Policy",
+      "not uploaded",
+      "HR"
+    ]
+  }
+]

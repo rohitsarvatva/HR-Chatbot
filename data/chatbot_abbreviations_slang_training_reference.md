@@ -69,8 +69,15 @@
 | `sl` | `sick leave` | `"sl balance"` $\rightarrow$ `"sick leave balance"` |
 | `el` / `pl` | `earned leave` / `paid leave` | `"my pl balance"` $\rightarrow$ `"my paid leave balance"` |
 | `pto` | `paid time off` | `"remaining pto"` $\rightarrow$ `"remaining paid time off"` |
-| `comp off` / `compoff` | `compensatory off` | `"compoff balance"` $\rightarrow$ `"compensatory off balance"` |
+| `comp off` / `compoff` / `comp-off` | `compensatory off` | `"comp-off balance"` $\rightarrow$ `"compensatory off balance"` |
+| `fnf` / `f&f` | `full and final settlement` | `"fnf payout"` $\rightarrow$ `"full and final settlement payout"` |
 | `lop` / `lwp` | `loss of pay` / `leave without pay` | `"any lop this mth"` $\rightarrow$ `"any loss of pay this month"` |
+| `shcc` | `sexual harassment complaint committee` | `"shcc members"` $\rightarrow$ `"sexual harassment complaint committee members"` |
+| `posh` | `prevention of sexual harassment` | `"posh complaint"` $\rightarrow$ `"prevention of sexual harassment complaint"` |
+| `ppe` | `personal protective equipment` | `"site ppe rules"` $\rightarrow$ `"site personal protective equipment rules"` |
+| `epc` | `sarvatva epc and turnkey delivery` | `"epc policy"` $\rightarrow$ `"sarvatva epc and turnkey delivery policy"` |
+| `md` | `managing director` | `"md approval"` $\rightarrow$ `"managing director approval"` |
+| `hrd` | `human resources department` | `"manager hrd"` $\rightarrow$ `"manager human resources department"` |
 | `att` / `attn` | `attendance` | `"my attn summary"` $\rightarrow$ `"my attendance summary"` |
 | `cal` | `calendar` | `"duty cal"` $\rightarrow$ `"duty calendar"` |
 | `bal` | `balance` | `"chk lv bal"` $\rightarrow$ `"check leave balance"` |
@@ -186,8 +193,17 @@ const ABBREVIATION_MAP = {
   pl: "paid leave",
   pto: "paid time off",
   compoff: "compensatory off",
+  "comp-off": "compensatory off",
+  fnf: "full and final settlement",
+  "f&f": "full and final settlement",
   lop: "loss of pay",
   lwp: "leave without pay",
+  shcc: "sexual harassment complaint committee",
+  posh: "prevention of sexual harassment",
+  ppe: "personal protective equipment",
+  epc: "sarvatva epc and turnkey delivery",
+  md: "managing director",
+  hrd: "human resources department",
   att: "attendance",
   attn: "attendance",
   cal: "calendar",

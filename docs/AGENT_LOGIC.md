@@ -13,11 +13,13 @@ Rather than delegating every step to an expensive generalist LLM, Rohit AI uses 
 | Decision Tier | Engine | Latency | Role in Agent Architecture |
 | --- | --- | :---: | --- |
 | **Tier 0: Security Gate** | Regex + Unicode sanitizer ([lib/guardrails.js](../lib/guardrails.js)) | `< 1 ms` | Blocks oversized payloads, Unicode smuggling, prompt injections, and abuse |
-| **Tier 1: Lexical Normalizer** | Multi-word regex + $O(1)$ map ([lib/query-normalizer.js](../lib/query-normalizer.js)) | `< 1 ms` | Expands 161 slang/domain shorthands while protecting routes, shortcuts, mentions, and times |
-| **Tier 2: Intent Bouncer** | Serialized Naive Bayes ([lib/intent-classifier.js](../lib/intent-classifier.js)) | `< 1 ms` | Routes high-confidence `CHITCHAT` and `OUT_OF_SCOPE` to zero-cost fast-paths |
+| **Tier 1: Lexical Normalizer** | Multi-word regex + $O(1)$ map ([lib/query-normalizer.js](../lib/query-normalizer.js)) | `< 1 ms` | Expands 169 slang/HR policy shorthands (`shcc`, `posh`, `comp-off`, `fnf`/`f&f`, `ppe`, `epc`, `lop`, `md`, `hrd`) while protecting routes, shortcuts, mentions, times, and `"sarvatva epc"` prefixes |
+| **Tier 2: Intent Bouncer** | Serialized Naive Bayes ([lib/intent-classifier.js](../lib/intent-classifier.js)) | `< 1 ms` | Routes high-confidence `CHITCHAT` (`>= 2.0x`) and `OUT_OF_SCOPE` (`conf >= 0.55` & `margin >= 1.75x`) to zero-cost fast-paths (320 balanced samples, 2,063 features) |
 | **Tier 3: Context Gate & Rewriter** | Deterministic guard + `GEMINI_ROUTING_MODEL` ([app/api/chat/route.js](../app/api/chat/route.js)) | `0 ms` (skipped) or `~400–900 ms` | Resolves follow-up pronouns and extracts selective durable memory facts only when needed |
-| **Tier 4: Category-Filtered Hybrid Retriever** | Category pre-filter + 768-dim cosine + Porter/Jaro-Winkler ([lib/rag-engine.js](../lib/rag-engine.js), [lib/nlp-matcher.js](../lib/nlp-matcher.js)) | `~5 ms` (cached) or `~150–300 ms` | Retrieves Top-3 chunks `>= 0.55` with Safe Fallback Guard |
-| **Tier 5: Grounded Synthesizer + Redactor** | XML-fenced Gemini (`temp: 0.1`) + Layer C PII/Secret filter | `~500–1500 ms` | Synthesizes Adaptive Scope, Zero-Filler answer and scrubs secrets/PII atomically |
+| **Tier 4: Category-Filtered Hybrid Retriever** | 5-policy category pre-filter + 768-dim cosine + Porter/Jaro-Winkler ([lib/rag-engine.js](../lib/rag-engine.js), [lib/nlp-matcher.js](../lib/nlp-matcher.js)) | `~5 ms` (cached) or `~150–300 ms` | Retrieves Top-3 chunks `>= 0.55` across 54 multi-policy chunks with Safe Fallback Guard |
+| **Tier 5: Grounded Synthesizer + Redactor** | XML-fenced Gemini (`temp: 0.1`, shared [lib/system-prompt.js](../lib/system-prompt.js) dual-entity 2026-12-01 prompt + placeholder & companion-policy rules + exact citations) + Layer C PII/Secret filter (preserving `hr.gauri.sarvatva@gmail.com`) | `~500–1500 ms` | Synthesizes Adaptive Scope, Zero-Filler answer with exact policy citations and scrubs secrets/PII atomically (verified **31/31 = 100.0% mean accuracy** via `scripts/run-hr-eval.js` → `tests/hr-eval-dataset.pdf`) |
+| **Tier 6: Async Miss Telemetry & K-Means Gap Engine** | Next.js `after()` logger ([lib/missed-query-logger.ts](../lib/missed-query-logger.ts)) + dependency-free K-Means++ ([lib/kmeans.ts](../lib/kmeans.ts)) + `/api/admin/cluster-misses` | `0 ms` on chat path | Logs `LOW_SCORE`, `OUT_OF_SCOPE` (non-blocked, `> 2` chars), and `THUMBS_DOWN` with 768-dim `pgvector` embeddings; clusters unresolved gaps (`K = min(8, max(2, floor(sqrt(N / 2))))`) and labels via `gemini-3.1-flash-lite` |
+| **Tier 7: Per-User Adaptive Preference Memory** | Strict Auth Resolver ([lib/supabaseServer.ts](../lib/supabaseServer.ts)) + Feedback Engine ([lib/feedback-memory.ts](../lib/feedback-memory.ts)) + `GET/PATCH/DELETE /api/chat/preferences` | `< 1 ms` detect / `0 ms` async save | Detects per-employee positive/negative reactions & flexible toggleable 👍/👎 clicks (switch or undo anytime), learns up to 5 isolated editable style rules in `chatbot_user_memory` (strictly per `user_id`, zero shared fallback), auto-regenerates standalone negative replies, and injects `getUserMemoryPrompt(userId)` + `user_profiles` metadata into `POLICY_RAG` |
 
 ---
 
@@ -90,8 +92,8 @@ $$\text{confidenceMargin} = \begin{cases} P(c_{(1)}) / P(c_{(2)}) & \text{if } P
 | Empty / no features | `features.length === 0` | `POLICY_RAG` | Safe default |
 | `CHITCHAT` | `margin >= 2.0` | **Fast-Path `CHITCHAT`** (`getChitchatReply` / `DEFAULT_CHITCHAT_REPLY`) | Instant `< 2 ms` greeting/small-talk reply |
 | `CHITCHAT` | `margin < 2.0` | Downgraded to **`POLICY_RAG`** | Protects mixed queries like `"hi, what is the leave policy?"` |
-| `OUT_OF_SCOPE` | `margin >= 1.75` | **Fast-Path `FAST_OUT_OF_SCOPE`** (`OUT_OF_SCOPE_DEFLECTIONS`) | Blocks clear off-topic prompts (`"weather in mumbai"` = `811.84x`) at zero API cost |
-| `OUT_OF_SCOPE` | `margin < 1.75` | Falls through to **`POLICY_RAG`** | Prevents false deflection of borderline work queries (`"best laptop for cad work"` = `1.50x`) |
+| `OUT_OF_SCOPE` | `confidence >= 0.55` AND `margin >= 1.75` | **Fast-Path `FAST_OUT_OF_SCOPE`** (`OUT_OF_SCOPE_DEFLECTIONS`) | Blocks clear off-topic prompts (`"weather in mumbai"`, `"python script"`) at zero API cost while guaranteeing `0/29` false blocks across all 5 HR policies |
+| `OUT_OF_SCOPE` | `confidence < 0.55` OR `margin < 1.75` | Falls through to **`POLICY_RAG`** | Prevents false deflection of borderline or low-confidence workplace queries |
 | `DB_LOOKUP` | `margin >= 1.05` | Logged as `DB_LOOKUP`, falls through to **`POLICY_RAG`** | Ready for future live Supabase attendance/leave lookup handler |
 | Any other class | `margin < 1.05` | **`POLICY_RAG`** | Ambiguous ties always prefer grounded policy search |
 
@@ -222,3 +224,27 @@ Implemented at [lib/guardrails.js](../lib/guardrails.js#L144-L195) and called at
   - `needsContextRewrite()` returns `true` (`"what if"` + `"my"` + prior policy context).
   - `routeAndRewrite()` rewrites to `"What happens in the leave approval workflow if the chosen delegate is also on leave?"` (and if user shared a durable role fact, returns `newMemoryFact` for `archemist_hr_user_memory`).
   - Hybrid RAG retrieves `chunk-8` / `chunk-9` (`hr_admin`) and answers strictly the delegate-conflict rule without repeating the entire leave policy.
+
+---
+
+## 9. Unsupervised K-Means++ Policy Gap Clustering Logic
+
+Implemented in [lib/missed-query-logger.ts](../lib/missed-query-logger.ts), [lib/kmeans.ts](../lib/kmeans.ts), and [app/api/admin/cluster-misses/route.ts](../app/api/admin/cluster-misses/route.ts):
+
+1. **Zero-Latency Miss Capture (`after()`)**:
+   - **`LOW_SCORE`**: Triggered when `intent === "POLICY_RAG"` and either `searchPolicyChunksWithMeta()` yields `0` chunks above `minScore` (`0.55`) / `highestHybridScore < 0.35`, **or** (if not already logged) the final `gemini-3.1-flash-lite` reply matches `isMissingPolicyReply()` (case-insensitive missing-policy fallback phrases like `"do not contain information"`, `"does not contain information"`, `"not mentioned in the uploaded"`, `"no information regarding"`, `"please check with hr for clarification"`, etc.), reusing the already-computed 768-dim `queryEmbedding` with 0ms stream latency.
+   - **`OUT_OF_SCOPE`**: Triggered on `FAST_OUT_OF_SCOPE` (and zero-match borderline `OUT_OF_SCOPE`) turns only after passing Layer A (`inspectUserInput`) and length `> 2` chars, generating the 768-dim embedding asynchronously in the background.
+   - **`THUMBS_DOWN`**: Triggered via `POST /api/chat/feedback` from the assistant message thumbs-down button (also filtering blocked/trivial inputs) and generating the 768-dim vector asynchronously.
+2. **K-Means++ Clustering (`runKMeans`)**:
+   - Fetches unresolved rows (`is_resolved = false`) with non-null 768-dim embeddings (`parsePgVector`), enforcing `N >= 6`.
+   - Sets cluster count:
+     $$K = \min\!\left(8,\; \max\!\left(2,\; \left\lfloor\sqrt{N / 2}\right\rfloor\right)\right)$$
+   - Runs pure TypeScript K-Means++ initialization + Euclidean distance (`maxIterations = 50`, up to 3 seeded restarts selecting lowest inertia, plus farthest-point empty-cluster recovery).
+3. **Centroid Representative Selection & Gemini Action Labeling**:
+   - Sorts each cluster's members by Euclidean distance to its centroid and selects the top 5 distinct representative questions.
+   - Computes `query_count`, `avg_score`, and `dominant_miss_reason`, then prompts `gemini-3.1-flash-lite` (`responseMimeType: "application/json"`) for `{ topic_title, summary, recommended_action }`:
+     - `ADD_POLICY_DOC`: Missing policy topic from uploaded HR docs.
+     - `ADD_SHORTFORM_OR_CHUNK`: Partial semantic overlap (`0.25 <= avg_score <= 0.34`).
+     - `RETRAIN_INTENT_CLASSIFIER`: Valid HR questions misrouted as `OUT_OF_SCOPE`.
+4. **Resolution Lifecycle (`PATCH /api/admin/cluster-misses`)**:
+   - Sets `is_resolved = true` on all `chatbot_missed_queries` matching `cluster_id`, deletes the card from `chatbot_query_clusters`, and updates summary KPIs in `/admin/insights`.

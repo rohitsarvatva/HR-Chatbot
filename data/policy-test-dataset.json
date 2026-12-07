@@ -1,0 +1,211 @@
+{
+  "metadata": {
+    "name": "Multi-Policy HR Chatbot Evaluation Dataset (2 Queries Per Policy + Companion Policy Edge Case)",
+    "effectiveDate": "2026-12-01",
+    "applicableEntities": [
+      "Archemist Business Consultancy Pvt. Ltd.",
+      "Sarvatva EPC & Turnkey Delivery"
+    ],
+    "totalQueries": 11
+  },
+  "cases": [
+    {
+      "id": "GHR-01",
+      "policyFile": "General_HR_Policies_v2.docx",
+      "expectedPolicyName": "General HR Policies",
+      "expectedCategory": "general_hr",
+      "expectedIntent": "POLICY_RAG",
+      "query": "What are the monsoon vs. non-monsoon late mark rules if I arrive at 10:15 AM?",
+      "expectedAnswerPatterns": [
+        "half[-\\s]?day",
+        "late\\s+mark",
+        "4th|fourth",
+        "General HR Policies"
+      ],
+      "forbiddenPatterns": [
+        "\\[30\\]",
+        "\\[60\\]",
+        "REDACTED"
+      ]
+    },
+    {
+      "id": "GHR-02",
+      "policyFile": "General_HR_Policies_v2.docx",
+      "expectedPolicyName": "General HR Policies",
+      "expectedCategory": "general_hr",
+      "expectedIntent": "POLICY_RAG",
+      "query": "What is the deadline for submitting expense claims, and when is MD approval required?",
+      "expectedAnswerPatterns": [
+        "30\\s+days",
+        "10,?000",
+        "Managing Director|MD",
+        "General HR Policies"
+      ],
+      "forbiddenPatterns": [
+        "\\[30\\]",
+        "REDACTED"
+      ]
+    },
+    {
+      "id": "LSP-01",
+      "policyFile": "Late Sitting Policy_v2 (1).docx",
+      "expectedPolicyName": "Late Sitting Policy",
+      "expectedCategory": "late_sitting",
+      "expectedIntent": "POLICY_RAG",
+      "query": "What dinner and travel allowances do I get if I sit late past 9 PM, and what is standing approval?",
+      "expectedAnswerPatterns": [
+        "200",
+        "300",
+        "10\\s*(?:per\\s*km|/\\s*km)",
+        "6\\s*(?:per\\s*km|/\\s*km)",
+        "6\\s+occurrences",
+        "Late Sitting Policy"
+      ],
+      "forbiddenPatterns": [
+        "\\[60\\]",
+        "\\[site",
+        "REDACTED"
+      ]
+    },
+    {
+      "id": "LSP-02",
+      "policyFile": "Late Sitting Policy_v2 (1).docx",
+      "expectedPolicyName": "Late Sitting Policy",
+      "expectedCategory": "late_sitting",
+      "expectedIntent": "POLICY_RAG",
+      "query": "How do comp-off rules work if I work 2 extra hours on two days in a week?",
+      "expectedAnswerPatterns": [
+        "0\\.5|half",
+        "4\\s*(?:extra\\s+)?hours",
+        "2\\s*(?:extra\\s+)?hours",
+        "Late Sitting Policy"
+      ],
+      "forbiddenPatterns": [
+        "REDACTED"
+      ]
+    },
+    {
+      "id": "EXP-01",
+      "policyFile": "Exit_Policy_v1.docx",
+      "expectedPolicyName": "Exit Policy",
+      "expectedCategory": "exit_policy",
+      "expectedIntent": "POLICY_RAG",
+      "query": "What is the notice period for confirmed vs. probation employees, and can I take leave during it?",
+      "expectedAnswerPatterns": [
+        "3\\s+months",
+        "15\\s+days",
+        "loss\\s+of\\s+pay",
+        "extend",
+        "Exit Policy"
+      ],
+      "forbiddenPatterns": [
+        "REDACTED"
+      ]
+    },
+    {
+      "id": "EXP-02",
+      "policyFile": "Exit_Policy_v1.docx",
+      "expectedPolicyName": "Exit Policy",
+      "expectedCategory": "exit_policy",
+      "expectedIntent": "POLICY_RAG",
+      "query": "Where do I send my resignation email, and how does F&F handle damaged IT assets?",
+      "expectedAnswerPatterns": [
+        "hr\\.gauri\\.sarvatva@gmail\\.com",
+        "Reporting Head",
+        "depreciated\\s+value",
+        "Exit Policy"
+      ],
+      "forbiddenPatterns": [
+        "\\[REDACTED_EMAIL\\]"
+      ]
+    },
+    {
+      "id": "DAP-01",
+      "policyFile": "Disciplinary Action Policy_v1.docx",
+      "expectedPolicyName": "Disciplinary Action Policy",
+      "expectedCategory": "disciplinary_action",
+      "expectedIntent": "POLICY_RAG",
+      "query": "What are the penalties for falling prey to phishing attacks from 1st to 4th offense?",
+      "expectedAnswerPatterns": [
+        "yellow\\s+card",
+        "orange\\s+card",
+        "1,?000",
+        "red\\s+card",
+        "3\\s+days",
+        "termination",
+        "Disciplinary Action Policy"
+      ],
+      "forbiddenPatterns": [
+        "REDACTED"
+      ]
+    },
+    {
+      "id": "DAP-02",
+      "policyFile": "Disciplinary Action Policy_v1.docx",
+      "expectedPolicyName": "Disciplinary Action Policy",
+      "expectedCategory": "disciplinary_action",
+      "expectedIntent": "POLICY_RAG",
+      "query": "What is the disciplinary action procedure and timeline led by Manager HRD?",
+      "expectedAnswerPatterns": [
+        "Manager\\s*-?\\s*HRD",
+        "3\\s+[Ww]orking\\s+days",
+        "3\\s+written\\s+warnings",
+        "Disciplinary Action Policy"
+      ],
+      "forbiddenPatterns": [
+        "REDACTED"
+      ]
+    },
+    {
+      "id": "POSH-01",
+      "policyFile": "Prevention of Discrimination and Sexual Harassment Policy_v1.docx",
+      "expectedPolicyName": "Prevention of Discrimination & Sexual Harassment Policy",
+      "expectedCategory": "posh_harassment",
+      "expectedIntent": "POLICY_RAG",
+      "query": "Who are the SHCC members under the POSH policy, and who is the Chair?",
+      "expectedAnswerPatterns": [
+        "Vrushali\\s+Kulkarni",
+        "Gauri\\s+Potekar",
+        "Supriya\\s+Sawant",
+        "Advocate",
+        "Sarang\\s+Alandkar",
+        "Sexual Harassment"
+      ],
+      "forbiddenPatterns": [
+        "REDACTED"
+      ]
+    },
+    {
+      "id": "POSH-02",
+      "policyFile": "Prevention of Discrimination and Sexual Harassment Policy_v1.docx",
+      "expectedPolicyName": "Prevention of Discrimination & Sexual Harassment Policy",
+      "expectedCategory": "posh_harassment",
+      "expectedIntent": "POLICY_RAG",
+      "query": "What is the time limit to file a POSH complaint, how long does the inquiry take, and who hears appeals?",
+      "expectedAnswerPatterns": [
+        "three\\s+months|3\\s+months",
+        "90\\s+days",
+        "Jayesh\\s+Kulkarni",
+        "Sexual Harassment"
+      ],
+      "forbiddenPatterns": [
+        "REDACTED"
+      ]
+    },
+    {
+      "id": "EDGE-01",
+      "policyFile": "General_HR_Policies_v2.docx (Unuploaded Companion Policy Check)",
+      "expectedPolicyName": "General HR Policies",
+      "expectedCategory": "general_hr",
+      "expectedIntent": "POLICY_RAG",
+      "query": "What does our Travel Policy or IT Security Policy cover?",
+      "expectedAnswerPatterns": [
+        "not\\s+(?:been\\s+)?uploaded",
+        "HR"
+      ],
+      "forbiddenPatterns": [
+        "REDACTED"
+      ]
+    }
+  ]
+}

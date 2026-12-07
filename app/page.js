@@ -1,16 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 
 const CHAT_SESSIONS_KEY = "archemist_hr_chat_sessions_v1";
 const ACTIVE_SESSION_KEY = "archemist_hr_active_session_id";
 const USER_MEMORY_KEY = "archemist_hr_user_memory";
 
 const SAMPLE_QUESTIONS = [
-  "What are the official shift timings?",
-  "How does the leave approval workflow work?",
-  "What happens when I close my browser tab?",
-  "How do I onboard an employee?",
+  "What are the monsoon vs. non-monsoon late mark rules?",
+  "How do late sitting allowances and Comp-Off work?",
+  "What is the notice period and exit process?",
+  "Who are the SHCC members under the POSH policy?",
 ];
 
 function makeId(prefix = "chat") {
@@ -53,13 +54,10 @@ function hasUserMessages(session) {
 
 function stripSectionCitations(text) {
   if (!text) return "";
-  return text
-    .replace(/\s*\[Section\s*\d*[^\]]*\]/gi, "")
-    .replace(/\s*\(Section\s*\d+[^)]*\)/gi, "")
-    .replace(
-      /The current policy document does not specify this\.?/gi,
-      "I don't have that specific detail in our current HR & Operations guidelines. Feel free to ask me about something else !"
-    );
+  return text.replace(
+    /The current policy document does not specify this\.?/gi,
+    "I don't have that specific detail in the 5 uploaded HR policy documents. Please check with HR (hr.gauri.sarvatva@gmail.com) for further clarification."
+  );
 }
 
 function renderInlineFormatting(line) {
@@ -147,6 +145,9 @@ function normalizeSavedMessage(message) {
       ? message.matchedChunks
       : undefined,
     rewrittenQuery: message.rewrittenQuery || null,
+    userQuery: message.userQuery || null,
+    detectedIntent: message.detectedIntent || null,
+    topScore: typeof message.topScore === "number" ? message.topScore : null,
     modelUsed: message.modelUsed || null,
     isWelcome: Boolean(message.isWelcome),
     isChitchat: Boolean(message.isChitchat),
@@ -219,6 +220,22 @@ export default function HomePage() {
   const [questionInput, setQuestionInput] = useState("");
   const [longTermMemory, setLongTermMemory] = useState([]);
   const [userEmail, setUserEmail] = useState("");
+  const [feedbackByMessageId, setFeedbackByMessageId] = useState({});
+  const [isPrefsOpen, setIsPrefsOpen] = useState(false);
+  const [prefsLoading, setPrefsLoading] = useState(false);
+  const [prefsResetting, setPrefsResetting] = useState(false);
+  const [prefsSaving, setPrefsSaving] = useState(false);
+  const [prefsStatus, setPrefsStatus] = useState("");
+  const [prefsEmailInput, setPrefsEmailInput] = useState("");
+  const [newRuleInput, setNewRuleInput] = useState("");
+  const [prefsData, setPrefsData] = useState({
+    authenticated: false,
+    employeeName: null,
+    employeeEmail: null,
+    preferences: [],
+    positiveCount: 0,
+    negativeCount: 0,
+  });
 
   const chatEndRef = useRef(null);
   const abortControllerRef = useRef(null);
@@ -487,7 +504,10 @@ export default function HomePage() {
       content: "",
       timestamp,
       chunks: undefined,
+      userQuery: trimmed,
       rewrittenQuery: null,
+      detectedIntent: null,
+      topScore: null,
       modelUsed: null,
       isStreaming: true,
     };
@@ -544,6 +564,12 @@ export default function HomePage() {
                       ...message,
                       chunks,
                       rewrittenQuery: rewritten,
+                      detectedIntent:
+                        event.classifiedIntent || event.intent || null,
+                      topScore:
+                        typeof event.topScore === "number"
+                          ? event.topScore
+                          : chunks[0]?.score ?? 0,
                       modelUsed: event.modelUsed || null,
                       isChitchat: event.intent === "CHITCHAT",
                     }
@@ -705,6 +731,193 @@ export default function HomePage() {
     }
   }
 
+  async function loadMyPreferences(overrideEmail) {
+    setPrefsLoading(true);
+    setPrefsStatus("");
+    try {
+      const emailToUse =
+        typeof overrideEmail === "string" ? overrideEmail.trim() : userEmail.trim();
+      const params = new URLSearchParams();
+      if (emailToUse) params.set("userEmail", emailToUse);
+      if (activeSessionId) params.set("sessionId", activeSessionId);
+
+      const res = await fetch(`/api/chat/preferences?${params.toString()}`, {
+        method: "GET",
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || "Failed to load preferences.");
+      }
+      setPrefsData({
+        authenticated: Boolean(data.authenticated),
+        employeeName: data.employeeName || null,
+        employeeEmail: data.employeeEmail || null,
+        preferences: Array.isArray(data.preferences) ? data.preferences : [],
+        positiveCount: Number(data.positiveCount) || 0,
+        negativeCount: Number(data.negativeCount) || 0,
+      });
+    } catch (err) {
+      setPrefsStatus(
+        err instanceof Error ? err.message : "Could not load preferences."
+      );
+    } finally {
+      setPrefsLoading(false);
+    }
+  }
+
+  function handleTogglePreferences() {
+    const nextOpen = !isPrefsOpen;
+    setIsPrefsOpen(nextOpen);
+    if (nextOpen) {
+      setPrefsEmailInput(userEmail);
+      void loadMyPreferences();
+    }
+  }
+
+  async function handleLinkEmployeeEmail(event) {
+    event.preventDefault();
+    const cleaned = prefsEmailInput.trim().toLowerCase();
+    setUserEmail(cleaned);
+    if (cleaned) {
+      window.localStorage.setItem("archemist_chatbot_user_email", cleaned);
+    } else {
+      window.localStorage.removeItem("archemist_chatbot_user_email");
+    }
+    await loadMyPreferences(cleaned);
+  }
+
+  async function handleResetMyPreferences() {
+    setPrefsResetting(true);
+    setPrefsStatus("");
+    try {
+      const params = new URLSearchParams();
+      if (userEmail.trim()) params.set("userEmail", userEmail.trim());
+      if (activeSessionId) params.set("sessionId", activeSessionId);
+
+      const res = await fetch(`/api/chat/preferences?${params.toString()}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || "Failed to reset preferences.");
+      }
+      setPrefsData((prev) => ({
+        ...prev,
+        preferences: [],
+        positiveCount: 0,
+        negativeCount: 0,
+      }));
+      setPrefsStatus("Your bot preferences have been reset.");
+    } catch (err) {
+      setPrefsStatus(
+        err instanceof Error ? err.message : "Failed to reset preferences."
+      );
+    } finally {
+      setPrefsResetting(false);
+    }
+  }
+
+  async function handleSavePreferencesList(nextList, successMessage) {
+    setPrefsSaving(true);
+    setPrefsStatus("");
+    try {
+      const res = await fetch("/api/chat/preferences", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          preferences: nextList,
+          userEmail: userEmail.trim(),
+          sessionId: activeSessionId,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || "Failed to update preferences.");
+      }
+      setPrefsData((prev) => ({
+        ...prev,
+        preferences: Array.isArray(data.preferences) ? data.preferences : nextList,
+      }));
+      if (successMessage) {
+        setPrefsStatus(successMessage);
+      }
+    } catch (err) {
+      setPrefsStatus(
+        err instanceof Error ? err.message : "Failed to update preferences."
+      );
+    } finally {
+      setPrefsSaving(false);
+    }
+  }
+
+  async function handleRemovePreferenceRule(indexToRemove) {
+    const nextList = prefsData.preferences.filter((_, idx) => idx !== indexToRemove);
+    await handleSavePreferencesList(nextList, "Preference removed.");
+  }
+
+  async function handleAddCustomPreferenceRule(event) {
+    event.preventDefault();
+    const trimmed = newRuleInput.trim();
+    if (!trimmed) return;
+    const nextList = [trimmed, ...prefsData.preferences].slice(0, 5);
+    setNewRuleInput("");
+    await handleSavePreferencesList(nextList, "Preference added.");
+  }
+
+  function handleMessageFeedback(msg, msgIndex, clickedSentiment) {
+    if (!msg) return;
+
+    const previousSentiment = feedbackByMessageId[msg.id] || null;
+    // Flexible toggle: clicking the already-active thumb clears it; clicking the other switches it!
+    const nextSentiment =
+      previousSentiment === clickedSentiment ? "none" : clickedSentiment;
+
+    let queryText = typeof msg.userQuery === "string" ? msg.userQuery.trim() : "";
+    if (!queryText && Array.isArray(messages)) {
+      for (let i = msgIndex - 1; i >= 0; i -= 1) {
+        if (messages[i]?.role === "user" && messages[i]?.content?.trim()) {
+          queryText = messages[i].content.trim();
+          break;
+        }
+      }
+    }
+
+    if (!queryText) return;
+
+    setFeedbackByMessageId((prev) => {
+      const updated = { ...prev };
+      if (nextSentiment === "none") {
+        delete updated[msg.id];
+      } else {
+        updated[msg.id] = nextSentiment;
+      }
+      return updated;
+    });
+
+    fetch("/api/chat/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        queryText,
+        assistantReply: msg.content || "",
+        rewrittenQuery: msg.rewrittenQuery || null,
+        detectedIntent: msg.detectedIntent || "POLICY_RAG",
+        topScore: typeof msg.topScore === "number" ? msg.topScore : 0,
+        sentiment: nextSentiment,
+        previousSentiment,
+        missReason:
+          nextSentiment === "none"
+            ? "NONE"
+            : nextSentiment === "positive"
+            ? "THUMBS_UP"
+            : "THUMBS_DOWN",
+        userEmail,
+        sessionId: activeSessionId,
+      }),
+    }).catch(() => {});
+  }
+
   const sortedSessions = useMemo(
     () => [...sessions].sort((a, b) => b.updatedAt - a.updatedAt),
     [sessions]
@@ -717,7 +930,7 @@ export default function HomePage() {
         <div className="text-lg font-bold tracking-tight text-[#122652]">
           Your site
         </div>
-        <nav className="flex items-center gap-6 sm:gap-9 text-sm font-medium text-[#3B558E]">
+        <nav className="flex items-center gap-5 sm:gap-8 text-sm font-medium text-[#3B558E]">
           <a href="#home" onClick={(e) => e.preventDefault()} className="hover:text-[#122652] transition-colors">
             Home
           </a>
@@ -730,6 +943,12 @@ export default function HomePage() {
           <a href="#contact" onClick={(e) => e.preventDefault()} className="hover:text-[#122652] transition-colors">
             Contact
           </a>
+          <Link
+            href="/admin/insights"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ECEDF5] hover:bg-[#E2E4F0] text-[#142149] text-xs font-semibold transition-colors"
+          >
+            Policy Gaps
+          </Link>
         </nav>
       </header>
 
@@ -780,11 +999,47 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
+              {/* My Preferences Toggle */}
+              <button
+                type="button"
+                onClick={handleTogglePreferences}
+                title="My Bot Preferences"
+                aria-label="My Preferences"
+                className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+                  isPrefsOpen
+                    ? "bg-white text-[#555A8B]"
+                    : "bg-white/15 hover:bg-white/25 text-white"
+                }`}
+              >
+                <svg
+                  className="w-3.5 h-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"
+                  />
+                </svg>
+              </button>
+              <Link
+                href="/admin/insights"
+                title="View Policy Gaps Dashboard"
+                className="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-semibold text-white/95 transition-colors"
+              >
+                Policy Gaps
+              </Link>
               {/* Close Popover Button */}
               <button
                 type="button"
-                onClick={() => setIsPopoverOpen(false)}
+                onClick={() => {
+                  setIsPrefsOpen(false);
+                  setIsPopoverOpen(false);
+                }}
                 aria-label="Close chatbot"
                 className="w-7 h-7 rounded-lg bg-white text-[#1E293B] hover:bg-slate-100 flex items-center justify-center shadow-xs cursor-pointer"
               >
@@ -807,15 +1062,179 @@ export default function HomePage() {
 
           {/* Curved White Inner Body */}
           <div className="relative -mt-3.5 flex-1 min-h-0 rounded-t-[20px] bg-white flex flex-col overflow-hidden">
+            {/* Per-User "My Preferences" Popover Drawer */}
+            {isPrefsOpen && (
+              <div className="absolute inset-0 z-20 bg-white/98 backdrop-blur-xs flex flex-col p-4 overflow-y-auto">
+                <div className="flex items-center justify-between border-b border-slate-200/80 pb-2.5">
+                  <div>
+                    <h2 className="text-sm font-bold text-[#0A1F44]">
+                      My Bot Preferences
+                    </h2>
+                    <p className="text-[11px] text-[#555A8B]">
+                      Private rules learned from your feedback only
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsPrefsOpen(false)}
+                    aria-label="Close preferences"
+                    className="text-xs font-semibold text-[#3B558E] hover:text-[#0A1F44] px-2 py-1 rounded-md hover:bg-slate-100 cursor-pointer"
+                  >
+                    Done
+                  </button>
+                </div>
+
+                <div className="mt-3 flex-1 space-y-3">
+                  {prefsLoading ? (
+                    <div className="py-8 flex items-center justify-center gap-2 text-xs text-[#555A8B]">
+                      <span className="h-3.5 w-3.5 border-2 border-[#64699A] border-t-transparent rounded-full animate-spin" />
+                      <span>Loading your preferences...</span>
+                    </div>
+                  ) : prefsData.authenticated ? (
+                    <>
+                      <div className="rounded-xl bg-[#F3F4F9] px-3 py-2 flex items-center justify-between text-[11px] text-[#3B558E]">
+                        <span className="font-semibold text-[#142149] truncate">
+                          {prefsData.employeeName || prefsData.employeeEmail || "Signed-in Employee"}
+                        </span>
+                        <span className="shrink-0 font-medium">
+                          👍 {prefsData.positiveCount} · 👎 {prefsData.negativeCount}
+                        </span>
+                      </div>
+
+                      {prefsData.preferences.length > 0 ? (
+                        <div className="space-y-2">
+                          <p className="text-[11px] font-bold uppercase tracking-wide text-[#64699A]">
+                            Active Response Rules ({prefsData.preferences.length}/5)
+                          </p>
+                          <ul className="space-y-1.5">
+                            {prefsData.preferences.map((rule, idx) => (
+                              <li
+                                key={`pref-${idx}`}
+                                className="rounded-xl border border-slate-200/80 bg-[#FAFBFD] px-3 py-2 text-xs text-[#142149] flex items-start justify-between gap-2"
+                              >
+                                <div className="flex items-start gap-2 min-w-0">
+                                  <span className="text-[#64699A] font-bold select-none">
+                                    &bull;
+                                  </span>
+                                  <span>{rule}</span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void handleRemovePreferenceRule(idx)
+                                  }
+                                  disabled={prefsSaving}
+                                  title="Remove this preference"
+                                  aria-label="Remove preference"
+                                  className="text-slate-400 hover:text-rose-600 px-1 text-xs font-bold shrink-0 cursor-pointer disabled:opacity-50"
+                                >
+                                  &times;
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : (
+                        <div className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-[#555A8B]">
+                          No personal style rules learned yet. Use 👍 / 👎 on answers
+                          or add your own style rule below.
+                        </div>
+                      )}
+
+                      <form
+                        onSubmit={(e) => void handleAddCustomPreferenceRule(e)}
+                        className="flex items-center gap-1.5"
+                      >
+                        <input
+                          type="text"
+                          value={newRuleInput}
+                          onChange={(e) => setNewRuleInput(e.target.value)}
+                          placeholder="Add style rule (e.g., Use short bullets)..."
+                          maxLength={180}
+                          className="flex-1 min-w-0 rounded-lg border border-slate-200 bg-[#FAFBFD] px-2.5 py-1.5 text-xs text-[#142149] focus:outline-none focus:border-[#64699A]"
+                        />
+                        <button
+                          type="submit"
+                          disabled={prefsSaving || !newRuleInput.trim()}
+                          className="px-2.5 py-1.5 rounded-lg bg-[#64699A] hover:bg-[#555A8B] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer shrink-0"
+                        >
+                          Add
+                        </button>
+                      </form>
+
+                      <button
+                        type="button"
+                        onClick={() => void handleResetMyPreferences()}
+                        disabled={
+                          prefsResetting ||
+                          (prefsData.preferences.length === 0 &&
+                            prefsData.positiveCount === 0 &&
+                            prefsData.negativeCount === 0)
+                        }
+                        className="w-full py-2 px-3 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer"
+                      >
+                        {prefsResetting
+                          ? "Resetting..."
+                          : "Reset My Preferences"}
+                      </button>
+                    </>
+                  ) : (
+                    <div className="rounded-xl bg-[#F3F4F9] p-3.5 space-y-2.5 text-xs text-[#3B558E]">
+                      <p className="font-semibold text-[#142149]">
+                        Personal memory requires an employee profile
+                      </p>
+                      <p>
+                        Sign in via Archemist Auth or link your registered work email
+                        below so Rohit saves your private response preferences.
+                      </p>
+                      <form
+                        onSubmit={(e) => void handleLinkEmployeeEmail(e)}
+                        className="flex items-center gap-1.5"
+                      >
+                        <input
+                          type="email"
+                          value={prefsEmailInput}
+                          onChange={(e) => setPrefsEmailInput(e.target.value)}
+                          placeholder="you@archemist.in"
+                          className="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-[#142149] focus:outline-none focus:border-[#64699A]"
+                        />
+                        <button
+                          type="submit"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#0066CC] hover:bg-[#0055B3] text-white text-xs font-semibold cursor-pointer"
+                        >
+                          Link
+                        </button>
+                      </form>
+                    </div>
+                  )}
+
+                  {prefsStatus && (
+                    <p className="text-[11px] font-medium text-[#3B558E] bg-[#ECEDF5] rounded-lg px-2.5 py-1.5">
+                      {prefsStatus}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
             {/* TAB 1: CHAT VIEW */}
             {activeTab === "chat" ? (
               <>
                 <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 pb-2 space-y-3.5">
-                  {messages.map((msg) => {
+                  {messages.map((msg, msgIndex) => {
                     const isUser = msg.role === "user";
                     if (!isUser && msg.isStreaming && !msg.content) {
                       return null;
                     }
+                    const canGiveFeedback =
+                      !isUser &&
+                      !msg.isWelcome &&
+                      !msg.isStreaming &&
+                      !msg.isError &&
+                      Boolean(msg.content);
+                    const messageFeedback = feedbackByMessageId[msg.id] || null;
+                    const isPositiveLogged = messageFeedback === "positive";
+                    const isNegativeLogged = messageFeedback === "negative";
+
                     return (
                       <div
                         key={msg.id}
@@ -830,14 +1249,108 @@ export default function HomePage() {
                             </div>
                           </div>
                         ) : (
-                          <div
-                            className={`max-w-[92%] text-sm leading-relaxed ${
-                              msg.isError
-                                ? "rounded-xl bg-red-50 text-red-700 px-3 py-2 border border-red-200"
-                                : "text-[#142149]"
-                            }`}
-                          >
-                            {renderMessageText(msg.content)}
+                          <div className="max-w-[92%] flex flex-col items-start">
+                            <div
+                              className={`text-sm leading-relaxed ${
+                                msg.isError
+                                  ? "rounded-xl bg-red-50 text-red-700 px-3 py-2 border border-red-200"
+                                  : "text-[#142149]"
+                              }`}
+                            >
+                              {renderMessageText(msg.content)}
+                            </div>
+
+                            {canGiveFeedback && (
+                              <div className="mt-1 flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleMessageFeedback(
+                                      msg,
+                                      msgIndex,
+                                      "positive"
+                                    )
+                                  }
+                                  title={
+                                    isPositiveLogged
+                                      ? "Click again to undo or click thumbs down to switch"
+                                      : "Mark answer as helpful"
+                                  }
+                                  aria-label="Thumbs up feedback"
+                                  aria-pressed={isPositiveLogged}
+                                  className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] transition-colors cursor-pointer ${
+                                    isPositiveLogged
+                                      ? "text-emerald-700 bg-emerald-50 hover:bg-emerald-100/80"
+                                      : "text-[#8C95B3] hover:text-emerald-700 hover:bg-emerald-50/70"
+                                  }`}
+                                >
+                                  <svg
+                                    className="w-3.5 h-3.5"
+                                    fill={
+                                      isPositiveLogged ? "currentColor" : "none"
+                                    }
+                                    stroke="currentColor"
+                                    strokeWidth="1.9"
+                                    viewBox="0 0 24 24"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3"
+                                    />
+                                  </svg>
+                                  {isPositiveLogged && (
+                                    <span className="font-medium">
+                                      Preference saved
+                                    </span>
+                                  )}
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleMessageFeedback(
+                                      msg,
+                                      msgIndex,
+                                      "negative"
+                                    )
+                                  }
+                                  title={
+                                    isNegativeLogged
+                                      ? "Click again to undo or click thumbs up to switch"
+                                      : "Mark answer as unhelpful"
+                                  }
+                                  aria-label="Thumbs down feedback"
+                                  aria-pressed={isNegativeLogged}
+                                  className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] transition-colors cursor-pointer ${
+                                    isNegativeLogged
+                                      ? "text-[#555A8B] bg-[#F3F4F9] hover:bg-[#E7E9F5]"
+                                      : "text-[#8C95B3] hover:text-[#3B558E] hover:bg-slate-100"
+                                  }`}
+                                >
+                                  <svg
+                                    className="w-3.5 h-3.5"
+                                    fill={
+                                      isNegativeLogged ? "currentColor" : "none"
+                                    }
+                                    stroke="currentColor"
+                                    strokeWidth="1.9"
+                                    viewBox="0 0 24 24"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      d="M10 15v4a3 3 0 003 3l4-9V2H5.72a2 2 0 00-2 1.7l-1.38 9a2 2 0 002 2.3H10zm7-13h2.67A2.31 2.31 0 0122 4v7a2.31 2.31 0 01-2.33 2H17"
+                                    />
+                                  </svg>
+                                  {isNegativeLogged && (
+                                    <span className="font-medium">
+                                      Feedback logged
+                                    </span>
+                                  )}
+                                </button>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>

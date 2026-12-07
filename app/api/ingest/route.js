@@ -11,7 +11,8 @@ export async function GET() {
         status: "ready",
         chunkCount,
         totalChunks: chunkCount,
-        totalPages: records[0]?.totalPages || 7,
+        totalPolicies: records[0]?.totalPolicies || 5,
+        totalPages: records[0]?.totalPages || records[0]?.totalPolicies || 5,
       },
       { status: 200 }
     );
@@ -37,7 +38,8 @@ export async function POST() {
         status: "ready",
         chunkCount,
         totalChunks: chunkCount,
-        totalPages: records[0]?.totalPages || 7,
+        totalPolicies: records[0]?.totalPolicies || 5,
+        totalPages: records[0]?.totalPages || records[0]?.totalPolicies || 5,
       },
       { status: 200 }
     );

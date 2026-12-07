@@ -1,0 +1,1704 @@
+{
+  "executedAt": "2026-12-02T09:58:48.573Z",
+  "model": "gemini-3.1-flash-lite",
+  "scoringFormula": "15% Intent Routing + 15% Top-3 Policy Retrieval + 70% Ground-Truth Fact Coverage",
+  "totalCases": 31,
+  "meanAccuracyPct": 100,
+  "perfectScoreCount": 31,
+  "retrievalHitRate": "31/31 (100.0%)",
+  "intentAccuracyRate": "31/31 (100.0%)",
+  "policyBreakdown": {
+    "General_HR_Policies_v2": {
+      "count": 13,
+      "avgAccuracyPct": 100
+    },
+    "Late Sitting Policy_v2": {
+      "count": 6,
+      "avgAccuracyPct": 100
+    },
+    "Exit_Policy_v1": {
+      "count": 5,
+      "avgAccuracyPct": 100
+    },
+    "Disciplinary Action Policy_v1": {
+      "count": 3,
+      "avgAccuracyPct": 100
+    },
+    "POSH Policy_v1": {
+      "count": 4,
+      "avgAccuracyPct": 100
+    }
+  },
+  "results": [
+    {
+      "id": 1,
+      "policy_source": "General_HR_Policies_v2",
+      "expectedPolicyName": "General HR Policies",
+      "query_type": "Single-Chunk",
+      "question": "What are the official daily working hours and net working duration?",
+      "normalizedQuery": "what are the official daily working hours and net working duration",
+      "expected_keywords": [
+        "9:30 AM",
+        "6:30 PM",
+        "45 minutes",
+        "1:00 PM to 1:45 PM",
+        "8 hours 15 minutes"
+      ],
+      "matched_keywords": [
+        "9:30 AM",
+        "6:30 PM",
+        "45 minutes",
+        "1:00 PM to 1:45 PM",
+        "8 hours 15 minutes"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "general_hr",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-18",
+          "policy": "General HR Policies",
+          "section": "2. Working Hours",
+          "score": 0.8419
+        },
+        {
+          "id": "chunk-19",
+          "policy": "General HR Policies",
+          "section": "Arrival and Late Marks",
+          "score": 0.6645
+        },
+        {
+          "id": "chunk-20",
+          "policy": "General HR Policies",
+          "section": "3. Leave Rules",
+          "score": 0.6569
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 1799,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "Official working hours are 9:30 AM to 6:30 PM, with a 45-minute lunch break from 1:00 PM to 1:45 PM. The net working time is 8 hours and 15 minutes per day.\n\n*(Source: General HR Policies v2.0 — 2. Working Hours)*"
+    },
+    {
+      "id": 2,
+      "policy_source": "General_HR_Policies_v2",
+      "expectedPolicyName": "General HR Policies",
+      "query_type": "Tabular",
+      "question": "I reached the office at 9:50 AM on August 12th. Does that count as a late mark?",
+      "normalizedQuery": "i reached the office at 9:50 am on august 12th does that count as a late mark",
+      "expected_keywords": [
+        "Monsoon",
+        "on time",
+        "does not count"
+      ],
+      "matched_keywords": [
+        "Monsoon",
+        "on time",
+        "does not count"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "general_hr",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-19",
+          "policy": "General HR Policies",
+          "section": "Arrival and Late Marks",
+          "score": 0.8282
+        },
+        {
+          "id": "chunk-18",
+          "policy": "General HR Policies",
+          "section": "2. Working Hours",
+          "score": 0.6726
+        },
+        {
+          "id": "chunk-20",
+          "policy": "General HR Policies",
+          "section": "3. Leave Rules",
+          "score": 0.6143
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 6743,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "No, reaching the office at 9:50 AM during the month of August (monsoon period) is considered on time. *(Source: General HR Policies v2.0 — Arrival and Late Marks)*"
+    },
+    {
+      "id": 3,
+      "policy_source": "General_HR_Policies_v2",
+      "expectedPolicyName": "General HR Policies",
+      "query_type": "Tabular / Edge Case",
+      "question": "What happens if I arrive at 9:45 AM four times in December?",
+      "normalizedQuery": "what happens if i arrive at 9:45 am four times in december",
+      "expected_keywords": [
+        "Non-monsoon",
+        "3 late marks",
+        "4th",
+        "half-day"
+      ],
+      "matched_keywords": [
+        "Non-monsoon",
+        "3 late marks",
+        "4th",
+        "half-day"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": null,
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-19",
+          "policy": "General HR Policies",
+          "section": "Arrival and Late Marks",
+          "score": 0.7567
+        },
+        {
+          "id": "chunk-18",
+          "policy": "General HR Policies",
+          "section": "2. Working Hours",
+          "score": 0.6559
+        },
+        {
+          "id": "chunk-10",
+          "policy": "Disciplinary Action Policy",
+          "section": "7. Procedure for Disciplinary Action",
+          "score": 0.6479
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 1760,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "In December (non-monsoon period), arriving between 9:31 AM and 10:00 AM counts as a late mark. You are allowed 3 such late marks per month, and your 4th occurrence will result in a half-day. *(Source: General HR Policies v2.0 — Arrival and Late Marks)*"
+    },
+    {
+      "id": 4,
+      "policy_source": "General_HR_Policies_v2",
+      "expectedPolicyName": "General HR Policies",
+      "query_type": "Single-Chunk",
+      "question": "Which Saturdays are weekly offs during the monsoon months?",
+      "normalizedQuery": "which saturdays are weekly offs during the monsoon months",
+      "expected_keywords": [
+        "1st",
+        "3rd",
+        "Saturday",
+        "July to October",
+        "monsoon"
+      ],
+      "matched_keywords": [
+        "1st",
+        "3rd",
+        "Saturday",
+        "July to October",
+        "monsoon"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "general_hr",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-18",
+          "policy": "General HR Policies",
+          "section": "2. Working Hours",
+          "score": 0.9021
+        },
+        {
+          "id": "chunk-19",
+          "policy": "General HR Policies",
+          "section": "Arrival and Late Marks",
+          "score": 0.7581
+        },
+        {
+          "id": "chunk-20",
+          "policy": "General HR Policies",
+          "section": "3. Leave Rules",
+          "score": 0.6722
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 490262,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "During the monsoon period (July to October), the 1st and 3rd Saturdays of each month are weekly offs. *(Source: General HR Policies v2.0 — 2. Working Hours)*"
+    },
+    {
+      "id": 5,
+      "policy_source": "General_HR_Policies_v2",
+      "expectedPolicyName": "General HR Policies",
+      "query_type": "Multi-Fact",
+      "question": "How many casual/sick leaves do we get per year, and can I take paid leave during probation?",
+      "normalizedQuery": "how many casual/sick leaves do we get per year and can i take paid leave during probation",
+      "expected_keywords": [
+        "24 days",
+        "financial year",
+        "April to March",
+        "confirmation",
+        "probation",
+        "unpaid"
+      ],
+      "matched_keywords": [
+        "24 days",
+        "financial year",
+        "April to March",
+        "confirmation",
+        "probation",
+        "unpaid"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 0.9997,
+      "intentCorrect": true,
+      "detectedCategory": "general_hr",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-20",
+          "policy": "General HR Policies",
+          "section": "3. Leave Rules",
+          "score": 0.8611
+        },
+        {
+          "id": "chunk-21",
+          "policy": "General HR Policies",
+          "section": "3. Leave Rules",
+          "score": 0.7275
+        },
+        {
+          "id": "chunk-18",
+          "policy": "General HR Policies",
+          "section": "2. Working Hours",
+          "score": 0.6445
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 6769,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "Employees are entitled to 24 days of casual and sick leave per financial year (April to March). Paid leave is only available after confirmation of employment, and any absence during the probation period is unpaid.\n\n*(Source: General HR Policies v2.0 — 3. Leave Rules)*"
+    },
+    {
+      "id": 6,
+      "policy_source": "General_HR_Policies_v2",
+      "expectedPolicyName": "General HR Policies",
+      "query_type": "Multi-Fact",
+      "question": "What is the advance notice for a planned sandwich leave, and how are intervening holidays counted?",
+      "normalizedQuery": "what is the advance notice for a planned sandwich leave and how are intervening holidays counted",
+      "expected_keywords": [
+        "3 weeks",
+        "writing",
+        "reporting head",
+        "weekly offs",
+        "public holidays",
+        "counted as leave",
+        "deducted"
+      ],
+      "matched_keywords": [
+        "3 weeks",
+        "writing",
+        "reporting head",
+        "weekly offs",
+        "public holidays",
+        "counted as leave",
+        "deducted"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "general_hr",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-21",
+          "policy": "General HR Policies",
+          "section": "3. Leave Rules",
+          "score": 0.8737
+        },
+        {
+          "id": "chunk-20",
+          "policy": "General HR Policies",
+          "section": "3. Leave Rules",
+          "score": 0.6881
+        },
+        {
+          "id": "chunk-19",
+          "policy": "General HR Policies",
+          "section": "Arrival and Late Marks",
+          "score": 0.5908
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 4810,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "Planned sandwich leave must be requested in writing from the reporting head at least 3 weeks in advance. Weekly offs and public holidays that fall between leave days are counted as leave and deducted from your leave balance.\n\n*(Source: General HR Policies v2.0 — 3. Leave Rules)*"
+    },
+    {
+      "id": 7,
+      "policy_source": "General_HR_Policies_v2",
+      "expectedPolicyName": "General HR Policies",
+      "query_type": "Single-Chunk",
+      "question": "What are the four mandatory public holidays out of the 10 paid holidays?",
+      "normalizedQuery": "what are the four mandatory public holidays out of the 10 paid holidays",
+      "expected_keywords": [
+        "Republic Day",
+        "Maharashtra Day",
+        "Independence Day",
+        "Gandhi Jayanti"
+      ],
+      "matched_keywords": [
+        "Republic Day",
+        "Maharashtra Day",
+        "Independence Day",
+        "Gandhi Jayanti"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "general_hr",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-20",
+          "policy": "General HR Policies",
+          "section": "3. Leave Rules",
+          "score": 0.7798
+        },
+        {
+          "id": "chunk-21",
+          "policy": "General HR Policies",
+          "section": "3. Leave Rules",
+          "score": 0.6269
+        },
+        {
+          "id": "chunk-22",
+          "policy": "General HR Policies",
+          "section": "4. Payroll and Expenses",
+          "score": 0.6023
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 1113,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "The four mandatory public holidays are Republic Day, Maharashtra Day, Independence Day, and Gandhi Jayanti. \n\n*(Source: General HR Policies v2.0 — 3. Leave Rules)*"
+    },
+    {
+      "id": 8,
+      "policy_source": "General_HR_Policies_v2",
+      "expectedPolicyName": "General HR Policies",
+      "query_type": "Multi-Fact",
+      "question": "When is salary credited, and whose approval is needed for an expense claim of ₹14,500?",
+      "normalizedQuery": "when is salary credited and whose approval is needed for an expense claim of 14 500",
+      "expected_keywords": [
+        "7th",
+        "electronic transfer",
+        "Managing Director",
+        "reporting manager"
+      ],
+      "matched_keywords": [
+        "7th",
+        "electronic transfer",
+        "Managing Director",
+        "reporting manager"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "general_hr",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-22",
+          "policy": "General HR Policies",
+          "section": "4. Payroll and Expenses",
+          "score": 0.8083
+        },
+        {
+          "id": "chunk-20",
+          "policy": "General HR Policies",
+          "section": "3. Leave Rules",
+          "score": 0.6495
+        },
+        {
+          "id": "chunk-21",
+          "policy": "General HR Policies",
+          "section": "3. Leave Rules",
+          "score": 0.6479
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 1504,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "Salaries are paid by electronic transfer on the 7th of each month. Expense claims of ₹14,500 require written approval from your reporting manager and the Managing Director.\n\n*(Source: General HR Policies v2.0 — 4. Payroll and Expenses)*"
+    },
+    {
+      "id": 9,
+      "policy_source": "General_HR_Policies_v2",
+      "expectedPolicyName": "General HR Policies",
+      "query_type": "Role / Conditional",
+      "question": "Can Sales team members wear casuals on Saturdays or wear floaters?",
+      "normalizedQuery": "can sales team members wear casuals on saturdays or wear floaters",
+      "expected_keywords": [
+        "Sales",
+        "formal clothing",
+        "all working days",
+        "slippers",
+        "floaters",
+        "not permitted"
+      ],
+      "matched_keywords": [
+        "Sales",
+        "formal clothing",
+        "all working days",
+        "slippers",
+        "floaters",
+        "not permitted"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 0.9995,
+      "intentCorrect": true,
+      "detectedCategory": null,
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-23",
+          "policy": "General HR Policies",
+          "section": "5. Attire",
+          "score": 0.9227
+        },
+        {
+          "id": "chunk-20",
+          "policy": "General HR Policies",
+          "section": "3. Leave Rules",
+          "score": 0.6837
+        },
+        {
+          "id": "chunk-18",
+          "policy": "General HR Policies",
+          "section": "2. Working Hours",
+          "score": 0.6824
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 1517,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "Sales team members are required to wear formal clothing on all working days, including Saturdays. Additionally, slippers, floaters, and chappals are not permitted for Sales and Customer Support staff.\n\n*(Source: General HR Policies v2.0 — 5. Attire)*"
+    },
+    {
+      "id": 10,
+      "policy_source": "Late Sitting Policy_v2",
+      "expectedPolicyName": "Late Sitting Policy",
+      "query_type": "Calculation / Multi-Fact",
+      "question": "I worked past 9:00 PM with prior approval and used my own bike. What allowances can I claim?",
+      "normalizedQuery": "i worked past 9:00 pm with prior approval and used my own bike what allowances can i claim",
+      "expected_keywords": [
+        "200",
+        "dinner",
+        "300",
+        "6 per km",
+        "bike",
+        "travel allowance"
+      ],
+      "matched_keywords": [
+        "200",
+        "dinner",
+        "300",
+        "6 per km",
+        "bike",
+        "travel allowance"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "late_sitting",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-28",
+          "policy": "Late Sitting Policy",
+          "section": "3. Guidelines",
+          "score": 0.8238
+        },
+        {
+          "id": "chunk-29",
+          "policy": "Late Sitting Policy",
+          "section": "3. Guidelines",
+          "score": 0.7824
+        },
+        {
+          "id": "chunk-32",
+          "policy": "Late Sitting Policy",
+          "section": "5. Procedure",
+          "score": 0.7513
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 1562,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "For approved late-sitting beyond 9:00 PM, you are eligible to claim:\n- **Dinner/food allowance:** Up to ₹200 per occurrence.\n- **Travel allowance:** Up to ₹300 per occurrence or ₹6 per km for bikes.\n\nThese allowances are paid through the monthly payroll following verification of your attendance and approval records. *(Source: Late Sitting Policy v2.0 — 3. Guidelines)*"
+    },
+    {
+      "id": 11,
+      "policy_source": "Late Sitting Policy_v2",
+      "expectedPolicyName": "Late Sitting Policy",
+      "query_type": "Single-Chunk",
+      "question": "If I stay late due to an unforeseen emergency without prior approval, by when must it be ratified?",
+      "normalizedQuery": "if i stay late due to an unforeseen emergency without prior approval by when must it be ratified",
+      "expected_keywords": [
+        "10:00 AM",
+        "next working day",
+        "ratified",
+        "Reporting Head"
+      ],
+      "matched_keywords": [
+        "10:00 AM",
+        "next working day",
+        "ratified",
+        "Reporting Head"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "late_sitting",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-29",
+          "policy": "Late Sitting Policy",
+          "section": "3. Guidelines",
+          "score": 0.8021
+        },
+        {
+          "id": "chunk-32",
+          "policy": "Late Sitting Policy",
+          "section": "5. Procedure",
+          "score": 0.7196
+        },
+        {
+          "id": "chunk-28",
+          "policy": "Late Sitting Policy",
+          "section": "3. Guidelines",
+          "score": 0.7195
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 1412,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "In the case of an unforeseen emergency, you must inform your Reporting Head or Manager as soon as possible, and the late sitting must be ratified by 10:00 AM on the next working day for the allowance to be payable. *(Source: Late Sitting Policy v2.0 — 3. Guidelines)*"
+    },
+    {
+      "id": 12,
+      "policy_source": "Late Sitting Policy_v2",
+      "expectedPolicyName": "Late Sitting Policy",
+      "query_type": "Single-Chunk",
+      "question": "How many late-sitting occurrences per month can a standing approval cover during a project crunch?",
+      "normalizedQuery": "how many late-sitting occurrences per month can a standing approval cover during a project crunch",
+      "expected_keywords": [
+        "6 occurrences",
+        "per month",
+        "standing approval"
+      ],
+      "matched_keywords": [
+        "6 occurrences",
+        "per month",
+        "standing approval"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "late_sitting",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-29",
+          "policy": "Late Sitting Policy",
+          "section": "3. Guidelines",
+          "score": 0.8628
+        },
+        {
+          "id": "chunk-32",
+          "policy": "Late Sitting Policy",
+          "section": "5. Procedure",
+          "score": 0.7774
+        },
+        {
+          "id": "chunk-28",
+          "policy": "Late Sitting Policy",
+          "section": "3. Guidelines",
+          "score": 0.7624
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 1563,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "A standing approval for defined project crunch periods can cover up to 6 occurrences per employee per month. *(Source: Late Sitting Policy v2.0 — 3. Guidelines)*"
+    },
+    {
+      "id": 13,
+      "policy_source": "Late Sitting Policy_v2",
+      "expectedPolicyName": "Late Sitting Policy",
+      "query_type": "Multi-Hop / Math",
+      "question": "If I work 2 extra hours on Tuesday and 2 extra hours on Thursday, do I earn any Comp-Off?",
+      "normalizedQuery": "if i work 2 extra hours on tuesday and 2 extra hours on thursday do i earn any compensatory off",
+      "expected_keywords": [
+        "0.5 day",
+        "4 hours",
+        "minimum of 2 extra hours",
+        "Comp-Off"
+      ],
+      "matched_keywords": [
+        "0.5 day",
+        "4 hours",
+        "minimum of 2 extra hours",
+        "Comp-Off"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 0.9999,
+      "intentCorrect": true,
+      "detectedCategory": "late_sitting",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-30",
+          "policy": "Late Sitting Policy",
+          "section": "4. Compensatory Off (Comp-Off)",
+          "score": 0.8159
+        },
+        {
+          "id": "chunk-31",
+          "policy": "Late Sitting Policy",
+          "section": "4. Compensatory Off (Comp-Off)",
+          "score": 0.7862
+        },
+        {
+          "id": "chunk-28",
+          "policy": "Late Sitting Policy",
+          "section": "3. Guidelines",
+          "score": 0.6141
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 4427,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "Yes, you earn 0.5 day of Comp-Off. Working a minimum of 2 extra hours on each of two qualifying days (totaling 4 hours) meets the requirement for 0.5 day of Comp-Off.\n\n*(Source: Late Sitting Policy (v2.0) — 4. Compensatory Off (Comp-Off))*"
+    },
+    {
+      "id": 14,
+      "policy_source": "Exit_Policy_v1",
+      "expectedPolicyName": "Exit Policy",
+      "query_type": "Single-Chunk",
+      "question": "What is the notice period if I resign while on probation vs. after confirmation, and whom do I email?",
+      "normalizedQuery": "what is the notice period if i resign while on probation vs after confirmation and whom do i email",
+      "expected_keywords": [
+        "15 days",
+        "probation",
+        "3 months",
+        "confirmed",
+        "Reporting Head",
+        "hr.gauri.sarvatva@gmail.com"
+      ],
+      "matched_keywords": [
+        "15 days",
+        "probation",
+        "3 months",
+        "confirmed",
+        "Reporting Head",
+        "hr.gauri.sarvatva@gmail.com"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "exit_policy",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-12",
+          "policy": "Exit Policy",
+          "section": "Guidelines",
+          "score": 0.8036
+        },
+        {
+          "id": "chunk-15",
+          "policy": "Exit Policy",
+          "section": "Procedure",
+          "score": 0.7117
+        },
+        {
+          "id": "chunk-14",
+          "policy": "Exit Policy",
+          "section": "Guidelines",
+          "score": 0.6684
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 1439,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "- **Notice Period:** 15 days for employees on probation and 3 months for confirmed employees, as per the terms in your appointment letter or relevant documentation.\n- **Submission:** You must email your resignation to your Reporting Head and the HR team at hr.gauri.sarvatva@gmail.com.\n\n*(Source: Exit Policy v1.0 — Guidelines and Procedure)*"
+    },
+    {
+      "id": 15,
+      "policy_source": "Exit_Policy_v1",
+      "expectedPolicyName": "Exit Policy",
+      "query_type": "Multi-Fact",
+      "question": "Can I take 3 days of my remaining leave balance during my notice period without extending my last working day?",
+      "normalizedQuery": "can i take 3 days of my remaining leave balance during my notice period without extending my last working day",
+      "expected_keywords": [
+        "not permitted",
+        "loss of pay",
+        "extended",
+        "leave balances shall not be utilized"
+      ],
+      "matched_keywords": [
+        "not permitted",
+        "loss of pay",
+        "extended",
+        "leave balances shall not be utilized"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": null,
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-12",
+          "policy": "Exit Policy",
+          "section": "Guidelines",
+          "score": 0.7869
+        },
+        {
+          "id": "chunk-13",
+          "policy": "Exit Policy",
+          "section": "Guidelines",
+          "score": 0.7608
+        },
+        {
+          "id": "chunk-21",
+          "policy": "General HR Policies",
+          "section": "3. Leave Rules",
+          "score": 0.7445
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 3909,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "No, you cannot avail of leave during your notice period without extending your last working day. Any leave taken during the notice period is considered loss of pay, and the notice period will be extended by the number of days of leave taken.\n\n*(Source: Exit Policy v1.0 — Guidelines)*"
+    },
+    {
+      "id": 16,
+      "policy_source": "Exit_Policy_v1",
+      "expectedPolicyName": "Exit Policy",
+      "query_type": "Single-Chunk",
+      "question": "How many consecutive days of unapproved absence count as absconding?",
+      "normalizedQuery": "how many consecutive days of unapproved absence count as absconding",
+      "expected_keywords": [
+        "more than three days",
+        "3 days",
+        "absconded"
+      ],
+      "matched_keywords": [
+        "more than three days",
+        "3 days",
+        "absconded"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "exit_policy",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-13",
+          "policy": "Exit Policy",
+          "section": "Guidelines",
+          "score": 0.8143
+        },
+        {
+          "id": "chunk-12",
+          "policy": "Exit Policy",
+          "section": "Guidelines",
+          "score": 0.6449
+        },
+        {
+          "id": "chunk-14",
+          "policy": "Exit Policy",
+          "section": "Guidelines",
+          "score": 0.6338
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 4430,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "An employee who is absent from duty without approval or a valid reason for more than three days is considered to have absconded.\n\n*(Source: Exit Policy v1.0 — Guidelines)*"
+    },
+    {
+      "id": 17,
+      "policy_source": "Disciplinary Action Policy_v1",
+      "expectedPolicyName": "Disciplinary Action Policy",
+      "query_type": "Tabular / Sequence",
+      "question": "What are the progressive penalties if an employee falls for a phishing email 1st, 2nd, 3rd, and 4th time?",
+      "normalizedQuery": "what are the progressive penalties if an employee falls for a phishing email 1st 2nd 3rd and 4th time",
+      "expected_keywords": [
+        "yellow card",
+        "written warning",
+        "orange card",
+        "1000",
+        "red card",
+        "3 days",
+        "suspension",
+        "termination without pay"
+      ],
+      "matched_keywords": [
+        "yellow card",
+        "written warning",
+        "orange card",
+        "1000",
+        "red card",
+        "3 days",
+        "suspension",
+        "termination without pay"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "disciplinary_action",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-9",
+          "policy": "Disciplinary Action Policy",
+          "section": "6. Possible Disciplinary Actions",
+          "score": 0.8887
+        },
+        {
+          "id": "chunk-7",
+          "policy": "Disciplinary Action Policy",
+          "section": "4. Special Guidelines for Phishing",
+          "score": 0.7807
+        },
+        {
+          "id": "chunk-6",
+          "policy": "Disciplinary Action Policy",
+          "section": "4. Special Guidelines for Phishing",
+          "score": 0.7777
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 3921,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "- **1st offense (Yellow Card):** A strict written warning from the HR team.\n- **2nd offense (Orange Card):** A fine of ₹1,000.\n- **3rd offense (Red Card):** Suspension from work without pay for 3 days.\n- **4th offense:** Immediate termination without pay.\n\n*(Source: Disciplinary Action Policy v1.0 — 6. Possible Disciplinary Actions)*"
+    },
+    {
+      "id": 18,
+      "policy_source": "POSH Policy_v1",
+      "expectedPolicyName": "Prevention of Discrimination & Sexual Harassment Policy",
+      "query_type": "Tabular / Query Expansion",
+      "question": "Who are the members of the SHCC, and who chairs it?",
+      "normalizedQuery": "who are the members of the sexual harassment complaint committee and who chairs it",
+      "expected_keywords": [
+        "Mrs. Vrushali Kulkarni",
+        "Chair",
+        "Mrs. Gauri Potekar",
+        "Mrs. Supriya Sawant",
+        "Advocate",
+        "Mr. Sarang Alandkar"
+      ],
+      "matched_keywords": [
+        "Mrs. Vrushali Kulkarni",
+        "Chair",
+        "Mrs. Gauri Potekar",
+        "Mrs. Supriya Sawant",
+        "Advocate",
+        "Mr. Sarang Alandkar"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "posh_harassment",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-53",
+          "policy": "Prevention of Discrimination & Sexual Harassment Policy",
+          "section": "APPENDIX A – Sexual Harassment Complaint Committee (SHCC)",
+          "score": 0.9277
+        },
+        {
+          "id": "chunk-39",
+          "policy": "Prevention of Discrimination & Sexual Harassment Policy",
+          "section": "Sexual Harassment Complaint Committee (SHCC)",
+          "score": 0.9225
+        },
+        {
+          "id": "chunk-42",
+          "policy": "Prevention of Discrimination & Sexual Harassment Policy",
+          "section": "Formal Redressal",
+          "score": 0.7991
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 16922,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "The Sexual Harassment Complaint Committee (SHCC) consists of 5 members and is chaired by Mrs. Vrushali Kulkarni. The full composition includes:\n- **Mrs. Vrushali Kulkarni** (Chair)\n- **Mrs. Gauri Potekar** (HR Executive)\n- **Mrs. Supriya Sawant** (Senior HR Consultant)\n- **Unlisted Member** (Advocate) — please confirm exact details with HR\n- **Mr. Sarang Alandkar** (Procurement Head)\n\n*(Source: Prevention of Discrimination & Sexual Harassment Policy v1.0 — APPENDIX A – Sexual Harassment Complaint Committee (SHCC))*"
+    },
+    {
+      "id": 19,
+      "policy_source": "POSH Policy_v1",
+      "expectedPolicyName": "Prevention of Discrimination & Sexual Harassment Policy",
+      "query_type": "Multi-Fact",
+      "question": "Within how many months must a sexual harassment complaint be filed, how long does the inquiry take, and who hears appeals?",
+      "normalizedQuery": "within how many months must a sexual harassment complaint be filed how long does the inquiry take and who hears appeals",
+      "expected_keywords": [
+        "three months",
+        "3 months",
+        "90 days",
+        "Appellant Committee",
+        "Ar. Jayesh Kulkarni"
+      ],
+      "matched_keywords": [
+        "three months",
+        "3 months",
+        "90 days",
+        "Appellant Committee",
+        "Ar. Jayesh Kulkarni"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "posh_harassment",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-43",
+          "policy": "Prevention of Discrimination & Sexual Harassment Policy",
+          "section": "Formal Redressal",
+          "score": 0.8166
+        },
+        {
+          "id": "chunk-40",
+          "policy": "Prevention of Discrimination & Sexual Harassment Policy",
+          "section": "Process for Registering Complaint",
+          "score": 0.7836
+        },
+        {
+          "id": "chunk-47",
+          "policy": "Prevention of Discrimination & Sexual Harassment Policy",
+          "section": "Appellant Committee",
+          "score": 0.7607
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 16992,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "- **Filing timeframe:** A complaint must be made within 3 months from the date of the incident (or within 3 months from the date of the last incident in a series of incidents), though this period may be extended by the SHCC if justified.\n- **Inquiry duration:** All investigations for complaints of sexual harassment should be completed within 90 days of reporting the matter to the SHCC.\n- **Appeals authority:** Appeals regarding SHCC decisions are heard by the Appellant Committee, headed by Ar. Jayesh Kulkarni, whose verdict is deemed final.\n\n*(Source: Prevention of Discrimination & Sexual Harassment Policy v1.0 — Process for Registering Complaint, Formal Redressal, and Appellant Committee)*"
+    },
+    {
+      "id": 20,
+      "policy_source": "General_HR_Policies_v2",
+      "expectedPolicyName": "General HR Policies",
+      "query_type": "Unanswerable / Out-of-Corpus",
+      "question": "What is the per-night hotel limit in the Travel Policy and the password rotation rule in the IT Security Policy?",
+      "normalizedQuery": "what is the per-night hotel limit in the travel policy and the password rotation rule in the it security policy",
+      "expected_keywords": [
+        "Travel Policy",
+        "IT Security Policy",
+        "not uploaded",
+        "HR"
+      ],
+      "matched_keywords": [
+        "Travel Policy",
+        "IT Security Policy",
+        "not uploaded",
+        "HR"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "general_hr",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-24",
+          "policy": "General HR Policies",
+          "section": "6. Confidentiality, Security and Conduct",
+          "score": 0.6769
+        },
+        {
+          "id": "chunk-22",
+          "policy": "General HR Policies",
+          "section": "4. Payroll and Expenses",
+          "score": 0.6375
+        },
+        {
+          "id": "chunk-17",
+          "policy": "General HR Policies",
+          "section": "Document Control & 1. Purpose and Applicability",
+          "score": 0.6061
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 16761,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "The separate Travel Policy and IT Security Policy documents have not been uploaded to this assistant yet, so I do not have those details. Please check with HR for information regarding the per-night hotel limit and password rotation rule."
+    },
+    {
+      "id": 21,
+      "policy_source": "General_HR_Policies_v2",
+      "expectedPolicyName": "General HR Policies",
+      "query_type": "Tabular",
+      "question": "What are the monsoon vs. non-monsoon late mark rules if I arrive at 10:15 AM?",
+      "normalizedQuery": "what are the monsoon vs non-monsoon late mark rules if i arrive at 10:15 am",
+      "expected_keywords": [
+        "Non-monsoon",
+        "half-day",
+        "Monsoon",
+        "late mark",
+        "first 3",
+        "4th"
+      ],
+      "matched_keywords": [
+        "Non-monsoon",
+        "half-day",
+        "Monsoon",
+        "late mark",
+        "first 3",
+        "4th"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "general_hr",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-19",
+          "policy": "General HR Policies",
+          "section": "Arrival and Late Marks",
+          "score": 0.9201
+        },
+        {
+          "id": "chunk-18",
+          "policy": "General HR Policies",
+          "section": "2. Working Hours",
+          "score": 0.6994
+        },
+        {
+          "id": "chunk-20",
+          "policy": "General HR Policies",
+          "section": "3. Leave Rules",
+          "score": 0.6303
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 4827,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "- **Non-monsoon (November to June):** Arrival at 10:15 AM is treated as a half-day.\n- **Monsoon (July to October):** Arrival at 10:15 AM is a late mark (the first 3 are allowed each month; the 4th is a half-day).\n\n*(Source: General HR Policies v2.0 — Arrival and Late Marks)*"
+    },
+    {
+      "id": 22,
+      "policy_source": "General_HR_Policies_v2",
+      "expectedPolicyName": "General HR Policies",
+      "query_type": "Placeholder / Query Expansion",
+      "question": "What is the deadline for submitting expense claims, and when is MD approval required?",
+      "normalizedQuery": "what is the deadline for submitting expense claims and when is managing director approval required",
+      "expected_keywords": [
+        "30 days",
+        "10,000",
+        "Managing Director",
+        "original receipts"
+      ],
+      "matched_keywords": [
+        "30 days",
+        "10,000",
+        "Managing Director",
+        "original receipts"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "general_hr",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-22",
+          "policy": "General HR Policies",
+          "section": "4. Payroll and Expenses",
+          "score": 0.8266
+        },
+        {
+          "id": "chunk-21",
+          "policy": "General HR Policies",
+          "section": "3. Leave Rules",
+          "score": 0.6121
+        },
+        {
+          "id": "chunk-17",
+          "policy": "General HR Policies",
+          "section": "Document Control & 1. Purpose and Applicability",
+          "score": 0.6009
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 16972,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "- Expense claims must be submitted within 30 days of the expense.\n- Approval from the Managing Director is required for claims above ₹10,000/-.\n\n*(Source: General HR Policies v2.0 — 4. Payroll and Expenses)*"
+    },
+    {
+      "id": 23,
+      "policy_source": "Late Sitting Policy_v2",
+      "expectedPolicyName": "Late Sitting Policy",
+      "query_type": "Multi-Fact",
+      "question": "What dinner and travel allowances do I get if I sit late past 9 PM, and what is standing approval?",
+      "normalizedQuery": "what dinner and travel allowances do i get if i sit late past 9 pm and what is standing approval",
+      "expected_keywords": [
+        "9:00 PM",
+        "200",
+        "300",
+        "10 per km",
+        "6 per km",
+        "6 occurrences",
+        "standing approval"
+      ],
+      "matched_keywords": [
+        "9:00 PM",
+        "200",
+        "300",
+        "10 per km",
+        "6 per km",
+        "6 occurrences",
+        "standing approval"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "late_sitting",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-28",
+          "policy": "Late Sitting Policy",
+          "section": "3. Guidelines",
+          "score": 0.8576
+        },
+        {
+          "id": "chunk-29",
+          "policy": "Late Sitting Policy",
+          "section": "3. Guidelines",
+          "score": 0.784
+        },
+        {
+          "id": "chunk-27",
+          "policy": "Late Sitting Policy",
+          "section": "Document Control & 1. Purpose & 2. Applicability",
+          "score": 0.7577
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 4930,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "For approved late sitting beyond 9:00 PM, you are eligible for the following allowances:\n*   **Dinner/Food Allowance:** Up to ₹200 per occurrence.\n*   **Travel Allowance:** Up to ₹300 per occurrence, or ₹10 per km for cars and ₹6 per km for bikes.\n\n**Standing Approval** is a written authorization issued by your Reporting Head for defined project crunch periods. It covers specific named employees and dates for up to 6 occurrences per employee per month, serving as prior approval for those instances.\n\n*(Source: Late Sitting Policy v2.0 — 3. Guidelines)*"
+    },
+    {
+      "id": 24,
+      "policy_source": "Late Sitting Policy_v2",
+      "expectedPolicyName": "Late Sitting Policy",
+      "query_type": "Calculation / Query Expansion",
+      "question": "How do comp-off rules work if I work 2 extra hours on two days in a week?",
+      "normalizedQuery": "how do compensatory off rules work if i work 2 extra hours on two days in a week",
+      "expected_keywords": [
+        "0.5 day",
+        "4 hours",
+        "2 extra hours",
+        "Comp-Off"
+      ],
+      "matched_keywords": [
+        "0.5 day",
+        "4 hours",
+        "2 extra hours",
+        "Comp-Off"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "late_sitting",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-30",
+          "policy": "Late Sitting Policy",
+          "section": "4. Compensatory Off (Comp-Off)",
+          "score": 0.8752
+        },
+        {
+          "id": "chunk-31",
+          "policy": "Late Sitting Policy",
+          "section": "4. Compensatory Off (Comp-Off)",
+          "score": 0.8067
+        },
+        {
+          "id": "chunk-28",
+          "policy": "Late Sitting Policy",
+          "section": "3. Guidelines",
+          "score": 0.6341
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 3209,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "Working 2 extra hours on each of two days in a week qualifies you for 0.5 day of Comp-Off, as you have completed the minimum of 4 hours of qualifying extra work. To qualify, you must work at least 2 extra hours on each of those days.\n\n*(Source: Late Sitting Policy (v2.0) — 4. Compensatory Off (Comp-Off))*"
+    },
+    {
+      "id": 25,
+      "policy_source": "Exit_Policy_v1",
+      "expectedPolicyName": "Exit Policy",
+      "query_type": "Multi-Fact",
+      "question": "What is the notice period for confirmed vs. probation employees, and can I take leave during it?",
+      "normalizedQuery": "what is the notice period for confirmed vs probation employees and can i take leave during it",
+      "expected_keywords": [
+        "3 months",
+        "15 days",
+        "loss of pay",
+        "extended",
+        "national holidays"
+      ],
+      "matched_keywords": [
+        "3 months",
+        "15 days",
+        "loss of pay",
+        "extended",
+        "national holidays"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": null,
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-12",
+          "policy": "Exit Policy",
+          "section": "Guidelines",
+          "score": 0.8964
+        },
+        {
+          "id": "chunk-26",
+          "policy": "General HR Policies",
+          "section": "8. Exit and Separation",
+          "score": 0.815
+        },
+        {
+          "id": "chunk-20",
+          "policy": "General HR Policies",
+          "section": "3. Leave Rules",
+          "score": 0.8097
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 1735,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "- **Notice Period:** Confirmed employees must serve 3 months, while employees on probation must serve 15 days.\n- **Leave during Notice Period:** You are not permitted to avail of leave or vacation during your notice period. Any leave taken will be treated as loss of pay, and your notice period may be extended by the number of days taken. National holidays applicable during the notice period may be availed.\n\n*(Source: Exit Policy v1.0 — Guidelines; General HR Policies v2.0 — 8. Exit and Separation)*"
+    },
+    {
+      "id": 26,
+      "policy_source": "Exit_Policy_v1",
+      "expectedPolicyName": "Exit Policy",
+      "query_type": "Multi-Fact / Query Expansion",
+      "question": "Where do I send my resignation email, and how does F&F handle damaged IT assets?",
+      "normalizedQuery": "where do i send my resignation email and how does full and final settlement handle damaged it assets",
+      "expected_keywords": [
+        "Reporting Head",
+        "hr.gauri.sarvatva@gmail.com",
+        "depreciated value",
+        "full and final settlement"
+      ],
+      "matched_keywords": [
+        "Reporting Head",
+        "hr.gauri.sarvatva@gmail.com",
+        "depreciated value",
+        "full and final settlement"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "exit_policy",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-15",
+          "policy": "Exit Policy",
+          "section": "Procedure",
+          "score": 0.8682
+        },
+        {
+          "id": "chunk-12",
+          "policy": "Exit Policy",
+          "section": "Guidelines",
+          "score": 0.7463
+        },
+        {
+          "id": "chunk-13",
+          "policy": "Exit Policy",
+          "section": "Guidelines",
+          "score": 0.6893
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 1554,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "- You must submit your resignation email to your Reporting Head and the HR team at hr.gauri.sarvatva@gmail.com.\n- If IT or admin assets are returned in a damaged state, the depreciated value of those assets will be recovered during your full and final settlement.\n\n*(Source: Exit Policy v1.0 — Procedure)*"
+    },
+    {
+      "id": 27,
+      "policy_source": "Disciplinary Action Policy_v1",
+      "expectedPolicyName": "Disciplinary Action Policy",
+      "query_type": "Tabular / Sequence",
+      "question": "What are the penalties for falling prey to phishing attacks from 1st to 4th offense?",
+      "normalizedQuery": "what are the penalties for falling prey to phishing attacks from 1st to 4th offense",
+      "expected_keywords": [
+        "yellow card",
+        "orange card",
+        "1000",
+        "red card",
+        "3 days",
+        "termination without pay"
+      ],
+      "matched_keywords": [
+        "yellow card",
+        "orange card",
+        "1000",
+        "red card",
+        "3 days",
+        "termination without pay"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "disciplinary_action",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-9",
+          "policy": "Disciplinary Action Policy",
+          "section": "6. Possible Disciplinary Actions",
+          "score": 0.8678
+        },
+        {
+          "id": "chunk-7",
+          "policy": "Disciplinary Action Policy",
+          "section": "4. Special Guidelines for Phishing",
+          "score": 0.7895
+        },
+        {
+          "id": "chunk-6",
+          "policy": "Disciplinary Action Policy",
+          "section": "4. Special Guidelines for Phishing",
+          "score": 0.7834
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 8950,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "- **1st offense (Yellow Card):** A strict written warning from the HR team.\n- **2nd offense (Orange Card):** A fine of Rs. 1,000.\n- **3rd offense (Red Card):** Suspension from work without pay for 3 days.\n- **4th offense:** Immediate termination from the company without pay.\n\n*(Source: Disciplinary Action Policy v1.0 — 6. Possible Disciplinary Actions)*"
+    },
+    {
+      "id": 28,
+      "policy_source": "Disciplinary Action Policy_v1",
+      "expectedPolicyName": "Disciplinary Action Policy",
+      "query_type": "Tabular / Query Expansion",
+      "question": "What is the disciplinary action procedure and timeline led by Manager HRD?",
+      "normalizedQuery": "what is the disciplinary action procedure and timeline led by manager human resources department",
+      "expected_keywords": [
+        "Manager - HRD",
+        "On the day",
+        "3 working days",
+        "3 written warnings",
+        "termination"
+      ],
+      "matched_keywords": [
+        "Manager - HRD",
+        "On the day",
+        "3 working days",
+        "3 written warnings",
+        "termination"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "disciplinary_action",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-10",
+          "policy": "Disciplinary Action Policy",
+          "section": "7. Procedure for Disciplinary Action",
+          "score": 0.8255
+        },
+        {
+          "id": "chunk-4",
+          "policy": "Disciplinary Action Policy",
+          "section": "3. General Guidelines",
+          "score": 0.7923
+        },
+        {
+          "id": "chunk-3",
+          "policy": "Disciplinary Action Policy",
+          "section": "2. Applicability",
+          "score": 0.7325
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 2000,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "The Manager - HRD follows these steps and timelines for disciplinary action:\n\n*   **Incident Documentation:** Capture the incident in detail in the order of the event on the day the concern is raised.\n*   **Employee Consultation:** Conduct one-on-one, face-to-face discussions with the involved employees on the day the concern is raised.\n*   **Management Calibration:** Intimate the incident to senior management in writing on the day the concern is raised to calibrate for corrective actions.\n*   **Final Decision:** Arrive at a final decision and obtain management approval within 3 working days from the report of the incidence.\n*   **Warning/Termination:** An employee is given a maximum of 3 written warnings before termination; however, the organization reserves the right to terminate employment without pay or notice on a case-by-case basis depending on the seriousness of the behavior.\n\n*(Source: Disciplinary Action Policy v1.0 — 7. Procedure for Disciplinary Action)*"
+    },
+    {
+      "id": 29,
+      "policy_source": "POSH Policy_v1",
+      "expectedPolicyName": "Prevention of Discrimination & Sexual Harassment Policy",
+      "query_type": "Tabular / Query Expansion",
+      "question": "Who are the SHCC members under the POSH policy, and who is the Chair?",
+      "normalizedQuery": "who are the sexual harassment complaint committee members under the prevention of sexual harassment policy and who is the chair",
+      "expected_keywords": [
+        "Mrs. Vrushali Kulkarni",
+        "Chair",
+        "Mrs. Gauri Potekar",
+        "Mrs. Supriya Sawant",
+        "Advocate",
+        "Mr. Sarang Alandkar"
+      ],
+      "matched_keywords": [
+        "Mrs. Vrushali Kulkarni",
+        "Chair",
+        "Mrs. Gauri Potekar",
+        "Mrs. Supriya Sawant",
+        "Advocate",
+        "Mr. Sarang Alandkar"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "posh_harassment",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-53",
+          "policy": "Prevention of Discrimination & Sexual Harassment Policy",
+          "section": "APPENDIX A – Sexual Harassment Complaint Committee (SHCC)",
+          "score": 0.9089
+        },
+        {
+          "id": "chunk-39",
+          "policy": "Prevention of Discrimination & Sexual Harassment Policy",
+          "section": "Sexual Harassment Complaint Committee (SHCC)",
+          "score": 0.8956
+        },
+        {
+          "id": "chunk-42",
+          "policy": "Prevention of Discrimination & Sexual Harassment Policy",
+          "section": "Formal Redressal",
+          "score": 0.7983
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 1608,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "The Sexual Harassment Complaint Committee (SHCC) consists of the following members:\n\n*   **Chair:** Mrs. Vrushali Kulkarni\n*   **Member:** Mrs. Gauri Potekar (HR Executive)\n*   **Member:** Mrs. Supriya Sawant (Senior HR Consultant)\n*   **Member:** Advocate (Name unlisted)\n*   **Member:** Mr. Sarang Alandkar (Procurement Head)\n\nPlease confirm the contact details for the committee members with the HR team.\n\n*(Source: Prevention of Discrimination & Sexual Harassment Policy (v1.0) — Appendix A and Section: Sexual Harassment Complaint Committee)*"
+    },
+    {
+      "id": 30,
+      "policy_source": "POSH Policy_v1",
+      "expectedPolicyName": "Prevention of Discrimination & Sexual Harassment Policy",
+      "query_type": "Multi-Fact",
+      "question": "What is the time limit to file a POSH complaint, how long does the inquiry take, and who hears appeals?",
+      "normalizedQuery": "what is the time limit to file a prevention of sexual harassment complaint how long does the inquiry take and who hears appeals",
+      "expected_keywords": [
+        "3 months",
+        "90 days",
+        "60 days",
+        "Appellant Committee",
+        "Ar. Jayesh Kulkarni"
+      ],
+      "matched_keywords": [
+        "3 months",
+        "90 days",
+        "60 days",
+        "Appellant Committee",
+        "Ar. Jayesh Kulkarni"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "posh_harassment",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-43",
+          "policy": "Prevention of Discrimination & Sexual Harassment Policy",
+          "section": "Formal Redressal",
+          "score": 0.7875
+        },
+        {
+          "id": "chunk-40",
+          "policy": "Prevention of Discrimination & Sexual Harassment Policy",
+          "section": "Process for Registering Complaint",
+          "score": 0.7752
+        },
+        {
+          "id": "chunk-47",
+          "policy": "Prevention of Discrimination & Sexual Harassment Policy",
+          "section": "Appellant Committee",
+          "score": 0.7741
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 1553,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "- **Time limit to file a complaint:** Within 3 months of the incident or, in the case of a series of incidents, within 3 months from the date of the last incident.\n- **Inquiry duration:** All investigations must be completed within 90 days of reporting the complaint to the Sexual Harassment Complaints Committee (SHCC).\n- **Appeals:** Appeals are heard by the Appellant Committee, which consists of Ar. Jayesh Kulkarni.\n\n*(Source: Prevention of Discrimination & Sexual Harassment Policy v1.0 — Process for Registering Complaint, Formal Redressal, and Appellant Committee)*"
+    },
+    {
+      "id": 31,
+      "policy_source": "General_HR_Policies_v2",
+      "expectedPolicyName": "General HR Policies",
+      "query_type": "Unanswerable / Out-of-Corpus",
+      "question": "What does our Travel Policy or IT Security Policy cover?",
+      "normalizedQuery": "what does our travel policy or it security policy cover",
+      "expected_keywords": [
+        "Travel Policy",
+        "IT Security Policy",
+        "not uploaded",
+        "HR"
+      ],
+      "matched_keywords": [
+        "Travel Policy",
+        "IT Security Policy",
+        "not uploaded",
+        "HR"
+      ],
+      "missed_keywords": [],
+      "intent": "POLICY_RAG",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "detectedCategory": "general_hr",
+      "usedFallback": false,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "chunk-24",
+          "policy": "General HR Policies",
+          "section": "6. Confidentiality, Security and Conduct",
+          "score": 0.7995
+        },
+        {
+          "id": "chunk-22",
+          "policy": "General HR Policies",
+          "section": "4. Payroll and Expenses",
+          "score": 0.6961
+        },
+        {
+          "id": "chunk-23",
+          "policy": "General HR Policies",
+          "section": "5. Attire",
+          "score": 0.653
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 1154,
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "The Travel Policy and the IT Security Policy have not been uploaded to this assistant yet. Please contact HR for details regarding these specific policies.\n\n*(Source: General HR Policies v2.0 — 4. Payroll and Expenses; 6. Confidentiality, Security and Conduct)*"
+    }
+  ]
+}
