@@ -62,7 +62,9 @@ function stripSectionCitations(text) {
 
 function renderInlineFormatting(line) {
   const cleanedLine = stripSectionCitations(line);
-  const parts = cleanedLine.split(/(\*\*.*?\*\*|`[^`]+`)/g);
+  const parts = cleanedLine.split(
+    /(\*\*.*?\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^\s)]+\)|https?:\/\/[^\s)<>]+)/g
+  );
   return parts.map((part, idx) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (
@@ -79,6 +81,37 @@ function renderInlineFormatting(line) {
         >
           {part.slice(1, -1)}
         </code>
+      );
+    }
+    const mdLinkMatch = part.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
+    if (mdLinkMatch) {
+      return (
+        <a
+          key={idx}
+          href={mdLinkMatch[2]}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[#4F46E5] underline underline-offset-2 hover:text-[#3730A3] break-all"
+        >
+          {mdLinkMatch[1]}
+        </a>
+      );
+    }
+    if (/^https?:\/\/[^\s)<>]+$/.test(part)) {
+      const cleanUrl = part.replace(/[.,;:!?]+$/, "");
+      const trailingPunct = part.slice(cleanUrl.length);
+      return (
+        <span key={idx}>
+          <a
+            href={cleanUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#4F46E5] underline underline-offset-2 hover:text-[#3730A3] break-all"
+          >
+            {cleanUrl}
+          </a>
+          {trailingPunct}
+        </span>
       );
     }
     return part;
@@ -113,18 +146,20 @@ function cleanTitle(prompt) {
   return cleaned.length <= 40 ? cleaned : `${cleaned.slice(0, 40).trimEnd()}…`;
 }
 
-function formatRelativeTime(timestamp) {
-  const diff = Math.max(0, Date.now() - timestamp);
-  const minute = 60 * 1000;
-  const hour = 60 * minute;
-  const day = 24 * hour;
-  if (diff < minute) return "Just now";
-  if (diff < hour) return `${Math.floor(diff / minute)}m ago`;
-  if (diff < day) return `${Math.floor(diff / hour)}h ago`;
-  if (diff < 2 * day) return "Yesterday";
-  return new Date(timestamp).toLocaleDateString([], {
+function formatHistoryDate(timestamp) {
+  const date = new Date(Number(timestamp) || Date.now());
+  return date.toLocaleDateString([], {
     month: "short",
     day: "numeric",
+    year: "numeric",
+  });
+}
+
+function formatHistoryTime(timestamp) {
+  const date = new Date(Number(timestamp) || Date.now());
+  return date.toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
   });
 }
 
@@ -157,53 +192,71 @@ function normalizeSavedMessage(message) {
 function AgentAvatar({ className = "w-11 h-11" }) {
   return (
     <div
-      className={`${className} relative rounded-full overflow-hidden bg-gradient-to-b from-slate-200 to-slate-300 flex items-center justify-center shrink-0 select-none`}
+      className={`${className} relative rounded-full overflow-hidden bg-gradient-to-b from-slate-100 to-sky-100 flex items-center justify-center shrink-0 select-none`}
     >
       <svg
-        viewBox="0 0 64 64"
-        className="w-full h-full"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 48 48"
+        className="w-[90%] h-[90%] mt-0.5"
         aria-hidden="true"
       >
-        <defs>
-          <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#E2E8F0" />
-            <stop offset="100%" stopColor="#CBD5E1" />
-          </linearGradient>
-        </defs>
-        <rect width="64" height="64" fill="url(#bgGrad)" />
-        {/* Suit shoulders */}
         <path
-          d="M10 64 C12 47, 52 47, 54 64 Z"
-          fill="#1E293B"
-        />
-        {/* White shirt & tie */}
-        <polygon points="27,48 37,48 32,60" fill="#FFFFFF" />
-        <polygon points="31,51 33,51 33.5,62 30.5,62" fill="#3B82F6" />
-        {/* Neck */}
-        <rect x="28" y="38" width="8" height="11" rx="3" fill="#E0AC8B" />
-        {/* Head */}
-        <ellipse cx="32" cy="28" rx="11" ry="13" fill="#ECC0A1" />
-        {/* Hair */}
-        <path
-          d="M21 25 C20 14, 44 13, 43 25 C41 19, 36 17, 29 18 C24 18, 22 21, 21 25 Z"
-          fill="#3B281E"
-        />
-        {/* Beard/Smile */}
-        <path
-          d="M23 31 C24 40, 40 40, 41 31 C40 36, 36 39, 32 39 C28 39, 24 36, 23 31 Z"
-          fill="#4A3427"
-          opacity="0.7"
+          fill="#795548"
+          d="M24,2C14.1,2,6,10.1,6,20v26h36V20C42,10.1,33.9,2,24,2z"
         />
         <path
-          d="M28.5 34 Q32 36.8 35.5 34"
-          fill="none"
-          stroke="#FFFFFF"
-          strokeWidth="1.6"
-          strokeLinecap="round"
+          fill="#3E2723"
+          d="M14 46V14c0-1.1.9-2 2-2h0c1.1 0 2 .9 2 2v32H14zM34 46V14c0-1.1-.9-2-2-2h0c-1.1 0-2 .9-2 2v32H34z"
         />
-        {/* Eyes */}
-        <circle cx="28" cy="27" r="1.4" fill="#1E293B" />
-        <circle cx="36" cy="27" r="1.4" fill="#1E293B" />
+        <path fill="#1565C0" d="M17 37H31V46H17z" />
+        <path
+          fill="#4E342E"
+          d="M16,11L16,11c-1.1,0-2,3.1-2,2V5c0-1.1,0.9-2,2-2h0c1.1,0,2,0.9,2,2v8C18,14.1,17.1,11,16,11z M26,9.4V3c0-1.1-0.9-2-2-2h0c-1.1,0-2,0.9-2,2v6.4c0,1.1,0.9-1.4,2-1.4h0C25.1,8,26,10.5,26,9.4z M32,11L32,11c1.1,0,2,2.1,2,1V5c0-1.1-0.9-2-2-2h0c-1.1,0-2,0.9-2,2v7C30,13.1,30.9,11,32,11z"
+        />
+        <path
+          fill="#5D4037"
+          d="M14,5.1V17v1v28h-4V18v-1V8.7C11.1,7.3,12.5,6.1,14,5.1z M34,5.1V19v4v23h4V23v-4V8.7C36.9,7.3,35.5,6.1,34,5.1z"
+        />
+        <path
+          fill="#1565C0"
+          d="M36.4,25.1c0,0-3.2,2.6-2.4-5.1s7.7-8,7.7-8L36.4,25.1z M11.6,25.1c0,0,3.2,2.6,2.4-5.1s-7.7-8-7.7-8L11.6,25.1z"
+        />
+        <path
+          fill="#1E88E5"
+          d="M11,22.9C11,30.5,16.8,43,24,43s13-12.5,13-20.1S35.8,9,24,9S11,15.2,11,22.9z"
+        />
+        <path
+          fill="#42A5F5"
+          d="M24,7c-11.8,0-13,6.2-13,13.9c1.7-2.3,9.3-3.2,10,3.1v6c0,0,0,1,3,1s3-1,3-1v-6c0.7-6.3,8.3-5.4,10-3.1C37,13.2,35.8,7,24,7z"
+        />
+        <path
+          fill="#0D47A1"
+          d="M37,20.9c0,0-1,4.1-5.7,5c-1.6,0.3-4.3,0-4.3,0s0-0.2-0.1-0.6c0-0.2,0-0.5,0-0.7c0-0.3,0-0.6,0.1-1c0-0.4,0.1-0.7,0.3-1.1c0.1-0.4,0.3-0.8,0.6-1.2c0.2-0.4,0.6-0.8,0.9-1.1c0.4-0.3,0.8-0.7,1.3-0.9c0.5-0.3,0.9-0.4,1.4-0.5c0.5-0.1,1-0.2,1.5-0.1c0.5,0,0.9,0.1,1.3,0.2c0.4,0.1,0.8,0.3,1.1,0.4c0.3,0.2,0.6,0.4,0.8,0.6c0.2,0.2,0.4,0.4,0.5,0.6c0.1,0.2,0.2,0.3,0.2,0.4C37,20.8,37,20.9,37,20.9z M24,30.1c-1.7,0-3-0.3-3,0.5c0,0.8,1.6,0.9,3,2.4c1.3-1.4,3-1.6,3-2.4C27,29.7,25.7,30.1,24,30.1z M26,34c-1,0-2.7,0-4,0s-3,2-3,2s1.9,3,5,3s5-3,5-3S27,34,26,34z M21.1,23.5c0-0.4-0.1-0.7-0.3-1.1c-0.1-0.4-0.3-0.8-0.6-1.2c-0.1-0.2-0.3-0.4-0.4-0.6c-0.2-0.2-0.3-0.4-0.5-0.6c-0.4-0.3-0.8-0.7-1.3-0.9c-0.5-0.3-1-0.4-1.4-0.5c-0.5-0.1-1-0.2-1.5-0.1c-0.5,0-0.9,0.1-1.3,0.2c-0.4,0.1-0.8,0.3-1.1,0.4c-0.3,0.1-0.6,0.4-0.8,0.6c-0.2,0.2-0.4,0.4-0.5,0.6c-0.1,0.2-0.2,0.3-0.2,0.4c0,0.1-0.1,0.2-0.1,0.2s1,4.1,5.7,5c1.6,0.3,4.3,0,4.3,0s0.1-0.2,0.1-0.6c0-0.2,0.1-0.5,0.1-0.7C21.2,24.2,21.2,23.9,21.1,23.5z"
+        />
+        <path
+          fill="#FDD835"
+          d="M17 22c-.7-.2-1.3-.4-1.9-.6-.7.4-1.1 1.2-1.1 2.1 0 1.4 1.1 2.5 2.5 2.5s2.5-1.1 2.5-2.5c0 0 0 0 0 0C18.3 22.8 17.6 22.2 17 22zM32.9 21.4c-.6.2-1.2.3-1.9.6-.6.2-1.3.8-2 1.5 0 1.4 1.1 2.5 2.5 2.5 1.4 0 2.5-1.1 2.5-2.5C34 22.6 33.6 21.9 32.9 21.4z"
+        />
+        <path
+          fill="#5D4037"
+          d="M31,22c-0.3,0.1-0.6,0.3-1,0.6c0.1,0.8,0.7,1.4,1.5,1.4c0.8,0,1.5-0.7,1.5-1.5c0-0.4-0.1-0.7-0.4-1C32.1,21.6,31.6,21.8,31,22z"
+        />
+        <path
+          fill="#90CAF9"
+          d="M42,12.4c0,1.4-3,5.5-3,9.6c0,2.8-2,3-2,3h-0.1c0.1-0.7,0.1-1.5,0.1-2.1c0-0.9,0-1.8-0.1-2.7L37,20c0,0-0.1-1.6,1-4C39.1,13.6,42,11,42,12.4z M11,22.9c0-0.9,0-1.8,0.1-2.7L11,20c0,0,0.1-1.6-1-4c-1.1-2.4-4-5-4-3.6s3,5.5,3,9.6c0,2.8,2,3,2,3h0.1C11,24.3,11,23.5,11,22.9z M24,20l2-12.9C25.4,7,24.7,7,24,7s-1.4,0-2,0.1L24,20z M33.1,9.3c-0.9-0.6-1.9-1.1-3.2-1.5c-0.7,1-1.4,2.4-1.9,3.7c-0.2,0.4-0.3,0.8-0.4,1.2c-0.1,0.4-0.2,0.8-0.3,1.2c-0.1,0.4-0.1,0.8-0.2,1.1c-0.1,0.3-0.1,0.7-0.1,1C27,16.6,27,17.1,27,17.4c0,0.4,0,0.6,0,0.6s0.1-0.2,0.2-0.5c0.1-0.3,0.3-0.8,0.5-1.4c0.1-0.3,0.2-0.6,0.4-0.9c0.2-0.3,0.3-0.6,0.5-0.9c0.2-0.3,0.4-0.6,0.6-1c0.2-0.3,0.4-0.6,0.7-0.9c0.9-1.2,2-2.3,2.9-2.9C32.9,9.4,33,9.4,33.1,9.3z M15.2,9.5c0.9,0.7,2,1.7,2.9,2.9c0.2,0.3,0.5,0.6,0.7,0.9c0.2,0.3,0.4,0.6,0.6,1c0.2,0.3,0.3,0.6,0.5,0.9c0.2,0.3,0.3,0.6,0.4,0.9c0.3,0.5,0.4,1,0.5,1.4C20.9,17.8,21,18,21,18s0-0.2,0-0.6c0-0.4,0-0.9-0.1-1.5c0-0.3-0.1-0.6-0.1-1c-0.1-0.3-0.1-0.7-0.2-1.1c-0.1-0.4-0.2-0.8-0.3-1.2c-0.1-0.4-0.2-0.8-0.4-1.2c-0.5-1.4-1.2-2.7-1.9-3.7c-1.3,0.4-2.3,0.9-3.2,1.5C15,9.4,15.1,9.4,15.2,9.5z"
+        />
+        <path
+          fill="#FFE0B2"
+          d="M5,42L5,42c0-0.5,0.4-1,1-1h4c0.5,0,1,0.5,1,1l0,0c0,0.5-0.4,1-1,1H6C5.4,43,5,42.5,5,42z M43,42L43,42c0-0.5-0.5-1-1-1h-4c-0.5,0-1,0.5-1,1l0,0c0,0.5,0.5,1,1,1h4C42.5,43,43,42.5,43,42z"
+        />
+        <path
+          fill="#FFB74D"
+          d="M5,45L5,45c0-0.5,0.4-1,1-1h4c0.5,0,1,0.5,1,1l0,0c0,0.5-0.4,1-1,1H6C5.4,46,5,45.5,5,45z M6,40h4c0.5,0,1-0.5,1-1l0,0c0-0.5-0.4-1-1-1H6c-0.5,0-1,0.5-1,1l0,0C5,39.5,5.4,40,6,40z M43,45L43,45c0-0.5-0.5-1-1-1h-4c-0.5,0-1,0.5-1,1l0,0c0,0.5,0.5,1,1,1h4C42.5,46,43,45.5,43,45z M43,39L43,39c0-0.5-0.5-1-1-1h-4c-0.5,0-1,0.5-1,1l0,0c0,0.5,0.5,1,1,1h4C42.5,40,43,39.5,43,39z"
+        />
+        <path
+          fill="#5D4037"
+          d="M17,22c-0.6-0.2-1.1-0.4-1.6-0.5c-0.2,0.3-0.4,0.6-0.4,1c0,0.8,0.7,1.5,1.5,1.5c0.8,0,1.5-0.6,1.5-1.4C17.7,22.3,17.3,22.1,17,22z"
+        />
       </svg>
     </div>
   );
@@ -552,7 +605,7 @@ export default function HomePage() {
           previous.map((session) => {
             if (session.id !== activeSessionId) return session;
             const shouldTitle =
-              event.intent === "POLICY" &&
+              (event.intent === "POLICY" || event.intent === "COMPANY_INFO") &&
               session.title === "New Conversation";
             return {
               ...session,
@@ -1507,7 +1560,7 @@ export default function HomePage() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-xs font-bold text-[#142149] truncate">
-                            Rohit:
+                            {formatHistoryDate(session.updatedAt)}
                           </p>
                           <button
                             type="button"
@@ -1538,14 +1591,14 @@ export default function HomePage() {
                           {previewText}
                         </p>
                         <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-[#47537B]">
-                          {isCurrent ? (
+                          {isCurrent && (
                             <>
                               <span className="h-2 w-2 rounded-full bg-[#1C2D5E]" />
                               <span>Current</span>
+                              <span aria-hidden="true">&middot;</span>
                             </>
-                          ) : (
-                            <span>{formatRelativeTime(session.updatedAt)}</span>
                           )}
+                          <span>{formatHistoryTime(session.updatedAt)}</span>
                         </div>
                       </div>
                     </div>

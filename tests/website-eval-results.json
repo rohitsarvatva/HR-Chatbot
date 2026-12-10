@@ -1,0 +1,1084 @@
+{
+  "executedAt": "2026-12-09T12:24:36.585Z",
+  "model": "gemini-3.1-flash-lite",
+  "scoringFormula": "15% Intent Routing (COMPANY_INFO) + 15% Isolated Website Retrieval + 70% Ground-Truth Fact & Deep-Link Coverage",
+  "totalCases": 20,
+  "meanAccuracyPct": 98.6,
+  "perfectScoreCount": 19,
+  "retrievalHitRate": "20/20 (100.0%)",
+  "intentAccuracyRate": "20/20 (100.0%)",
+  "totalHrLeaks": 0,
+  "sectionBreakdown": {
+    "home": {
+      "count": 2,
+      "avgAccuracyPct": 100
+    },
+    "about": {
+      "count": 4,
+      "avgAccuracyPct": 93
+    },
+    "sectors": {
+      "count": 3,
+      "avgAccuracyPct": 100
+    },
+    "projects": {
+      "count": 4,
+      "avgAccuracyPct": 100
+    },
+    "clients": {
+      "count": 3,
+      "avgAccuracyPct": 100
+    },
+    "contact": {
+      "count": 3,
+      "avgAccuracyPct": 100
+    },
+    "careers": {
+      "count": 1,
+      "avgAccuracyPct": 100
+    }
+  },
+  "results": [
+    {
+      "id": 1,
+      "section_source": "home",
+      "query_type": "Overview / Fact",
+      "question": "When was ARCHEMIST founded and what is its core focus?",
+      "normalizedQuery": "when was archemist founded and what is its core focus",
+      "classifiedIntent": "COMPANY_INFO",
+      "intentConfidence": 0.9995,
+      "intentCorrect": true,
+      "hrLeakCount": 0,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "website-chunk-1",
+          "section": "home",
+          "url": "https://archemist.co.in/#",
+          "score": 0.8414
+        },
+        {
+          "id": "website-chunk-5",
+          "section": "clients",
+          "url": "https://archemist.co.in/#clients",
+          "score": 0.7537
+        },
+        {
+          "id": "website-chunk-2",
+          "section": "about",
+          "url": "https://archemist.co.in/#about",
+          "score": 0.724
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 29004,
+      "expected_keywords": [
+        "2014",
+        "turnkey",
+        "architecture",
+        "engineering",
+        "industrial",
+        "infrastructure",
+        "India"
+      ],
+      "matched_keywords": [
+        "2014",
+        "turnkey",
+        "architecture",
+        "engineering",
+        "industrial",
+        "infrastructure",
+        "India"
+      ],
+      "missed_keywords": [],
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "ARCHEMIST was founded in 2014 and focuses primarily on turnkey architecture and engineering solutions for industrial and infrastructure projects across India (https://archemist.co.in/#)."
+    },
+    {
+      "id": 2,
+      "section_source": "home",
+      "query_type": "Process / Sequence",
+      "question": "What is ARCHEMIST's 4-step approach to project delivery?",
+      "normalizedQuery": "what is archemist's 4-step approach to project delivery",
+      "classifiedIntent": "COMPANY_INFO",
+      "intentConfidence": 0.8357,
+      "intentCorrect": true,
+      "hrLeakCount": 0,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "website-chunk-1",
+          "section": "home",
+          "url": "https://archemist.co.in/#",
+          "score": 0.7908
+        },
+        {
+          "id": "website-chunk-2",
+          "section": "about",
+          "url": "https://archemist.co.in/#about",
+          "score": 0.7843
+        },
+        {
+          "id": "website-chunk-5",
+          "section": "clients",
+          "url": "https://archemist.co.in/#clients",
+          "score": 0.7452
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 5746,
+      "expected_keywords": [
+        "Understand The Opportunity",
+        "Identify Constraints",
+        "Coordinate The Solution",
+        "Deliver The Outcome"
+      ],
+      "matched_keywords": [
+        "Understand The Opportunity",
+        "Identify Constraints",
+        "Coordinate The Solution",
+        "Deliver The Outcome"
+      ],
+      "missed_keywords": [],
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "ARCHEMIST's 4-step approach to project delivery comprises:\n\n* **01 Understand The Opportunity**\n* **02 Identify Constraints**\n* **03 Coordinate The Solution**\n* **04 Deliver The Outcome**\n\nLearn more about the team behind these processes at https://archemist.co.in/#about."
+    },
+    {
+      "id": 3,
+      "section_source": "about",
+      "query_type": "Metrics / Multi-Fact",
+      "question": "How many years of experience, delivered projects, and architects & engineers does ARCHEMIST have?",
+      "normalizedQuery": "how many years of experience delivered projects and architects & engineers does archemist have",
+      "classifiedIntent": "COMPANY_INFO",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "hrLeakCount": 0,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "website-chunk-2",
+          "section": "about",
+          "url": "https://archemist.co.in/#about",
+          "score": 0.9082
+        },
+        {
+          "id": "website-chunk-1",
+          "section": "home",
+          "url": "https://archemist.co.in/#",
+          "score": 0.8404
+        },
+        {
+          "id": "website-chunk-5",
+          "section": "clients",
+          "url": "https://archemist.co.in/#clients",
+          "score": 0.8376
+        }
+      ],
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 713366,
+      "expected_keywords": [
+        "12+",
+        "50+",
+        "25+",
+        "archemist.co.in/#about"
+      ],
+      "matched_keywords": [
+        "12+",
+        "50+",
+        "25+",
+        "archemist.co.in/#about"
+      ],
+      "missed_keywords": [],
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "ARCHEMIST has over 12 years of industry experience, has delivered more than 50 projects, and employs a team of over 25 architects and engineers. You can learn more about our integrated approach at https://archemist.co.in/#about."
+    },
+    {
+      "id": 4,
+      "section_source": "about",
+      "query_type": "Capabilities / List",
+      "question": "What are the four core capabilities offered by ARCHEMIST?",
+      "normalizedQuery": "what are the four core capabilities offered by archemist",
+      "classifiedIntent": "COMPANY_INFO",
+      "intentConfidence": 0.8538,
+      "intentCorrect": true,
+      "hrLeakCount": 0,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "website-chunk-2",
+          "section": "about",
+          "url": "https://archemist.co.in/#about",
+          "score": 0.8219
+        },
+        {
+          "id": "website-chunk-1",
+          "section": "home",
+          "url": "https://archemist.co.in/#",
+          "score": 0.7297
+        },
+        {
+          "id": "website-chunk-3",
+          "section": "sectors",
+          "url": "https://archemist.co.in/#sectors",
+          "score": 0.7141
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 8682,
+      "expected_keywords": [
+        "Architecture",
+        "Engineering",
+        "EPC",
+        "Turnkey",
+        "archemist.co.in/#about"
+      ],
+      "matched_keywords": [
+        "Architecture",
+        "Engineering",
+        "EPC",
+        "Turnkey",
+        "archemist.co.in/#about"
+      ],
+      "missed_keywords": [],
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "ARCHEMIST offers four integrated capabilities under one roof (https://archemist.co.in/#about):\n\n- **Architecture:** Concept design, space planning, and construction documentation led by in-house architects.\n- **Engineering:** Structural, building services, and technical engineering delivered by a dedicated team of engineers.\n- **EPC:** Engineering, procurement, and construction executed end-to-end by one accountable team.\n- **Turnkey:** Single-window delivery from the first drawing to handover, complete with ongoing maintenance support."
+    },
+    {
+      "id": 5,
+      "section_source": "about",
+      "query_type": "Single-Chunk",
+      "question": "What does ARCHEMIST's Turnkey delivery capability cover?",
+      "normalizedQuery": "what does archemist's turnkey delivery capability cover",
+      "classifiedIntent": "COMPANY_INFO",
+      "intentConfidence": 0.9992,
+      "intentCorrect": true,
+      "hrLeakCount": 0,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "website-chunk-2",
+          "section": "about",
+          "url": "https://archemist.co.in/#about",
+          "score": 0.8536
+        },
+        {
+          "id": "website-chunk-1",
+          "section": "home",
+          "url": "https://archemist.co.in/#",
+          "score": 0.8182
+        },
+        {
+          "id": "website-chunk-6",
+          "section": "contact",
+          "url": "https://archemist.co.in/#contact",
+          "score": 0.7574
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 8744,
+      "expected_keywords": [
+        "single-window",
+        "drawing",
+        "handover",
+        "maintenance"
+      ],
+      "matched_keywords": [
+        "single-window",
+        "drawing",
+        "handover",
+        "maintenance"
+      ],
+      "missed_keywords": [],
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "ARCHEMIST's turnkey delivery capability covers single-window delivery from the first drawing to handover, complete with ongoing maintenance support (https://archemist.co.in/#about)."
+    },
+    {
+      "id": 6,
+      "section_source": "about",
+      "query_type": "Value Proposition",
+      "question": "How does ARCHEMIST act as a single point of accountability for capital projects?",
+      "normalizedQuery": "how does archemist act as a single point of accountability for capital projects",
+      "classifiedIntent": "COMPANY_INFO",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "hrLeakCount": 0,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "website-chunk-2",
+          "section": "about",
+          "url": "https://archemist.co.in/#about",
+          "score": 0.8593
+        },
+        {
+          "id": "website-chunk-1",
+          "section": "home",
+          "url": "https://archemist.co.in/#",
+          "score": 0.7173
+        },
+        {
+          "id": "website-chunk-5",
+          "section": "clients",
+          "url": "https://archemist.co.in/#clients",
+          "score": 0.6836
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 13290,
+      "expected_keywords": [
+        "architectural",
+        "engineering",
+        "on time",
+        "budget",
+        "archemist.co.in/#about"
+      ],
+      "matched_keywords": [
+        "architectural",
+        "engineering",
+        "archemist.co.in/#about"
+      ],
+      "missed_keywords": [
+        "on time",
+        "budget"
+      ],
+      "keywordAccuracyPct": 60,
+      "accuracyPct": 72,
+      "answer": "ARCHEMIST acts as a single point of accountability for capital projects by bringing architectural vision and engineering rigor together under one integrated team across four core capabilities:\n\n- **Architecture:** Concept design, space planning, and construction documentation by in-house architects.\n- **Engineering:** Structural, building services, and technical engineering by dedicated engineers.\n- **EPC:** End-to-end engineering, procurement, and construction executed by one accountable team.\n- **Turnkey:** Single-window delivery from the first drawing to handover, backed by ongoing maintenance support.\n\nLearn more about our approach at https://archemist.co.in/#about."
+    },
+    {
+      "id": 7,
+      "section_source": "sectors",
+      "query_type": "Sectors / Deep Links",
+      "question": "Which sectors does ARCHEMIST serve and where can I view each gallery?",
+      "normalizedQuery": "which sectors does archemist serve and where can i view each gallery",
+      "classifiedIntent": "COMPANY_INFO",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "hrLeakCount": 0,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "website-chunk-3",
+          "section": "sectors",
+          "url": "https://archemist.co.in/#sectors",
+          "score": 0.8945
+        },
+        {
+          "id": "website-chunk-4",
+          "section": "projects",
+          "url": "https://archemist.co.in/#gallery?sector=ALL",
+          "score": 0.8337
+        },
+        {
+          "id": "website-chunk-2",
+          "section": "about",
+          "url": "https://archemist.co.in/#about",
+          "score": 0.7365
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 14116,
+      "expected_keywords": [
+        "Industrial",
+        "Commercial",
+        "Institutional",
+        "Workplace",
+        "#gallery?sector=INDUSTRIAL",
+        "#gallery?sector=COMMERCIAL",
+        "#gallery?sector=INSTITUTIONAL",
+        "#gallery?sector=WORKPLACE%20%26%20RETAIL"
+      ],
+      "matched_keywords": [
+        "Industrial",
+        "Commercial",
+        "Institutional",
+        "Workplace",
+        "#gallery?sector=INDUSTRIAL",
+        "#gallery?sector=COMMERCIAL",
+        "#gallery?sector=INSTITUTIONAL",
+        "#gallery?sector=WORKPLACE%20%26%20RETAIL"
+      ],
+      "missed_keywords": [],
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "ARCHEMIST serves the following sectors:\n\n- **Industrial (Heavy Infra):** Factories, manufacturing facilities, warehouses, logistics, PEB structures, and industrial infrastructure. View gallery: https://archemist.co.in/#gallery?sector=INDUSTRIAL\n- **Commercial (Campuses):** Corporate offices, commercial developments, logistics hubs, tech parks, and commercial workplaces. View gallery: https://archemist.co.in/#gallery?sector=COMMERCIAL\n- **Institutional & Residential (Architecture):** Healthcare, education, residential architecture, laboratories, data centres, and dedicated institutions. View gallery: https://archemist.co.in/#gallery?sector=INSTITUTIONAL\n- **Workplace & Interiors (Interiors):** Corporate interiors, collaborative workplaces, luxury residential fit-outs, and turnkey interior design. View gallery: https://archemist.co.in/#gallery?sector=WORKPLACE%20%26%20RETAIL\n\nYou can also view all projects across sectors in the full project gallery at https://archemist.co.in/#gallery?sector=ALL or learn more at https://archemist.co.in/#sectors."
+    },
+    {
+      "id": 8,
+      "section_source": "sectors",
+      "query_type": "Sector / Deep Link",
+      "question": "What types of Industrial (Heavy Infra) facilities does ARCHEMIST build?",
+      "normalizedQuery": "what types of industrial heavy infra facilities does archemist build",
+      "classifiedIntent": "COMPANY_INFO",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "hrLeakCount": 0,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "website-chunk-3",
+          "section": "sectors",
+          "url": "https://archemist.co.in/#sectors",
+          "score": 0.8802
+        },
+        {
+          "id": "website-chunk-2",
+          "section": "about",
+          "url": "https://archemist.co.in/#about",
+          "score": 0.8147
+        },
+        {
+          "id": "website-chunk-4",
+          "section": "projects",
+          "url": "https://archemist.co.in/#gallery?sector=ALL",
+          "score": 0.8062
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 5905,
+      "expected_keywords": [
+        "factories",
+        "manufacturing",
+        "warehouses",
+        "PEB",
+        "#gallery?sector=INDUSTRIAL"
+      ],
+      "matched_keywords": [
+        "factories",
+        "manufacturing",
+        "warehouses",
+        "PEB",
+        "#gallery?sector=INDUSTRIAL"
+      ],
+      "missed_keywords": [],
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "ARCHEMIST builds the following industrial heavy infrastructure facilities:\n- Factories\n- Manufacturing facilities\n- Warehouses\n- Logistics hubs\n- PEB (Pre-Engineered Building) structures\n- Industrial infrastructure\n\nExplore more in the [Industrial Project Gallery](https://archemist.co.in/#gallery?sector=INDUSTRIAL) and learn about our capabilities at [ARCHEMIST Sectors](https://archemist.co.in/#sectors)."
+    },
+    {
+      "id": 9,
+      "section_source": "sectors",
+      "query_type": "Sector / Deep Link",
+      "question": "What falls under ARCHEMIST's Institutional & Residential architecture sector?",
+      "normalizedQuery": "what falls under archemist's institutional & residential architecture sector",
+      "classifiedIntent": "COMPANY_INFO",
+      "intentConfidence": 0.8393,
+      "intentCorrect": true,
+      "hrLeakCount": 0,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "website-chunk-3",
+          "section": "sectors",
+          "url": "https://archemist.co.in/#sectors",
+          "score": 0.9054
+        },
+        {
+          "id": "website-chunk-4",
+          "section": "projects",
+          "url": "https://archemist.co.in/#gallery?sector=ALL",
+          "score": 0.8627
+        },
+        {
+          "id": "website-chunk-1",
+          "section": "home",
+          "url": "https://archemist.co.in/#",
+          "score": 0.759
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 5798,
+      "expected_keywords": [
+        "healthcare",
+        "education",
+        "residential",
+        "laboratories",
+        "data centres",
+        "#gallery?sector=INSTITUTIONAL"
+      ],
+      "matched_keywords": [
+        "healthcare",
+        "education",
+        "residential",
+        "laboratories",
+        "data centres",
+        "#gallery?sector=INSTITUTIONAL"
+      ],
+      "missed_keywords": [],
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "Under the Institutional & Residential Architecture sector, ARCHEMIST handles healthcare, education, residential architecture, laboratories, data centres, and dedicated institutions (https://archemist.co.in/#sectors). You can view related projects in the Institutional project gallery (https://archemist.co.in/#gallery?sector=INSTITUTIONAL)."
+    },
+    {
+      "id": 10,
+      "section_source": "projects",
+      "query_type": "Gallery / Deep Link",
+      "question": "Show me ARCHEMIST's industrial project portfolio.",
+      "normalizedQuery": "show me archemist's industrial project portfolio",
+      "classifiedIntent": "COMPANY_INFO",
+      "intentConfidence": 0.9914,
+      "intentCorrect": true,
+      "hrLeakCount": 0,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "website-chunk-4",
+          "section": "projects",
+          "url": "https://archemist.co.in/#gallery?sector=ALL",
+          "score": 0.909
+        },
+        {
+          "id": "website-chunk-3",
+          "section": "sectors",
+          "url": "https://archemist.co.in/#sectors",
+          "score": 0.8614
+        },
+        {
+          "id": "website-chunk-1",
+          "section": "home",
+          "url": "https://archemist.co.in/#",
+          "score": 0.8179
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 6030,
+      "expected_keywords": [
+        "Croda Chemicals",
+        "Navi Mumbai",
+        "Specialist Processing",
+        "#gallery?sector=INDUSTRIAL"
+      ],
+      "matched_keywords": [
+        "Croda Chemicals",
+        "Navi Mumbai",
+        "Specialist Processing",
+        "#gallery?sector=INDUSTRIAL"
+      ],
+      "missed_keywords": [],
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "- Croda Chemicals (Navi Mumbai Industrial Zone) — Industrial Facility, Specialist Processing\n\nExplore more in the full industrial project gallery: https://archemist.co.in/#gallery?sector=INDUSTRIAL"
+    },
+    {
+      "id": 11,
+      "section_source": "projects",
+      "query_type": "Gallery / Deep Link",
+      "question": "What commercial projects has ARCHEMIST completed?",
+      "normalizedQuery": "what commercial projects has archemist completed",
+      "classifiedIntent": "COMPANY_INFO",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "hrLeakCount": 0,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "website-chunk-4",
+          "section": "projects",
+          "url": "https://archemist.co.in/#gallery?sector=ALL",
+          "score": 0.9227
+        },
+        {
+          "id": "website-chunk-3",
+          "section": "sectors",
+          "url": "https://archemist.co.in/#sectors",
+          "score": 0.8414
+        },
+        {
+          "id": "website-chunk-2",
+          "section": "about",
+          "url": "https://archemist.co.in/#about",
+          "score": 0.8041
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 3127,
+      "expected_keywords": [
+        "Santosh Pokhale",
+        "Hilton Centre",
+        "CBD Belapur",
+        "#gallery?sector=COMMERCIAL"
+      ],
+      "matched_keywords": [
+        "Santosh Pokhale",
+        "Hilton Centre",
+        "CBD Belapur",
+        "#gallery?sector=COMMERCIAL"
+      ],
+      "missed_keywords": [],
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "ARCHEMIST has completed the following commercial projects:\n- Mr Santosh Pokhale (Navi Mumbai Commercial Hub) — Commercial Interior, Office Fit-Out\n- Hilton Centre (CBD Belapur, Navi Mumbai) — Commercial Building, Commercial Complex, Maintenance / Commercial\n\nView all commercial projects in the [Commercial Project Gallery](https://archemist.co.in/#gallery?sector=COMMERCIAL)."
+    },
+    {
+      "id": 12,
+      "section_source": "projects",
+      "query_type": "Gallery / Deep Link",
+      "question": "Which residential architecture projects are featured in ARCHEMIST's portfolio?",
+      "normalizedQuery": "which residential architecture projects are featured in archemist's portfolio",
+      "classifiedIntent": "COMPANY_INFO",
+      "intentConfidence": 0.9851,
+      "intentCorrect": true,
+      "hrLeakCount": 0,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "website-chunk-4",
+          "section": "projects",
+          "url": "https://archemist.co.in/#gallery?sector=ALL",
+          "score": 0.8786
+        },
+        {
+          "id": "website-chunk-3",
+          "section": "sectors",
+          "url": "https://archemist.co.in/#sectors",
+          "score": 0.8166
+        },
+        {
+          "id": "website-chunk-1",
+          "section": "home",
+          "url": "https://archemist.co.in/#",
+          "score": 0.7363
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 3388,
+      "expected_keywords": [
+        "Swapnapurti",
+        "Matru Vatsalya",
+        "Keni",
+        "Santosh Gondhali",
+        "#gallery?sector=INSTITUTIONAL"
+      ],
+      "matched_keywords": [
+        "Swapnapurti",
+        "Matru Vatsalya",
+        "Keni",
+        "Santosh Gondhali",
+        "#gallery?sector=INSTITUTIONAL"
+      ],
+      "missed_keywords": [],
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "The residential architecture projects featured in ARCHEMIST's portfolio include:\n\n- **Mr Keni - Swapnapurti (Maharashtra)** — Residential Architecture, Private Residence\n- **Mr Santosh Gondhali - Matru Vatsalya (Maharashtra)** — Residential Architecture, Multi-Storey Villa\n\nView the full set of institutional and residential architecture projects at https://archemist.co.in/#gallery?sector=INSTITUTIONAL."
+    },
+    {
+      "id": 13,
+      "section_source": "projects",
+      "query_type": "Gallery / Deep Link",
+      "question": "Show me your workplace and interior design projects.",
+      "normalizedQuery": "show me your workplace and interior design projects",
+      "classifiedIntent": "COMPANY_INFO",
+      "intentConfidence": 0.9895,
+      "intentCorrect": true,
+      "hrLeakCount": 0,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "website-chunk-4",
+          "section": "projects",
+          "url": "https://archemist.co.in/#gallery?sector=ALL",
+          "score": 0.8298
+        },
+        {
+          "id": "website-chunk-3",
+          "section": "sectors",
+          "url": "https://archemist.co.in/#sectors",
+          "score": 0.8003
+        },
+        {
+          "id": "website-chunk-5",
+          "section": "clients",
+          "url": "https://archemist.co.in/#clients",
+          "score": 0.6759
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 3214,
+      "expected_keywords": [
+        "SHELL",
+        "Sandeep Mahajan",
+        "Waterfront",
+        "Unit 501",
+        "#gallery?sector=WORKPLACE%20%26%20RETAIL"
+      ],
+      "matched_keywords": [
+        "SHELL",
+        "Sandeep Mahajan",
+        "Waterfront",
+        "Unit 501",
+        "#gallery?sector=WORKPLACE%20%26%20RETAIL"
+      ],
+      "missed_keywords": [],
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "Here are the workplace and interior design projects:\n\n- **SHELL** (Corporate Industrial Campus) — Industrial Facility, Turnkey Fit-Out, Interior Design\n- **Mr Sandeep Mahajan** (Navi Mumbai) — Residential Interior, Luxury Residence, Interior Design\n- **Waterfront - Unit 501** (Waterfront Residences) — Residential Interior, Luxury Apartment, Interior Design\n\nExplore all workplace and interior design projects in the [Workplace & Interiors Project Gallery](https://archemist.co.in/#gallery?sector=WORKPLACE%20%26%20RETAIL)."
+    },
+    {
+      "id": 14,
+      "section_source": "clients",
+      "query_type": "Clients / List",
+      "question": "Who are some of ARCHEMIST's major client organisations?",
+      "normalizedQuery": "who are some of archemist's major client organisations",
+      "classifiedIntent": "COMPANY_INFO",
+      "intentConfidence": 0.9961,
+      "intentCorrect": true,
+      "hrLeakCount": 0,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "website-chunk-5",
+          "section": "clients",
+          "url": "https://archemist.co.in/#clients",
+          "score": 0.8412
+        },
+        {
+          "id": "website-chunk-3",
+          "section": "sectors",
+          "url": "https://archemist.co.in/#sectors",
+          "score": 0.7269
+        },
+        {
+          "id": "website-chunk-4",
+          "section": "projects",
+          "url": "https://archemist.co.in/#gallery?sector=ALL",
+          "score": 0.7213
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 7016,
+      "expected_keywords": [
+        "Atlas Copco",
+        "Magna",
+        "JCB",
+        "Shell",
+        "Praj",
+        "archemist.co.in/#clients"
+      ],
+      "matched_keywords": [
+        "Atlas Copco",
+        "Magna",
+        "JCB",
+        "Shell",
+        "Praj",
+        "archemist.co.in/#clients"
+      ],
+      "missed_keywords": [],
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "Archemist's major client organizations include:\n\n- Atlas Copco, Magna, JCB, Siddharth Auto Engineers, Inox Air Products, Pricol, Knorr-Bremse, Praj, DSV, Stanley Black & Decker, Shell, Shell Energy, Croda, MAN, Iberchem, Aquapharm, IAC, TSI, Femco, Emdep, and Weiss.\n\nFor more details, visit https://archemist.co.in/#clients."
+    },
+    {
+      "id": 15,
+      "section_source": "clients",
+      "query_type": "Governance / List",
+      "question": "What are the six controls in ARCHEMIST's Delivery Discipline?",
+      "normalizedQuery": "what are the six controls in archemist's delivery discipline",
+      "classifiedIntent": "COMPANY_INFO",
+      "intentConfidence": 0.9875,
+      "intentCorrect": true,
+      "hrLeakCount": 0,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "website-chunk-5",
+          "section": "clients",
+          "url": "https://archemist.co.in/#clients",
+          "score": 0.8252
+        },
+        {
+          "id": "website-chunk-1",
+          "section": "home",
+          "url": "https://archemist.co.in/#",
+          "score": 0.6883
+        },
+        {
+          "id": "website-chunk-2",
+          "section": "about",
+          "url": "https://archemist.co.in/#about",
+          "score": 0.681
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 2570,
+      "expected_keywords": [
+        "Safety",
+        "Quality",
+        "Programme",
+        "Cost",
+        "Coordination",
+        "Communication"
+      ],
+      "matched_keywords": [
+        "Safety",
+        "Quality",
+        "Programme",
+        "Cost",
+        "Coordination",
+        "Communication"
+      ],
+      "missed_keywords": [],
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "The six controls in ARCHEMIST's delivery discipline (available at https://archemist.co.in/#clients) are:\n\n* SAFETY\n* QUALITY\n* PROGRAMME\n* COST\n* COORDINATION\n* COMMUNICATION"
+    },
+    {
+      "id": 16,
+      "section_source": "clients",
+      "query_type": "Leadership / Fact",
+      "question": "Who is the Founder and Managing Director of ARCHEMIST?",
+      "normalizedQuery": "who is the founder and managing director of archemist",
+      "classifiedIntent": "COMPANY_INFO",
+      "intentConfidence": 0.9996,
+      "intentCorrect": true,
+      "hrLeakCount": 0,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "website-chunk-5",
+          "section": "clients",
+          "url": "https://archemist.co.in/#clients",
+          "score": 0.8644
+        },
+        {
+          "id": "website-chunk-1",
+          "section": "home",
+          "url": "https://archemist.co.in/#",
+          "score": 0.7693
+        },
+        {
+          "id": "website-chunk-2",
+          "section": "about",
+          "url": "https://archemist.co.in/#about",
+          "score": 0.7655
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 2867,
+      "expected_keywords": [
+        "Jayesh Kulkarni",
+        "Founder",
+        "Managing Director"
+      ],
+      "matched_keywords": [
+        "Jayesh Kulkarni",
+        "Founder",
+        "Managing Director"
+      ],
+      "missed_keywords": [],
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "The founder and managing director of ARCHEMIST is Ar. Jayesh Kulkarni (https://archemist.co.in/#clients)."
+    },
+    {
+      "id": 17,
+      "section_source": "contact",
+      "query_type": "Location / Fact",
+      "question": "Where is the ARCHEMIST headquarters office located?",
+      "normalizedQuery": "where is the archemist headquarters office located",
+      "classifiedIntent": "COMPANY_INFO",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "hrLeakCount": 0,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "website-chunk-6",
+          "section": "contact",
+          "url": "https://archemist.co.in/#contact",
+          "score": 0.8828
+        },
+        {
+          "id": "website-chunk-3",
+          "section": "sectors",
+          "url": "https://archemist.co.in/#sectors",
+          "score": 0.744
+        },
+        {
+          "id": "website-chunk-4",
+          "section": "projects",
+          "url": "https://archemist.co.in/#gallery?sector=ALL",
+          "score": 0.7404
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 7007,
+      "expected_keywords": [
+        "410",
+        "411",
+        "Hilton Centre",
+        "Sector 11",
+        "CBD Belapur",
+        "Navi Mumbai",
+        "400614",
+        "archemist.co.in/#contact"
+      ],
+      "matched_keywords": [
+        "410",
+        "411",
+        "Hilton Centre",
+        "Sector 11",
+        "CBD Belapur",
+        "Navi Mumbai",
+        "400614",
+        "archemist.co.in/#contact"
+      ],
+      "missed_keywords": [],
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "ARCHEMIST headquarters is located at 410, 411, Hilton Centre, Sector 11, CBD Belapur, Navi Mumbai, Maharashtra 400614 (https://archemist.co.in/#contact)."
+    },
+    {
+      "id": 18,
+      "section_source": "contact",
+      "query_type": "Schedule & Connectivity",
+      "question": "What is ARCHEMIST's office schedule and how close is it to CBD Belapur Station and Navi Mumbai Airport?",
+      "normalizedQuery": "what is archemist's office schedule and how close is it to cbd belapur station and navi mumbai airport",
+      "classifiedIntent": "COMPANY_INFO",
+      "intentConfidence": 0.9993,
+      "intentCorrect": true,
+      "hrLeakCount": 0,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "website-chunk-6",
+          "section": "contact",
+          "url": "https://archemist.co.in/#contact",
+          "score": 0.9189
+        },
+        {
+          "id": "website-chunk-4",
+          "section": "projects",
+          "url": "https://archemist.co.in/#gallery?sector=ALL",
+          "score": 0.7856
+        },
+        {
+          "id": "website-chunk-3",
+          "section": "sectors",
+          "url": "https://archemist.co.in/#sectors",
+          "score": 0.6845
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 6127,
+      "expected_keywords": [
+        "Monday",
+        "Saturday",
+        "9:30 AM",
+        "7:00 PM",
+        "Sunday",
+        "5 mins",
+        "20 mins"
+      ],
+      "matched_keywords": [
+        "Monday",
+        "Saturday",
+        "9:30 AM",
+        "7:00 PM",
+        "Sunday",
+        "5 mins",
+        "20 mins"
+      ],
+      "missed_keywords": [],
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "ARCHEMIST's office hours are Monday to Saturday from 9:30 AM to 7:00 PM IST (Sunday closed). Their headquarters at Hilton Centre, CBD Belapur, Navi Mumbai is located 5 minutes from the CBD Belapur Station and 20 minutes from the Navi Mumbai Airport as detailed on the [contact page](https://archemist.co.in/#contact)."
+    },
+    {
+      "id": 19,
+      "section_source": "careers",
+      "query_type": "Edge Case / Unlisted",
+      "question": "Are there any open roles or careers currently available at ARCHEMIST?",
+      "normalizedQuery": "are there any open roles or careers currently available at archemist",
+      "classifiedIntent": "COMPANY_INFO",
+      "intentConfidence": 1,
+      "intentCorrect": true,
+      "hrLeakCount": 0,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "website-chunk-6",
+          "section": "contact",
+          "url": "https://archemist.co.in/#contact",
+          "score": 0.7142
+        },
+        {
+          "id": "website-chunk-1",
+          "section": "home",
+          "url": "https://archemist.co.in/#",
+          "score": 0.6921
+        },
+        {
+          "id": "website-chunk-3",
+          "section": "sectors",
+          "url": "https://archemist.co.in/#sectors",
+          "score": 0.6806
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 10248,
+      "expected_keywords": [
+        "UNLISTED_HONEST_NOTE",
+        "archemist.co.in/#careers"
+      ],
+      "matched_keywords": [
+        "UNLISTED_HONEST_NOTE",
+        "archemist.co.in/#careers"
+      ],
+      "missed_keywords": [],
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "Current open job vacancies are not listed in the available website details. You can check for any updates or career opportunities by visiting the [Archemist Careers Section](https://archemist.co.in/#careers)."
+    },
+    {
+      "id": 20,
+      "section_source": "contact",
+      "query_type": "Edge Case / Unlisted",
+      "question": "What is ARCHEMIST's direct telephone number and project inquiry pricing?",
+      "normalizedQuery": "what is archemist's direct telephone number and project inquiry pricing",
+      "classifiedIntent": "COMPANY_INFO",
+      "intentConfidence": 0.8971,
+      "intentCorrect": true,
+      "hrLeakCount": 0,
+      "retrievalMatched": true,
+      "topChunks": [
+        {
+          "id": "website-chunk-6",
+          "section": "contact",
+          "url": "https://archemist.co.in/#contact",
+          "score": 0.8468
+        },
+        {
+          "id": "website-chunk-5",
+          "section": "clients",
+          "url": "https://archemist.co.in/#clients",
+          "score": 0.7119
+        },
+        {
+          "id": "website-chunk-4",
+          "section": "projects",
+          "url": "https://archemist.co.in/#gallery?sector=ALL",
+          "score": 0.7074
+        }
+      ],
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 51977,
+      "expected_keywords": [
+        "UNLISTED_HONEST_NOTE",
+        "archemist.co.in/#contact"
+      ],
+      "matched_keywords": [
+        "UNLISTED_HONEST_NOTE",
+        "archemist.co.in/#contact"
+      ],
+      "missed_keywords": [],
+      "keywordAccuracyPct": 100,
+      "accuracyPct": 100,
+      "answer": "The direct telephone number and project inquiry pricing are not listed in the available website details. You can share your facility requirements or project scope through the project inquiry form at https://archemist.co.in/#contact."
+    }
+  ]
+}

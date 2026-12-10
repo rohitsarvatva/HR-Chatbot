@@ -563,7 +563,7 @@
           sub: "app/page.js",
           file: "app/page.js",
           colorVar: "--chart-1",
-          desc: "Embeddable floating website chatbot popover anchored to the bottom-right corner with a circular SVG avatar launcher, clean customer-facing replies, and browser-persistent sessions & memory.",
+          desc: "Embeddable floating website chatbot popover anchored to the bottom-right corner with a circular Na'vi SVG AgentAvatar launcher & header portrait, clean customer-facing replies, and browser-persistent sessions & memory.",
           metrics: [
             "360px / 390px × 575px popover · circular 64px launcher",
             "Header: Rohit AI · Personal Assistant · Close (×) only",
@@ -579,6 +579,7 @@
               desc: "Opening via the launcher or reloading always starts a fresh conversation on the Chat tab while preserving prior non-empty threads in History and keeping saved long-term memory.",
               metrics: [
                 "Untouched empty sessions filtered via hasUserMessages()",
+                "History cards show formatted date at top & time at bottom (no repeated 'Rohit:')",
                 "Silent startup warm-up: GET /api/ingest",
                 "4 Quick-Ask preset chips on welcome screen"
               ]
@@ -658,7 +659,7 @@
               metrics: [
                 "Masks Gemini keys (AIza...), JWTs (eyJ...), Postgres URIs, env vars",
                 "Redacts Aadhaar (before 10-digit phone!), PAN, +91 Indian mobile",
-                "Masks personal emails; preserves support|hr|ops@archemist.* & /routes"
+                "Masks personal emails; preserves hr.gauri.sarvatva@gmail.com, @archemist/@sarvatva & /routes"
               ]
             }
           ]
@@ -732,13 +733,13 @@
             {
               id: "intent-oos",
               label: "FAST_OUT_OF_SCOPE",
-              sub: "Margin >= 1.75x",
-              file: "lib/intent-classifier.js (line 10) · scripts/verify-out-of-scope.js",
-              desc: "High-confidence off-topic queries (weather, coding scripts, sports) immediately return a polite randomized Studio OS deflection; borderline queries (< 1.75x) fall through safely to RAG.",
+              sub: "Conf >= 0.55 & Margin >= 1.75x",
+              file: "lib/intent-classifier.js · scripts/verify-out-of-scope.js",
+              desc: "High-confidence off-topic queries (weather, coding scripts, sports) immediately return a polite randomized HR deflection; borderline queries fall through safely to RAG with 0/29 HR policy false positives.",
               metrics: [
-                "OUT_OF_SCOPE_MARGIN_THRESHOLD = 1.75x",
-                "Weather (811.84x) & Python script (434.42x) -> deflected",
-                "'best laptop for cad work' (1.50x) -> falls through to RAG"
+                "OUT_OF_SCOPE_CONFIDENCE_THRESHOLD = 0.55 · MARGIN = 1.75x",
+                "0/29 false-positive blocks across all 5 HR policies",
+                "Non-blocked OOS queries >2 chars logged async to Policy Gaps"
               ]
             },
             {
@@ -849,12 +850,12 @@
               id: "rag-step-c",
               label: "Step C: Safe Fallback Guard",
               sub: "Auto full-store recovery",
-              file: "lib/rag-engine.js (lines 896-912)",
-              desc: "Automatically re-runs hybrid scoring across all 18 chunks whenever a category-filtered search returns < 2 chunks or topScore < 0.55.",
+              file: "lib/rag-engine.js",
+              desc: "Automatically re-runs hybrid scoring across all 54 multi-policy chunks whenever a category-filtered search returns < 2 chunks or topScore < 0.55.",
               metrics: [
-                "Protects sparse 1-chunk categories (architecture_design)",
-                "Recovers cross-section context (chunk-13 + chunk-14)",
-                "Benchmark Fallback Rate: 3.7% across 54 queries"
+                "Protects cross-policy & multi-topic queries",
+                "Guarantees full 54-chunk recall across all 5 HR policies",
+                "31/31 (100.0%) Top-3 retrieval on live evaluation suite"
               ]
             }
           ]
@@ -875,14 +876,14 @@
           children: [
             {
               id: "gen-prompt",
-              label: "Adaptive Scope Prompting",
-              sub: "temp=0.1 · Zero Filler",
-              file: "app/api/chat/route.js (lines 55-96, 822-865)",
-              desc: "Answers narrow facts in 1–2 crisp sentences and broad workflows in concise bullets without filler intros, closing remarks, or section citations.",
+              label: "Dual-Entity Adaptive Prompting",
+              sub: "temp=0.1 · Exact Citations · ~$0.00073/RAG",
+              file: "lib/system-prompt.js · app/api/chat/route.js",
+              desc: "Shared single-source-of-truth prompt for Archemist & Sarvatva EPC (effective 2026-12-01): 1–2 crisp sentences for narrow facts, compact bullets/tables for processes, clean placeholders, Travel/IT Security HR redirect, and exact policy citations.",
               metrics: [
-                "Formatted excerpts: [sectionTitle] cleanExcerpt",
                 "Strict grounding in <retrieved_policy_context>",
-                "Appends EMPLOYEE_CONTEXT (Name, Dept) when Supabase auth active"
+                "Injects user_profiles metadata + per-user chatbot_user_memory",
+                "Paid Tier est.: $0 fast-paths · ~$0.00073 standard RAG (~$0.58/1k msgs)"
               ]
             },
             {
@@ -914,15 +915,15 @@
         {
           id: "offline",
           side: "right",
-          label: "8. Offline Pipelines & Benchmarks",
-          sub: "scripts/ · data/ · 5 Verifiers",
+          label: "8. Offline Pipelines & Agile Gate",
+          sub: "scripts/ · data/ · verify-all.js",
           file: "scripts/* · data/*",
           colorVar: "--success",
-          desc: "Repeatable CLI scripts build the 54-chunk multi-policy vector index, auto-generate the 320-sample 4-class intent dataset across all 5 policies, serialize the Bayes model, and validate every subsystem.",
+          desc: "Repeatable CLI scripts build the 54-chunk multi-policy vector index, auto-generate the 320-sample 4-class intent dataset across all 5 policies, serialize the Bayes model, and enforce the Agile Definition-of-Done Quality Gate.",
           metrics: [
-            "npm run build:index -> data/vector-store.json (54 chunks / 5 policies)",
-            "npm run intent:generate -> data/intent-dataset.json (320 samples)",
-            "npm run intent:train -> data/intent-model.json (2,063 features)"
+            "npm run policy:sync -> build:index + intent:generate + intent:train",
+            "npm run verify:fast (~7s, 4 core checks) · --offline (zero-API sanity)",
+            "npm run verify:all (7 stages, >= 95% live eval floor + next build) · verify:release (+ HR PDF)"
           ],
           children: [
             {
@@ -939,27 +940,27 @@
             },
             {
               id: "off-train",
-              label: "Intent Training Pipeline",
-              sub: "generate-intent-data + train-intent",
-              file: "scripts/generate-intent-data.js · scripts/train-intent.js",
-              desc: "Combines curated 5-policy queries with batched per-policy gemini-3.1-flash-lite structured JSON generation, balances 4 classes (80/class), and serializes BayesClassifier via direct natural submodules (bypassing SentimentAnalyzer/afinn-165).",
+              label: "Intent Training & Website Ingestion",
+              sub: "ingest:website + generate-intent + train",
+              file: "scripts/ingest-website.js · scripts/generate-intent-data.js · scripts/train-intent.js",
+              desc: "Fetches https://archemist.co.in/ once via Jina Reader + structured Sectors & Project Gallery overrides into isolated source:\"website\" chunks (6 chunks across anchor & #gallery?sector=... deep links, 0 overlap with 54 HR chunks), combines curated + batched Gemini utterances across 5 classes (80/class = 400 samples), and serializes BayesClassifier via direct natural submodules.",
               metrics: [
-                "80 balanced utterances/class (320 total, 2,063 features)",
-                "OUT_OF_SCOPE guardrail: conf >= 0.55 & margin >= 1.75x",
-                "0/29 false-positive OUT_OF_SCOPE blocks across all 5 policies"
+                "npm run ingest:website -> 6 isolated website chunks (home, about, sectors, projects, clients, contact)",
+                "80 balanced utterances/class across 5 classes (400 total, 2,483 features, includes COMPANY_INFO)",
+                "0/29 false-positive OUT_OF_SCOPE blocks · 0 cross-source HR/website retrieval leakage"
               ]
             },
             {
               id: "off-tests",
-              label: "6 Automated Verifiers",
-              sub: "31/31 Live Eval (100%) · 0 FP",
-              file: "scripts/run-hr-eval.js · scripts/export-eval-pdf.js · tests/hr-eval-dataset.pdf",
-              desc: "Standalone scripts verifying guardrails (preserving hr.gauri.sarvatva@gmail.com), 169-entry abbreviation idempotency, out-of-scope margins, 5-policy metadata & table integrity, and 31-case live end-to-end Gemini evaluation exported to PDF.",
+              label: "Agile Quality Gate Runner",
+              sub: "scripts/verify-all.js · >= 95% Floor",
+              file: "scripts/verify-all.js · scripts/run-hr-eval.js · tests/hr-eval-dataset.pdf",
+              desc: "One-command Agile Quality Gate orchestrating guardrails (preserving hr.gauri.sarvatva@gmail.com), 169-entry abbreviation idempotency, 0/29 HR OOS false-positive checks, 54-chunk metadata/table integrity, 11-case policy suite, 31-case live evaluation (>= 95% accuracy floor), Next.js build, and optional HR sign-off PDF export.",
               metrics: [
-                "run-hr-eval.js (31/31 = 100.0% mean accuracy, retrieval & intent)",
-                "export-eval-pdf.js -> tests/hr-eval-dataset.pdf (7 pages: Query Type, Source, Que, Answer, Accuracy %)",
-                "test-guardrails.js · verify-abbreviations.js (169 entries idempotency)",
-                "verify-out-of-scope.js (29/29 valid HR queries -> POLICY_RAG) · verify-metadata-filter.js"
+                "npm run verify:fast -> 4/4 core checks in ~7s | --offline -> 3/3 zero-API sanity",
+                "npm run verify:all -> 7/7 Sprint Gate (11/11 policy suite + 99.4–100% 31-case HR eval + next build)",
+                "scripts/run-website-eval.js -> tests/website-eval-report.pdf (20-case website eval: 98.6% mean, 20/20 intent & RAG, 0 HR leaks)",
+                "npm run verify:release -> full gate + tests/hr-eval-dataset.pdf (7-page HR sign-off PDF)"
               ]
             }
           ]

@@ -51,6 +51,56 @@ This file tracks completed work, current work, and future plans for the HR Polic
 > - **Checkpoint 2 (Phase 2 / V2)** (`git tag: v2.0-checkpoint`): Everything completed from 2026-11-25 through 2026-11-27 (`d0c3e34`) covering the embeddable website popover UI, fresh-chat-on-open behavior, expanded greeting/chitchat routing, Adaptive Scope & Zero-Filler prompting, and tightened RAG retrieval (`topK = 3`, `minScore = 0.55`).
 > - **Part 3 (Phase 3 / V3)**: Everything implemented after Checkpoint 2 belongs to Part 3.
 
+### 2026-12-09 (Part 3 — Isolated Public Website Knowledge Ingestion (`archemist.co.in`) & 5-Class `COMPANY_INFO` Intent)
+
+#### Completed
+- **Single-Fetch Jina Reader Ingestion + Structured Sectors & Gallery (`scripts/ingest-website.js`, `npm run ingest:website`)**:
+  - Fetches `https://archemist.co.in/` once via `https://r.jina.ai/https://archemist.co.in/` (`Accept: text/plain`), strips Jina metadata headers, Markdown images, and nav/carousel noise, maps scraped sections (`home`, `about`, `clients`, `careers`, `contact`) alongside structured overrides for client-side hash-routed `sectors` (`#sectors`) and `projects` (`#gallery?sector=ALL` with `#gallery?sector=INDUSTRIAL`, `COMMERCIAL`, `INSTITUTIONAL`, and `WORKPLACE%20%26%20RETAIL` deep links), chunks (`~1,500` chars / `200` overlap) prefixed with `Section: <section> (<anchor_url>)`, embeds with 768-dim `gemini-embedding-001`, replaces only existing `metadata.source === "website"` records in `data/vector-store.json` (**6** website chunks + **54** preserved HR chunks = **60** total), and logs per-section chunk counts.
+  - Updated `scripts/build-index.js` so rebuilding HR policy PDFs preserves existing `metadata.source === "website"` chunks cleanly.
+- **5-Class Naive Bayes Intent Router (`lib/intent-classifier.js`, `scripts/generate-intent-data.js`, `data/intent-dataset.json`, `data/intent-model.json`)**:
+  - Added `COMPANY_INFO` intent covering company overview/about, services & sectors (architecture, structural engineering, PEB, turnkey EPC), projects/clients, careers/open roles, and office address/contact details while excluding website chunks from `POLICY_RAG` training generation.
+  - Regenerated a balanced **400-sample** 5-class dataset (**80** samples/class) and retrained `data/intent-model.json` (**2,483** learned features).
+- **Strict Bidirectional Source Isolation, Prompting & UI (`lib/rag-engine.js`, `lib/system-prompt.js`, `lib/guardrails.js`, `app/api/chat/route.js`, `app/page.js`, `scripts/verify-metadata-filter.js`)**:
+  - Updated `ensureChunkMetadata()` and `searchPolicyChunksWithMeta()` to isolate `source: "website"` chunks from `source: "hr_policy"` chunks (including Safe Fallback Guard boundaries).
+  - Added `COMPANY_INFO_SYSTEM_INSTRUCTION` and `formatRetrievedWebsiteContext()` to deliver concise answers with relevant `https://archemist.co.in/#...` anchor links, expanded `.co.in` official company email allowlisting in Layer C guardrails, and added clickable link rendering + `COMPANY_INFO` session auto-titling in `app/page.js`.
+  - Verified **13/13** intent routing edge cases (including `COMPANY_INFO` queries without `"Archemist"` and HR policy queries mentioning `"Archemist"`), **4/4** `npm run verify:fast` (including bidirectional source isolation with `0` cross-source leakage), live website RAG answers, clean `npm run build`, and a dedicated **20-case live website benchmark** (`scripts/run-website-eval.js` over `tests/website-eval-dataset.json` → `tests/website-eval-results.json` & `tests/website-eval-report.pdf`: **98.6% mean accuracy**, **19/20 @ 100%**, **20/20** `COMPANY_INFO` intent, **20/20** isolated website RAG hits, **0/20** HR leaks).
+
+### 2026-12-09 (Part 3 — Agile Dev & Operations Quality Gate Runner & Waterfall Runtime PDF Visual)
+
+#### Completed
+- **One-Command Agile Quality Gate Runner (`scripts/verify-all.js` & `package.json`)**:
+  - Built zero-dependency ESM orchestrator `scripts/verify-all.js` wired into `package.json` (`policy:sync`, `verify:fast`, `verify:all`, `verify:release`) while preserving the fast **Waterfall Hybrid Agent** runtime pipeline (`T0`–`T7`, `~1.15 ms` / `$0.00` fast-paths) completely untouched.
+  - Supports 4 operating modes: `--fast` (4 core checks: guardrails, 169-entry abbreviation idempotency, 0/29 HR OOS false-positive check, 54-chunk metadata & table audit), default full sprint Definition-of-Done gate (all 4 fast checks + 11-case live policy suite + 31-case live HR benchmark enforcing `meanAccuracyPct >= 95.0%` + `npm run build`), `--with-pdf` (full gate + `export-eval-pdf.js` HR sign-off PDF), and `--offline` (zero-API artifact integrity + guardrails + `next build`), plus `--min-accuracy=<n>` and `--keep-going`.
+  - Added `npm run policy:sync` (`build:index` → `intent:generate` → `intent:train`) for deterministic HR policy re-indexing after HR sign-off.
+- **Waterfall Runtime Architecture Visual PDF (`docs/waterfall-runtime-architecture.pdf`)**:
+  - Exported a 2-page A4 landscape architecture visual covering the `T0`–`T7` Waterfall Hybrid Agent cascade, all 5 exit paths, 6 real employee query traces, and the 5-step Agile Sprint + HR Compliance Gate operating cycle.
+- **Verification**:
+  - `node scripts/verify-all.js --offline`: **3/3 PASS** in `13.3s` (`54` chunks, serialized `BayesClassifier`, `169` abbreviations, guardrails, clean `next build`).
+  - `node scripts/verify-all.js --offline --min-accuracy=101`: confirmed fast non-zero exit (`EXIT_CODE=1`) on invalid threshold.
+  - `npm run verify:fast`: **4/4 PASS** in `7.2s`.
+  - `npm run verify:all`: **7/7 PASS** in `171.0s` (`11/11 = 100.0%` policy suite, `99.4% >= 95.0%` live 31-case accuracy with `31/31` retrieval & intent, clean `next build`).
+
+### 2026-12-08 (Part 3 — Full Living Documentation Sync, Architecture Representation & AI Cost Model)
+
+#### Completed
+- Performed a full living documentation audit and sync across all 8 required documentation files (`README.md`, `Brag.md`, `docs/PRD.md`, `docs/WORKFLOW.md`, `docs/AGENT_LOGIC.md`, `docs/Walkthrough.md`, `docs/MINDMAP.md`, and `docs/mindmap.html`) plus `Personal Documentation/` (`Chatbot Capabilities.md`, `Implementing NLP.md`, `Issues + Sol.md`):
+  - Replaced all residual legacy Studio OS v1 (`18` chunks, `6`/`7` categories, `161` abbreviations, `176` samples, `1,039` features, `archemist-studio-os-policy.pdf`) descriptions with the current 5-policy multi-document state (**54** chunks across 5 policies effective `2026-12-01`, **169** abbreviations, **320** balanced intent samples, **2,063** features, direct `natural` submodules, allowlisted `hr.gauri.sarvatva@gmail.com`, shared `lib/system-prompt.js`, and **31/31 = 100.0%** live evaluation accuracy).
+  - Documented the **AI Cost & Token Efficiency Model** (`$0.00` fast-paths, `~$0.00073`/standard RAG turn, `~$0.00097`/follow-up turn, `~$0.0017`/full 5-policy re-index, `~$0.58/mo` per 1,000 blended messages on Paid Tier; `$0` on Free Tier) and added live `usageMetadata` Cost Tracker to the planned roadmap.
+  - Added the updated architecture representation (`Personal Documentation/Rohit-Ai-Architecture.png`) and cleaned up escaped markdown formatting in `Personal Documentation/Chatbot Capabilities.md`.
+
+### 2026-12-08 (Part 3 — History Conversation Card Date & Time Layout)
+
+#### Completed
+- Updated the `History` tab conversation cards in `app/page.js` to remove the repeated `"Rohit:"` label and instead display the formatted conversation date at the top (`formatHistoryDate`, e.g., `Dec 8, 2026`), the message preview in the middle, and the formatted timestamp at the bottom (`formatHistoryTime`, e.g., `11:31 AM`, alongside the `Current` indicator dot for the active session).
+- Replaced the unused `formatRelativeTime` helper with `formatHistoryDate` and `formatHistoryTime`.
+- Verified clean compilation via `npm run build`.
+
+### 2026-12-07 (Part 3 — Custom Na'vi SVG `AgentAvatar` Face Update)
+
+#### Completed
+- Replaced the inline `AgentAvatar` SVG portrait in `app/page.js` (`viewBox="0 0 48 48"`, `w-[90%] h-[90%] mt-0.5` on a `from-slate-100 to-sky-100` circular backdrop) with the custom Na'vi avatar face SVG used across both the bottom-right floating circular launcher button and the `#64699A` popover header.
+- Verified clean compilation via `npm run build`.
+
 ### 2026-12-07 (Part 3 — Direct `natural` Submodule Imports for Vercel Serverless Compatibility)
 
 #### Completed
@@ -296,7 +346,10 @@ This file tracks completed work, current work, and future plans for the HR Polic
 - [ ] Add automated unit and integration tests.
 - [ ] Add a reload or re-ingest action for replacing the policy file through the UI.
 - [x] Persist chat history in a database or browser storage (browser `localStorage` + optional Supabase `chatbot_sessions` / `chatbot_messages`).
-- [ ] Connect `DB_LOOKUP` intent routing to live employee leave-balance and attendance database queries.
+- [ ] Connect `DB_LOOKUP` intent routing to live employee leave-balance and attendance database queries (see `Personal Documentation/Chatbot Capabilities.md`).
+- [ ] Remove the hardcoded `"vaibhavi"` Easter egg in `getChitchatReply()` (`app/api/chat/route.js`) before company-wide rollout.
+- [ ] Add a live Token & AI Cost Tracker logging Gemini `usageMetadata` (`promptTokenCount` / `candidatesTokenCount`) into `/admin/insights`.
+- [ ] Upload and index the unuploaded companion policies (**Travel Policy** and **IT Security Policy**) once provided by HR.
 - [ ] Add source citations that preserve section names without exposing raw chunk formatting.
 - [ ] Add an administrator view for policy index status and index rebuild history.
 - [ ] Add access control for employee-only deployments.

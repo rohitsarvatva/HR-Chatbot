@@ -9,6 +9,7 @@ import {
   DEFAULT_EFFECTIVE_DATE,
   detectDocVersion,
   getEmbedding,
+  loadVectorStore,
   normalizePdfGlyphs,
   saveVectorStore,
 } from "../lib/rag-engine.js";
@@ -600,9 +601,18 @@ async function main() {
     );
   }
 
-  saveVectorStore(records);
+  // Preserve any isolated website chunks (metadata.source === "website") already stored in vector-store.json
+  const preservedWebsiteRecords = loadVectorStore(true)
+    .filter((record) => record?.metadata?.source === "website")
+    .map(({ chunkStems, ...rest }) => rest);
+
+  saveVectorStore([...records, ...preservedWebsiteRecords]);
   console.log(
-    `\nSuccessfully wrote ${records.length} section-aware, metadata-enriched chunks across ${policyFiles.length} policies to data/vector-store.json`
+    `\nSuccessfully wrote ${records.length} section-aware, metadata-enriched HR chunks across ${policyFiles.length} policies` +
+      (preservedWebsiteRecords.length > 0
+        ? ` (preserved ${preservedWebsiteRecords.length} website chunks)`
+        : "") +
+      " to data/vector-store.json"
   );
 }
 

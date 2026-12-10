@@ -76,6 +76,15 @@ Prb-5 (Part 3 — NLP & Routing)
 
 Sol
 - **Porter Stemming + Jaro-Winkler Fuzzy Matching (`lib/nlp-matcher.js`)**: Precomputed `chunkStems` on vector-store load and upgraded hybrid keyword scoring (capped at `+0.15`) to match exact stems or fuzzy similarity `>= 0.90` (for stems `>= 4` chars).
-- **Serialized Naive Bayes Intent Classifier (`lib/intent-classifier.js`)**: Built a PDF-driven 4-class training pipeline (`npm run intent:generate` + `npm run intent:train`) using shared unigram + bigram stemmed features (`lib/intent-features.js`) across `POLICY_RAG`, `CHITCHAT`, `DB_LOOKUP`, and `OUT_OF_SCOPE`, restored from `data/intent-model.json` at startup. Confirmed `CHITCHAT` (`>= 2.0x` margin) fast-paths in < 1 ms without calling embeddings or Gemini.
+- **Serialized Naive Bayes Intent Classifier (`lib/intent-classifier.js`)**: Built a multi-policy 4-class training pipeline (`npm run intent:generate` + `npm run intent:train`) using shared unigram + bigram stemmed features (`lib/intent-features.js`) across `POLICY_RAG`, `CHITCHAT`, `DB_LOOKUP`, and `OUT_OF_SCOPE` (320 balanced samples, 2,063 features), restored from `data/intent-model.json` at startup. Confirmed `CHITCHAT` (`>= 2.0x` margin) and `FAST_OUT_OF_SCOPE` (`conf >= 0.55` & `margin >= 1.75x`) fast-path in < 2 ms without calling embeddings or Gemini.
+
+Prb-6 (Part 3 — Vercel Serverless Cold-Start, Security & Policy Gaps)
+- Importing root `natural` loaded `SentimentAnalyzer`/`afinn-165`, risking Vercel serverless crashes and slower cold starts.
+- Needed defense against prompt injections, invisible Unicode smuggling, and Indian PII/secret leaks, plus visibility into unanswered policy topics and per-user tone preferences.
+
+Sol
+- **Direct `natural` Submodule Imports**: Switched `lib/nlp-matcher.js`, `lib/intent-features.js`, `lib/intent-classifier.js`, and `scripts/train-intent.js` to import `porter_stemmer.js`, `regexp_tokenizer.js`, `jaro-winkler_distance.js`, and `bayes_classifier.js` directly (`0` `sentiment`/`afinn` modules loaded).
+- **3-Layer Guardrails (`lib/guardrails.js`)**: Added Layer A input firewall (`< 1ms`), Layer B XML untrusted-context isolation, and Layer C atomic secret & Indian PII redaction (preserving `hr.gauri.sarvatva@gmail.com`).
+- **Policy Gaps & Per-User Adaptive Memory**: Added 0ms `after()` missed-query logging + K-Means++ clustering (`/admin/insights`) and RLS-isolated `chatbot_user_memory` (`lib/feedback-memory.ts` + My Preferences drawer).
 
 

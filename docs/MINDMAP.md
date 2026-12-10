@@ -77,10 +77,10 @@ flowchart LR
 flowchart TD
     IN["Incoming User Message"] --> L1{"Layer A: inspectUserInput()"}
     L1 -->|"Len > 1500 / Injection / Abuse"| E1["EXIT 1: BLOCKED (0 API calls)"]
-    L1 -->|"Allowed"| N0["Step 0: normalizeUserQuery() (161 Rules)"]
+    L1 -->|"Allowed"| N0["Step 0: normalizeUserQuery() (169 Rules)"]
     N0 --> NB{"Naive Bayes classifyIntent()"}
     NB -->|"CHITCHAT (>= 2.0x)"| E2["EXIT 2: Deterministic Chitchat (0 API calls)"]
-    NB -->|"OUT_OF_SCOPE (>= 1.75x)"| E3["EXIT 3: FAST_OUT_OF_SCOPE Deflection (0 API calls)"]
+    NB -->|"OUT_OF_SCOPE (conf >= 0.55 & >= 1.75x)"| E3["EXIT 3: FAST_OUT_OF_SCOPE Deflection (0 API calls)"]
     NB -->|"POLICY_RAG / DB_LOOKUP / Borderline"| RW{"needsContextRewrite()?"}
     RW -->|"Yes (Prior Policy + Pronoun/Short)"| LLM1["routeAndRewrite() (Temp 0 JSON + Memory Fact)"]
     RW -->|"No (Self-Contained)"| RAG["3-Step Category-Filtered Hybrid RAG"]
@@ -96,42 +96,42 @@ flowchart TD
 
 ## 3. Complete Hierarchical Outline
 
-- **Rohit AI — HR Policy RAG Chatbot (`Archemist Studio OS v1`, `v2.0`)**
+- **Rohit AI — HR Policy RAG Chatbot (`Archemist Business Consultancy & Sarvatva EPC`, 5 Policies, Effective `2026-12-01`)**
   - **1. Frontend & Embeddable Popover UX** ([app/page.js](../app/page.js))
-    - **Widget Shell**: Bottom-right circular `AgentAvatar` launcher (`64×64px`) → `360px`/`390px × 575px` popover, slate-indigo header (`Rohit AI • Personal Assistant`, Close `×` only)
+    - **Widget Shell**: Bottom-right circular Na'vi SVG `AgentAvatar` launcher (`64×64px`) → `360px`/`390px × 575px` popover, slate-indigo header (`Rohit AI • Personal Assistant`, `AgentAvatar`, Preferences, Policy Gaps, Close `×`)
     - **Navigation**: Strictly 2 bottom tabs (`Chat` and `History`, no `Voice` tab)
     - **Session Lifecycle**: Fresh chat on page reload & launcher click; non-empty threads preserved in `History`; silent `GET /api/ingest` cache warm-up on mount
-    - **Clean Output**: Internal chunk IDs, match scores, and `[Section ...]` citations hidden from UI; renders `**bold**`, `` `code` ``, and bullet lists
-    - **Controls**: 4 Quick-Ask presets, active `Pause` (`reader.cancel()` + `AbortController.abort()` → `"paused"`), per-card trash delete, `Clear All`, `+ New Chat`
+    - **Clean Output**: Internal chunk IDs and match scores hidden from UI while preserving policy citations; renders `**bold**`, `` `code` ``, and bullet lists
+    - **Controls**: 4 Quick-Ask presets, active `Pause` (`reader.cancel()` + `AbortController.abort()` → `"paused"`), switchable/undoable 👍/👎 buttons, `My Preferences` drawer, `History` cards with date at top & time at bottom (no repeated `"Rohit:"`), per-card trash delete, `Clear All`, `+ New Chat`
     - **Local Persistence**: `archemist_hr_chat_sessions_v1`, `archemist_hr_active_session_id`, `archemist_hr_user_memory`, `archemist_chatbot_user_email`
   - **2. 3-Layer Security & Privacy Guardrails** ([lib/guardrails.js](../lib/guardrails.js))
     - **Layer A — Input Firewall (`inspectUserInput`)**: Strips zero-width & Unicode Tag characters (`\u200B-\u200D`, `\uFEFF`, `U+E0000–U+E007F`); enforces `1,500`-char limit; blocks 13 prompt-injection/jailbreak/secret-extraction patterns and 4 moderation families (`0` API calls)
     - **Layer B — Structural Prompt Defense**: Wraps untrusted content in `<retrieved_policy_context>` and `<user_query>`, prepends `ANTI_INJECTION_SYSTEM_DIRECTIVE`, enforces Gemini `BLOCK_MEDIUM_AND_ABOVE` safety thresholds
-    - **Layer C — Atomic Output Redactor (`sanitizeAssistantOutput`)**: Buffers full reply to block split-token leaks; masks Gemini keys (`AIza...`), JWTs (`eyJ...`), Postgres URIs, env var names, Aadhaar (before 10-digit phone), PAN, Indian mobile numbers, and personal emails while preserving generic `@archemist.*` addresses and Studio OS routes (`/login`, `/api/webhooks/blocker`, `/api/hr/create-user`)
+    - **Layer C — Atomic Output Redactor (`sanitizeAssistantOutput`)**: Buffers full reply to block split-token leaks; masks Gemini keys (`AIza...`), JWTs (`eyJ...`), Postgres URIs, env var names, Aadhaar (before 10-digit phone), PAN, Indian mobile numbers, and personal emails while preserving official HR contact `hr.gauri.sarvatva@gmail.com`, generic `@archemist.*` / `@sarvatva.*` addresses, and app routes
   - **3. Step 0 Query Normalization** ([lib/query-normalizer.js](../lib/query-normalizer.js), [data/abbreviations.json](../data/abbreviations.json))
-    - **Dictionary**: 9 multi-word phrases (longest-first regex lookarounds) + 152 single-word abbreviations ($O(1)$ lookup) synced with markdown reference
-    - **Protected Tokens**: Skips `/routes`, `@mentions`, `ctrl+k` shortcuts, and `06:30 pm` time suffixes
-    - **Guarantees**: 100% idempotent across all 161 entries; original user text preserved for Supabase logging
+    - **Dictionary**: **10** multi-word phrases (longest-first regex lookarounds) + **159** single-word abbreviations ($O(1)$ lookup) = **169** total entries synced with markdown reference (`shcc`, `posh`, `comp off`, `fnf`/`f&f`, `ppe`, `epc`, `lop`, `md`, `hrd`)
+    - **Protected Tokens**: Skips `/routes`, `@mentions`, `ctrl+k` shortcuts, `"sarvatva epc"` prefixes, and `06:30 pm` time suffixes
+    - **Guarantees**: 100% idempotent across all 169 entries; original user text preserved for Supabase logging
   - **4. Sub-Millisecond Naive Bayes Intent Router** ([lib/intent-classifier.js](../lib/intent-classifier.js), [lib/intent-features.js](../lib/intent-features.js))
-    - **Model**: Serialized `data/intent-model.json` restored once at startup via direct `natural` submodules (`bayes_classifier.js`, `porter_stemmer.js` — bypassing `SentimentAnalyzer`/`afinn-165` for serverless cold-start safety) (`320` balanced samples = `80 × 4` classes, `2,063` Porter-stemmed unigram + bigram features, **retaining stopwords**)
+    - **Model**: Serialized `data/intent-model.json` restored once at startup via direct `natural` submodules (`bayes_classifier.js`, `porter_stemmer.js` — bypassing `SentimentAnalyzer`/`afinn-165` for serverless cold-start safety) (**400** balanced samples = `80 × 5` classes: `POLICY_RAG`, `COMPANY_INFO`, `CHITCHAT`, `DB_LOOKUP`, `OUT_OF_SCOPE`; **2,483** Porter-stemmed unigram + bigram features, **retaining stopwords**)
     - **Probability & Margin**: Normalizes positive likelihoods or log-likelihoods (softmax) to compute `confidenceMargin = P(top) / P(runnerUp)`
-    - **Routing Guardrails**: `CHITCHAT >= 2.0x` (zero-cost deterministic reply), `FAST_OUT_OF_SCOPE >= 1.75x` (4 randomized deflections, zero API calls), `< 1.05x` ambiguity defaults to `POLICY_RAG`, `DB_LOOKUP` classified and ready for future live Supabase lookup hooks
-  - **5. Conversational Context & Selective Memory** ([app/api/chat/route.js](../app/api/chat/route.js))
+    - **Routing Guardrails**: `CHITCHAT >= 2.0x` (zero-cost deterministic reply), `FAST_OUT_OF_SCOPE` (`conf >= 0.55` & `margin >= 1.75x`, 4 randomized deflections, `0/29` policy FP, zero API calls), `COMPANY_INFO` routes strictly to isolated `archemist.co.in` website RAG (**6** chunks, `source: "website"`, `COMPANY_INFO_SYSTEM_INSTRUCTION` with `#gallery?sector=...` deep links), `< 1.05x` ambiguity defaults to `POLICY_RAG`, `DB_LOOKUP` classified and ready for future live Supabase lookup hooks
+  - **5. Conversational Context & Selective Memory** ([app/api/chat/route.js](../app/api/chat/route.js), [lib/feedback-memory.ts](../lib/feedback-memory.ts))
     - **Short-Term History**: Last 6 turns sent; `buildPriorPolicyMessages()` strips chitchat and zero-chunk turns
     - **Zero-Latency Rewrite Gate**: `needsContextRewrite()` triggers only when prior cited policy exists AND query has pronouns/follow-ups or `<= 3` words
     - **Pre-Processor (`routeAndRewrite`)**: Temperature-0 JSON call (`GEMINI_ROUTING_MODEL`) for intent refinement, standalone query rewriting, and durable `newMemoryFact` extraction
-    - **Long-Term Memory**: Durable role, department, location, shift-preference, or workflow-responsibility facts only; case-insensitive deduplication; survives `New Chat` and page reloads
+    - **Long-Term & Per-User Adaptive Memory**: Local durable facts (`archemist_hr_user_memory`, max 20) + strictly per-user isolated `chatbot_user_memory` (RLS, max 5 editable style rules, standalone negative auto-regeneration, `GET/PATCH/DELETE /api/chat/preferences`)
   - **6. 3-Step Category-Filtered Hybrid RAG** ([lib/rag-engine.js](../lib/rag-engine.js), [lib/nlp-matcher.js](../lib/nlp-matcher.js))
-    - **Step A — Category Pre-Filter**: `detectQueryCategory()` matches 6 operational sections (`navigation_attendance`, `hr_admin`, `site_dsr`, `architecture_design`, `procurement_vendor`, `troubleshooting_faq`) using regex (`+2.0`) and single-word stems (`+1.5`); pre-filters only when exactly 1 category matches (zero RBAC/`allowedRoles`)
+    - **Step A — Category Pre-Filter**: `detectQueryCategory()` matches 5 HR policy categories (`general_hr`, `late_sitting`, `exit_policy`, `disciplinary_action`, `posh_harassment`) using regex (`+2.0`) and single-word stems (`+1.5`); pre-filters only when exactly 1 category matches (zero RBAC/`allowedRoles`)
     - **Step B — Hybrid Scoring**: Short-query expansion (`< 4` words) → RAM-cached 768-dim `gemini-embedding-001` cosine similarity + Porter Stemmer / Jaro-Winkler (`>= 0.90` for stems `>= 4` chars) keyword bonus capped at `+0.15` using RAM-cached `chunkStems`
-    - **Step C — Safe Fallback Guard**: Re-scores all 18 chunks if filtered pool yields `< 2` matches or `topScore < 0.55`; Top-3 `>= 0.55` threshold; `0` matches exits with natural fallback (`0` LLM calls)
-  - **7. Grounded Synthesis, Streaming & Persistence** ([app/api/chat/route.js](../app/api/chat/route.js), [lib/supabaseServer.ts](../lib/supabaseServer.ts))
-    - **Prompting**: Adaptive Scope & Zero-Filler Rules (`temperature: 0.1`), contrastive few-shot examples, optional `EMPLOYEE_CONTEXT` (`Name`, `Department`)
+    - **Step C — Safe Fallback Guard**: Re-scores all **54** chunks if filtered pool yields `< 2` matches or `topScore < 0.55`; Top-3 `>= 0.55` threshold; `0` matches exits with natural HR fallback (`0` LLM calls)
+  - **7. Grounded Synthesis, Streaming, Analytics & Cost Efficiency** ([app/api/chat/route.js](../app/api/chat/route.js), [lib/system-prompt.js](../lib/system-prompt.js), [lib/supabaseServer.ts](../lib/supabaseServer.ts))
+    - **Prompting**: Shared `lib/system-prompt.js` dual-entity 2026-12-01 prompt (`temperature: 0.1`), clean placeholders, Travel/IT Security HR redirect, exact policy citations, `user_profiles` metadata injection
     - **Failover**: `STREAM_MODELS = [CHAT_MODEL, "gemini-3.5-flash-lite", "gemini-3.8-flash"]` (2 retries per model on `429`/`503`)
-    - **Wire Protocol**: `application/x-ndjson` events (`sources`, `text`, `error`)
-    - **Optional Supabase**: `user_profiles`, `chatbot_sessions`, `chatbot_messages`, `/api/history` CRUD endpoints with chunk hydration from RAM vector store, plus `/api/ingest` warm-up
-    - **Missed Query Analytics & K-Means++ Policy Gaps** ([lib/missed-query-logger.ts](../lib/missed-query-logger.ts), [lib/kmeans.ts](../lib/kmeans.ts), [app/api/chat/feedback/route.ts](../app/api/chat/feedback/route.ts), [app/api/admin/cluster-misses/route.ts](../app/api/admin/cluster-misses/route.ts), [app/admin/insights/page.tsx](../app/admin/insights/page.tsx)): Non-blocking `after()` logging for `LOW_SCORE` (both retrieval `< 0.35`/0-chunk misses and post-LLM missing-policy fallback replies via `isMissingPolicyReply`), `OUT_OF_SCOPE` (excluding blocked & `<= 2` char inputs), and `THUMBS_DOWN` with 768-dim `pgvector` embeddings; dependency-free K-Means++ clustering (`K = min(8, max(2, floor(sqrt(N / 2))))`, Euclidean, max 50 iterations) + `gemini-3.1-flash-lite` gap labeling (`ADD_POLICY_DOC`, `ADD_SHORTFORM_OR_CHUNK`, `RETRAIN_INTENT_CLASSIFIER`) + `/admin/insights` Policy Gaps dashboard with one-click **Mark Resolved**
-  - **8. Offline Pipelines & Verification Suite** ([scripts/](../scripts/), [data/](../data/))
-    - **PDF Indexing (`npm run build:index`)**: `pdf-parse` → `normalizePdfGlyphs()` → `chunkText(750, 900)` → zero-LLM 7-category metadata → `gemini-embedding-001` → `data/vector-store.json` (`18` chunks, `7` pages, `v2.0`)
-    - **Intent Training (`npm run intent:generate` + `npm run intent:train`)**: Per-chunk structured JSON question generation → balanced 176-sample dataset → serialized Naive Bayes model (`1,039` features)
-    - **Verification & Benchmarks**: `test-guardrails.js` (0 FP), `verify-abbreviations.js` (161-entry idempotency), `verify-out-of-scope.js`, `verify-metadata-filter.js`, and 54-query `test-metadata-rag.js` (**Recall@3 `88.9%`**, **Rank #1 `77.8%`**, **MRR `0.8302`**, **Fallback `3.7%`**)
+    - **Wire Protocol & Cost Efficiency**: `application/x-ndjson` events (`sources`, `text`, `error`); `$0.00` fast-paths, `~$0.00073`/standard RAG turn (`~$0.58/mo` per 1,000 blended messages on Paid Tier; `$0` on Free Tier)
+    - **Optional Supabase**: `user_profiles`, `chatbot_sessions`, `chatbot_messages`, `chatbot_user_memory`, `/api/history` CRUD endpoints with chunk hydration, plus `/api/ingest` warm-up
+    - **Missed Query Analytics & K-Means++ Policy Gaps** ([lib/missed-query-logger.ts](../lib/missed-query-logger.ts), [lib/kmeans.ts](../lib/kmeans.ts), [app/api/chat/feedback/route.ts](../app/api/chat/feedback/route.ts), [app/api/admin/cluster-misses/route.ts](../app/api/admin/cluster-misses/route.ts), [app/admin/insights/page.tsx](../app/admin/insights/page.tsx)): Non-blocking `after()` logging for `LOW_SCORE` (retrieval `< 0.35`/0-chunk misses and post-LLM missing-policy fallbacks via `isMissingPolicyReply`), `OUT_OF_SCOPE` (non-blocked & `> 2` chars), and `THUMBS_DOWN` with 768-dim `pgvector` embeddings; dependency-free K-Means++ clustering (`K = min(8, max(2, floor(sqrt(N / 2))))`, Euclidean, max 50 iterations) + `gemini-3.1-flash-lite` gap labeling + `/admin/insights` Policy Gaps dashboard
+  - **8. Offline Pipelines & Verification Suite** ([scripts/](../scripts/), [data/](../data/), [tests/](../tests/))
+    - **Multi-Policy Indexing (`npm run build:index`)**: `.docx` XML (`zlib`) / `pdf-parse` → table-preserving `chunkPolicySections(<=1200, 150 overlap)` → zero-LLM 5-category metadata → `gemini-embedding-001` → `data/vector-store.json` (**54** chunks across 5 policies, effective `2026-12-01`)
+    - **Intent Training (`npm run intent:generate` + `npm run intent:train`)**: Curated 5-policy queries + batched Gemini structured JSON → balanced **320-sample** dataset (`80 × 4`) → serialized Naive Bayes model (**2,063** features)
+    - **Agile Quality Gate & Benchmarks (`scripts/verify-all.js`)**: One-command `npm run policy:sync` (`build:index` → `intent:generate` → `intent:train`), `npm run verify:fast` (`~7s`: `test-guardrails.js`, `verify-abbreviations.js`, `verify-out-of-scope.js`, `verify-metadata-filter.js`), `npm run verify:all` (7-stage Sprint Gate enforcing `>= 95.0%` live accuracy on 31-case `run-hr-eval.js` + `11/11` `run-policy-test-suite.js` + `npm run build`), `npm run verify:release` (+ `tests/hr-eval-dataset.pdf`), `scripts/run-website-eval.js` (20-case live website eval → `tests/website-eval-report.pdf`, **98.6% mean**, `0` HR leaks), and `--offline` sanity mode

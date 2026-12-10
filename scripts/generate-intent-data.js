@@ -90,6 +90,39 @@ const CURATED_POLICY_RAG_UTTERANCES = [
   "what are the confidentiality rules and women employee late sitting safety measures under posh",
 ];
 
+const CURATED_COMPANY_INFO_UTTERANCES = [
+  // Company overview & about
+  "tell me about archemist company overview",
+  "what does archemist do and when was it founded",
+  "who is the founder and managing director of archemist",
+  "how many years of experience and projects does archemist have",
+  "how big is the archemist team of architects and engineers",
+  "what makes archemist a single point of accountability for capital projects",
+  "what is archemist delivery discipline safety quality programme cost coordination",
+  // Services & sectors (architecture, structural engineering, PEB, turnkey EPC)
+  "what services does archemist offer",
+  "tell me about archemist architecture and structural engineering capabilities",
+  "does archemist handle peb industrial facilities and turnkey epc delivery",
+  "which sectors and industries does archemist serve",
+  "what types of industrial commercial and institutional facilities do you build",
+  "explain your end to end epc and turnkey project delivery services",
+  // Projects & clients
+  "show me archemist clients and project references",
+  "who are archemist major client organisations like atlas copco jcb shell magna",
+  "what completed industrial projects has archemist delivered",
+  "list some clients archemist has worked with",
+  // Careers & open roles
+  "are there any open roles or job openings at archemist",
+  "how can i apply for careers at archemist",
+  "is archemist hiring architects or structural engineers",
+  "where can i check careers and open positions on the archemist website",
+  // Office address & contact details
+  "where is the archemist office located",
+  "what is archemist headquarters address in cbd belapur navi mumbai",
+  "how can i contact archemist for a project inquiry or consultation",
+  "what is the google maps location and connectivity to hilton centre belapur office",
+];
+
 const CHITCHAT_UTTERANCES = [
   "hi",
   "hie",
@@ -514,6 +547,53 @@ function sampleBalancedPolicyQuestions(
   return picked;
 }
 
+async function generateCompanyInfoQuestions(ai, websiteChunks, count = 60) {
+  const combinedWebsiteExcerpt = websiteChunks
+    .map((c) => `[${c.metadata?.section || c.section}] ${c.text.slice(0, 500)}`)
+    .join("\n\n");
+
+  const prompt = `You are generating training utterances for a 5-class Naive Bayes intent classifier's COMPANY_INFO class.
+These questions represent users asking about the public company website https://archemist.co.in/ (ARCHEMIST — Industrial Architecture, Structural Engineering, PEB & Turnkey EPC Infrastructure).
+
+WEBSITE CONTENT:
+${combinedWebsiteExcerpt || "ARCHEMIST founded in 2014 by Ar. Jayesh Kulkarni in CBD Belapur, Navi Mumbai. Services: Architecture, Structural Engineering, PEB, EPC, Turnkey project delivery. Clients: Atlas Copco, Magna, JCB, Shell, Praj, Knorr-Bremse, etc. Sections: Home, About, Sectors, Projects/Clients, Careers, Contact."}
+
+Generate exactly ${count} diverse, realistic, natural user questions covering:
+- Company overview, founding year (2014), founder (Ar. Jayesh Kulkarni), team size, delivery discipline
+- Services & sectors: architecture, structural engineering, PEB (pre-engineered buildings), industrial/commercial/institutional facilities, turnkey EPC delivery
+- Projects & client organisations (Atlas Copco, Magna, JCB, Shell, Praj, Stanley Black & Decker, etc.)
+- Careers, hiring, open roles, joining ARCHEMIST
+- Office address (Hilton Centre, CBD Belapur, Navi Mumbai), office schedule, contact/consultation, project inquiry, connectivity
+
+STRICT RULES:
+- DO NOT generate questions about internal employee HR policies (no leaves, late marks, salary credit date, notice period, exit policy, phishing cards, POSH, SHCC, comp-off, dress code).
+- Keep questions short to medium length (4–16 words), natural phrasing, no markdown, no numbering.`;
+
+  const response = await ai.models.generateContent({
+    model: GENERATOR_MODEL,
+    contents: prompt,
+    config: {
+      temperature: 0.4,
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          questions: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
+          },
+        },
+        required: ["questions"],
+      },
+    },
+  });
+
+  const parsed = JSON.parse(response.text || "{}");
+  return Array.isArray(parsed.questions)
+    ? parsed.questions.map((q) => String(q || "").trim()).filter(Boolean)
+    : [];
+}
+
 async function main() {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === "your_api_key_here") {
@@ -528,14 +608,22 @@ async function main() {
     );
   }
 
-  const chunks = JSON.parse(fs.readFileSync(VECTOR_STORE_PATH, "utf-8"));
-  if (!Array.isArray(chunks) || chunks.length === 0) {
-    throw new Error("data/vector-store.json contains no policy chunks.");
+  const allChunks = JSON.parse(fs.readFileSync(VECTOR_STORE_PATH, "utf-8"));
+  if (!Array.isArray(allChunks) || allChunks.length === 0) {
+    throw new Error("data/vector-store.json contains no chunks.");
   }
 
-  // Group indexed chunks by policy_name so we make 1 fast batched Gemini call per policy
+  // Isolate HR policy chunks from public website chunks so website content never leaks into POLICY_RAG
+  const hrChunks = allChunks.filter(
+    (chunk) => chunk?.metadata?.source !== "website",
+  );
+  const websiteChunks = allChunks.filter(
+    (chunk) => chunk?.metadata?.source === "website",
+  );
+
+  // Group indexed HR chunks by policy_name so we make 1 fast batched Gemini call per policy
   const chunksByPolicy = new Map();
-  for (const chunk of chunks) {
+  for (const chunk of hrChunks) {
     const policyName =
       chunk.metadata?.policy_name || chunk.policyName || "HR Policy";
     if (!chunksByPolicy.has(policyName)) {
@@ -545,7 +633,7 @@ async function main() {
   }
 
   console.log(
-    `Loaded ${chunks.length} chunks across ${chunksByPolicy.size} policies from data/vector-store.json. Generating policy-grounded questions via ${GENERATOR_MODEL}...`,
+    `Loaded ${hrChunks.length} HR chunks (${chunksByPolicy.size} policies) + ${websiteChunks.length} website chunks from data/vector-store.json. Generating training questions via ${GENERATOR_MODEL}...`,
   );
 
   const ai = new GoogleGenAI({ apiKey });
@@ -561,6 +649,15 @@ async function main() {
     );
   }
 
+  const syntheticCompanyQuestions = await generateCompanyInfoQuestions(
+    ai,
+    websiteChunks,
+    65,
+  );
+  console.log(
+    `  [COMPANY_INFO] Website (${websiteChunks.length} chunks) -> ${CURATED_COMPANY_INFO_UTTERANCES.length} curated + ${syntheticCompanyQuestions.length} generated questions`,
+  );
+
   const allRawPolicyQuestions = dedupeStrings([
     ...CURATED_POLICY_RAG_UTTERANCES,
     ...rawPolicyRagByPolicy.flatMap((entry) => [
@@ -570,6 +667,10 @@ async function main() {
     ]),
   ]);
 
+  const companyInfoPool = dedupeStrings([
+    ...CURATED_COMPANY_INFO_UTTERANCES,
+    ...syntheticCompanyQuestions,
+  ]);
   const chitchatPool = dedupeStrings(CHITCHAT_UTTERANCES);
   const dbLookupPool = dedupeStrings(DB_LOOKUP_UTTERANCES);
   const outOfScopePool = dedupeStrings(OUT_OF_SCOPE_UTTERANCES);
@@ -577,6 +678,7 @@ async function main() {
   const balancedSize = Math.min(
     TARGET_PER_CLASS,
     allRawPolicyQuestions.length,
+    companyInfoPool.length,
     chitchatPool.length,
     dbLookupPool.length,
     outOfScopePool.length,
@@ -588,6 +690,7 @@ async function main() {
       rawPolicyRagByPolicy,
       balancedSize,
     ),
+    COMPANY_INFO: companyInfoPool.slice(0, balancedSize),
     CHITCHAT: chitchatPool.slice(0, balancedSize),
     DB_LOOKUP: dbLookupPool.slice(0, balancedSize),
     OUT_OF_SCOPE: outOfScopePool.slice(0, balancedSize),
@@ -598,9 +701,12 @@ async function main() {
       generatedAt: new Date().toISOString(),
       model: GENERATOR_MODEL,
       sourceVectorStore: "data/vector-store.json",
-      sourceChunkCount: chunks.length,
+      sourceChunkCount: allChunks.length,
+      sourceHrChunkCount: hrChunks.length,
+      sourceWebsiteChunkCount: websiteChunks.length,
       sourcePolicyCount: chunksByPolicy.size,
       curatedPolicyQuestionCount: CURATED_POLICY_RAG_UTTERANCES.length,
+      curatedCompanyInfoQuestionCount: CURATED_COMPANY_INFO_UTTERANCES.length,
       rawPolicyQuestionCount: allRawPolicyQuestions.length,
       samplesPerClass: balancedSize,
       totalBalancedSamples: balancedSize * Object.keys(balancedIntents).length,

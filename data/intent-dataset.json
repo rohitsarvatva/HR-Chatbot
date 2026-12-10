@@ -1,14 +1,17 @@
 {
   "metadata": {
-    "generatedAt": "2026-12-02T07:06:29.884Z",
+    "generatedAt": "2026-12-09T09:11:50.156Z",
     "model": "gemini-3.1-flash-lite",
     "sourceVectorStore": "data/vector-store.json",
-    "sourceChunkCount": 54,
+    "sourceChunkCount": 59,
+    "sourceHrChunkCount": 54,
+    "sourceWebsiteChunkCount": 5,
     "sourcePolicyCount": 5,
     "curatedPolicyQuestionCount": 59,
+    "curatedCompanyInfoQuestionCount": 25,
     "rawPolicyQuestionCount": 104,
     "samplesPerClass": 80,
-    "totalBalancedSamples": 320
+    "totalBalancedSamples": 400
   },
   "intents": {
     "POLICY_RAG": [
@@ -71,27 +74,109 @@
       "how does the posh policy handle harassment involving a vendor client or third party deputee",
       "what interim relief such as transfer or 3 months leave can shcc recommend during inquiry",
       "what are the confidentiality rules and women employee late sitting safety measures under posh",
-      "Phishing disciplinary action steps",
-      "How long does the HR department have to make a final decision after an incident is reported?",
-      "Does the disciplinary policy include monetary penalties or criminal and civil penalties as possible outcomes?",
+      "Phishing penalty process",
+      "What are the possible consequences if I violate company conduct policies?",
+      "Within how many working days must the Manager of HRD arrive at a final decision after an incident is reported?",
       "Notice period duration rules",
-      "Can I send my resignation email while I am away on a business assignment?",
-      "How many consecutive days of unapproved absence are required for an employee to be officially classified as absconding?",
-      "monsoon Saturday leave policy",
-      "What happens if I arrive late to the office?",
-      "Within how many days must expense claims be submitted, and what is the approval threshold for Managing Director sign-off?",
-      "Late sitting allowance amount",
-      "How do I earn compensatory off for working extra hours?",
-      "By what time must an unforeseen late-sitting occurrence be ratified on the next working day to be eligible for payment?",
-      "SHCC committee composition rules",
-      "Is there a specific timeframe within which I must report an incident of sexual harassment?",
-      "Within how many days must the executive management act upon the recommendations provided by the SHCC?",
-      "What happens if I accidentally fall for a phishing email at work?",
-      "Within how many working days must the Manager of HRD arrive at a final decision after an incident report?",
-      "Types of disciplinary actions",
-      "How long is the notice period I need to serve if I decide to resign?",
-      "What happens to my notice period start date if I submit my resignation while on leave or an onsite assignment?",
+      "Can I send my resignation email while I am away on a business trip?",
+      "How many days of unapproved absence are required for an employee to be officially classified as absconding?",
+      "late mark policy details",
+      "What happens to my unused leave days at the end of the financial year?",
+      "Within how many days must an expense claim be submitted, and who must approve claims exceeding 10,000 rupees?",
+      "Late sitting food allowance",
+      "How do I earn a full day of compensatory off?",
+      "By what time must an unforeseen late-sitting occurrence be ratified on the next working day to be eligible for an allowance?",
+      "SHCC committee member count",
+      "How long do I have to file a complaint if I experience sexual harassment?",
+      "What is the maximum number of days allowed for the SHCC to complete an investigation after a complaint is reported?",
+      "What happens if I accidentally fall for a phishing email?",
+      "What are the potential disciplinary steps ranging from counseling to termination?",
+      "Incident reporting timeline",
+      "How long do I need to work after I submit my resignation?",
+      "What happens to my resignation notice period if I am on leave or an onsite assignment when I send the email?",
       "Absconding from work definition"
+    ],
+    "COMPANY_INFO": [
+      "tell me about archemist company overview",
+      "what does archemist do and when was it founded",
+      "who is the founder and managing director of archemist",
+      "how many years of experience and projects does archemist have",
+      "how big is the archemist team of architects and engineers",
+      "what makes archemist a single point of accountability for capital projects",
+      "what is archemist delivery discipline safety quality programme cost coordination",
+      "what services does archemist offer",
+      "tell me about archemist architecture and structural engineering capabilities",
+      "does archemist handle peb industrial facilities and turnkey epc delivery",
+      "which sectors and industries does archemist serve",
+      "what types of industrial commercial and institutional facilities do you build",
+      "explain your end to end epc and turnkey project delivery services",
+      "show me archemist clients and project references",
+      "who are archemist major client organisations like atlas copco jcb shell magna",
+      "what completed industrial projects has archemist delivered",
+      "list some clients archemist has worked with",
+      "are there any open roles or job openings at archemist",
+      "how can i apply for careers at archemist",
+      "is archemist hiring architects or structural engineers",
+      "where can i check careers and open positions on the archemist website",
+      "where is the archemist office located",
+      "what is archemist headquarters address in cbd belapur navi mumbai",
+      "how can i contact archemist for a project inquiry or consultation",
+      "what is the google maps location and connectivity to hilton centre belapur office",
+      "What kind of services does Archemist provide?",
+      "When was Archemist founded?",
+      "What is the core business of Archemist?",
+      "Does Archemist handle turnkey EPC projects?",
+      "Where is the Archemist headquarters located?",
+      "What sectors does Archemist serve?",
+      "Can you provide the office address for Archemist?",
+      "How many years of experience does Archemist have?",
+      "What is the delivery discipline followed by Archemist?",
+      "Does Archemist specialize in industrial architecture?",
+      "Who are some of the clients Archemist has worked with?",
+      "Is Archemist involved in structural engineering?",
+      "What are the office hours for Archemist?",
+      "Does Archemist work on commercial campus projects?",
+      "How many projects has Archemist delivered so far?",
+      "Can I contact Archemist for a project consultation?",
+      "Does Archemist provide pre-engineered building services?",
+      "How large is the team at Archemist?",
+      "What is the primary focus of Archemist infrastructure projects?",
+      "Is Archemist hiring new architects or engineers?",
+      "Where can I find information about joining Archemist?",
+      "Does Archemist work with clients like Atlas Copco?",
+      "What is the full form of EPC in Archemist services?",
+      "Does Archemist handle institutional sector projects?",
+      "What is the office schedule for Archemist in Navi Mumbai?",
+      "How does Archemist ensure project delivery certainty?",
+      "Does Archemist offer integrated architectural and engineering solutions?",
+      "What is the address of the Hilton Centre office?",
+      "Are there any open roles at Archemist currently?",
+      "Does Archemist work with Shell or JCB?",
+      "What is the main expertise of Archemist?",
+      "How can I reach out to Archemist for a new project?",
+      "Does Archemist manage the entire project lifecycle?",
+      "What is the team size at Archemist?",
+      "Does Archemist provide structural engineering for industrial facilities?",
+      "Is Archemist based in CBD Belapur?",
+      "What are the six controls in Archemist delivery discipline?",
+      "Does Archemist work on turnkey infrastructure projects?",
+      "How many architects and engineers work at Archemist?",
+      "Does Archemist have experience with companies like Magna?",
+      "Can you tell me about Archemist company background?",
+      "Does Archemist work on Saturdays?",
+      "What is the contact information for Archemist?",
+      "Does Archemist specialize in PEB construction?",
+      "Is Archemist a turnkey solutions provider?",
+      "What is the mission of Archemist architecture?",
+      "Does Archemist work with clients like Stanley Black and Decker?",
+      "How does Archemist handle project constraints?",
+      "Is Archemist an engineering firm in Navi Mumbai?",
+      "What sectors does Archemist cover for infrastructure?",
+      "Does Archemist provide design and execution services?",
+      "How can I inquire about a project with Archemist?",
+      "What is the founding year of Archemist?",
+      "Does Archemist offer services for commercial facilities?",
+      "Is Archemist experienced in industrial infrastructure?"
     ],
     "CHITCHAT": [
       "hi",
@@ -343,93 +428,93 @@
   "rawPolicyRagByPolicy": [
     {
       "policyName": "Disciplinary Action Policy",
-      "shortQuery": "Phishing disciplinary action steps",
-      "naturalQuestion": "What happens if I accidentally fall for a phishing email at work?",
+      "shortQuery": "Phishing penalty process",
+      "naturalQuestion": "What happens if I accidentally fall for a phishing email?",
       "specificRuleQuestion": "What is the specific disciplinary action for a first-time phishing incident?"
     },
     {
       "policyName": "Disciplinary Action Policy",
-      "shortQuery": "Disciplinary procedure timeline",
-      "naturalQuestion": "How long does the HR department have to make a final decision after an incident is reported?",
-      "specificRuleQuestion": "Within how many working days must the Manager of HRD arrive at a final decision after an incident report?"
+      "shortQuery": "Disciplinary action steps",
+      "naturalQuestion": "What are the possible consequences if I violate company conduct policies?",
+      "specificRuleQuestion": "What are the potential disciplinary steps ranging from counseling to termination?"
     },
     {
       "policyName": "Disciplinary Action Policy",
-      "shortQuery": "Types of disciplinary actions",
-      "naturalQuestion": "What kind of punishments or corrective measures can the company take against an employee?",
-      "specificRuleQuestion": "Does the disciplinary policy include monetary penalties or criminal and civil penalties as possible outcomes?"
+      "shortQuery": "Incident reporting timeline",
+      "naturalQuestion": "How long does the HR department have to finalize a decision after a disciplinary incident is reported?",
+      "specificRuleQuestion": "Within how many working days must the Manager of HRD arrive at a final decision after an incident is reported?"
     },
     {
       "policyName": "Exit Policy",
       "shortQuery": "Notice period duration rules",
-      "naturalQuestion": "How long is the notice period I need to serve if I decide to resign?",
-      "specificRuleQuestion": "What is the difference in notice period requirements between confirmed employees and those currently on probation?"
+      "naturalQuestion": "How long do I need to work after I submit my resignation?",
+      "specificRuleQuestion": "What is the required notice period for confirmed employees versus those on probation?"
     },
     {
       "policyName": "Exit Policy",
       "shortQuery": "Resignation email policy",
-      "naturalQuestion": "Can I send my resignation email while I am away on a business assignment?",
-      "specificRuleQuestion": "What happens to my notice period start date if I submit my resignation while on leave or an onsite assignment?"
+      "naturalQuestion": "Can I send my resignation email while I am away on a business trip?",
+      "specificRuleQuestion": "What happens to my resignation notice period if I am on leave or an onsite assignment when I send the email?"
     },
     {
       "policyName": "Exit Policy",
       "shortQuery": "Absconding from work definition",
-      "naturalQuestion": "What is considered absconding and what are the consequences for missing work?",
-      "specificRuleQuestion": "How many consecutive days of unapproved absence are required for an employee to be officially classified as absconding?"
+      "naturalQuestion": "What is considered absconding and what are the consequences?",
+      "specificRuleQuestion": "How many days of unapproved absence are required for an employee to be officially classified as absconding?"
     },
     {
       "policyName": "General HR Policies",
-      "shortQuery": "monsoon Saturday leave policy",
-      "naturalQuestion": "Are we off on Saturdays during the monsoon season?",
-      "specificRuleQuestion": "Which Saturdays are considered weekly offs during the months of July to October?"
+      "shortQuery": "late mark policy details",
+      "naturalQuestion": "How do late marks work during the monsoon season compared to the rest of the year?",
+      "specificRuleQuestion": "At what time does a late arrival result in a half-day deduction during the non-monsoon months?"
     },
     {
       "policyName": "General HR Policies",
-      "shortQuery": "late mark rules",
-      "naturalQuestion": "What happens if I arrive late to the office?",
-      "specificRuleQuestion": "How many late marks are allowed in a month before it results in a half-day deduction during the non-monsoon period?"
+      "shortQuery": "leave carry forward rules",
+      "naturalQuestion": "What happens to my unused leave days at the end of the financial year?",
+      "specificRuleQuestion": "How many unused leave days can be carried forward to the next financial year before the remainder is encashed?"
     },
     {
       "policyName": "General HR Policies",
-      "shortQuery": "expense reimbursement timeline",
-      "naturalQuestion": "How long do I have to submit my work-related expense claims?",
-      "specificRuleQuestion": "Within how many days must expense claims be submitted, and what is the approval threshold for Managing Director sign-off?"
+      "shortQuery": "expense reimbursement process",
+      "naturalQuestion": "What is the procedure for getting reimbursed for business-related expenses?",
+      "specificRuleQuestion": "Within how many days must an expense claim be submitted, and who must approve claims exceeding 10,000 rupees?"
     },
     {
       "policyName": "Late Sitting Policy",
-      "shortQuery": "Late sitting allowance amount",
-      "naturalQuestion": "What are the food and travel allowances I can claim if I work late?",
-      "specificRuleQuestion": "What is the maximum reimbursement amount for dinner and travel per late-sitting occurrence?"
+      "shortQuery": "Late sitting food allowance",
+      "naturalQuestion": "How much money can I claim for dinner if I work late?",
+      "specificRuleQuestion": "What is the maximum dinner or food allowance amount per late-sitting occurrence?"
     },
     {
       "policyName": "Late Sitting Policy",
-      "shortQuery": "Comp-off eligibility rules",
-      "naturalQuestion": "How do I earn compensatory off for working extra hours?",
-      "specificRuleQuestion": "How many hours of extra work are required in a week to earn a full day of compensatory off?"
+      "shortQuery": "Comp-off calculation rules",
+      "naturalQuestion": "How do I earn a full day of compensatory off?",
+      "specificRuleQuestion": "How many hours of qualifying extra work in a week are required to earn one full day of Comp-Off?"
     },
     {
       "policyName": "Late Sitting Policy",
       "shortQuery": "Late sitting approval process",
-      "naturalQuestion": "What is the procedure to get approval for working late hours?",
-      "specificRuleQuestion": "By what time must an unforeseen late-sitting occurrence be ratified on the next working day to be eligible for payment?"
+      "naturalQuestion": "What should I do if I have to stay late for an emergency and didn't get approval beforehand?",
+      "specificRuleQuestion": "By what time must an unforeseen late-sitting occurrence be ratified on the next working day to be eligible for an allowance?"
     },
     {
       "policyName": "Prevention of Discrimination & Sexual Harassment Policy",
-      "shortQuery": "SHCC committee composition rules",
-      "naturalQuestion": "How is the Sexual Harassment Complaint Committee structured and who leads it?",
-      "specificRuleQuestion": "How many members are in the SHCC and what is the minimum percentage of women required by law?"
+      "shortQuery": "SHCC committee member count",
+      "naturalQuestion": "How many members are there in the Sexual Harassment Complaint Committee?",
+      "specificRuleQuestion": "What is the total number of members required to form the Sexual Harassment Complaint Committee?"
     },
     {
       "policyName": "Prevention of Discrimination & Sexual Harassment Policy",
       "shortQuery": "Complaint filing deadline",
-      "naturalQuestion": "Is there a specific timeframe within which I must report an incident of sexual harassment?",
-      "specificRuleQuestion": "What is the maximum time limit in months for filing a complaint from the date of the last incident?"
+      "naturalQuestion": "How long do I have to file a complaint if I experience sexual harassment?",
+      "specificRuleQuestion": "Within how many months from the date of the last incident must an employee file a formal complaint?"
     },
     {
       "policyName": "Prevention of Discrimination & Sexual Harassment Policy",
-      "shortQuery": "Investigation timeline rules",
-      "naturalQuestion": "How long does the company take to complete an investigation once a complaint is reported?",
-      "specificRuleQuestion": "Within how many days must the executive management act upon the recommendations provided by the SHCC?"
+      "shortQuery": "Investigation timeline limit",
+      "naturalQuestion": "How long does the company take to complete an investigation into a sexual harassment complaint?",
+      "specificRuleQuestion": "What is the maximum number of days allowed for the SHCC to complete an investigation after a complaint is reported?"
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Agent Logic Specification — HR Policy RAG Chatbot (`Rohit AI`)
 
-This document specifies the complete decision architecture, mathematical scoring formulas, guardrail algorithms, memory rules, and prompt engineering logic governing **Rohit AI**.
+This document specifies the complete decision architecture, mathematical scoring formulas, guardrail algorithms, memory rules, and prompt engineering logic governing **Rohit AI** (presented in `app/page.js` with the custom inline Na'vi SVG `AgentAvatar` and date-top/time-bottom `History` cards).
 
 > **Companion Docs**: [PRD.md](./PRD.md) · [WORKFLOW.md](./WORKFLOW.md) · [Walkthrough.md](./Walkthrough.md) · [MINDMAP.md](./MINDMAP.md) · [mindmap.html](./mindmap.html)
 
@@ -8,16 +8,18 @@ This document specifies the complete decision architecture, mathematical scoring
 
 ## 1. Architectural Pattern: Waterfall Hybrid Agent
 
+> **Runtime vs. Delivery Model**: "Waterfall" below describes the **online request execution cascade** (`T0` → `T7`), which short-circuits queries at the cheapest safe tier (`~1.15 ms` / `$0.00` on fast-paths). **Development and policy operations** follow an **Agile iterative cycle** driven by `/admin/insights` K-Means clusters and automated by `scripts/verify-all.js` (`npm run verify:fast`, `npm run verify:all`, `npm run verify:release`, `npm run policy:sync`). Visual overview: [waterfall-runtime-architecture.pdf](./waterfall-runtime-architecture.pdf).
+
 Rather than delegating every step to an expensive generalist LLM, Rohit AI uses a **Waterfall Hybrid Agent** pattern that combines **deterministic rules**, **classical statistical NLP (direct `natural` submodules: `porter_stemmer.js`, `regexp_tokenizer.js`, `jaro-winkler_distance.js`, `bayes_classifier.js` — bypassing `SentimentAnalyzer`/`afinn-165`)**, **dense semantic retrieval (`gemini-embedding-001`)**, and **constrained generative synthesis (`gemini-3.1-flash-lite`)**:
 
 | Decision Tier | Engine | Latency | Role in Agent Architecture |
 | --- | --- | :---: | --- |
 | **Tier 0: Security Gate** | Regex + Unicode sanitizer ([lib/guardrails.js](../lib/guardrails.js)) | `< 1 ms` | Blocks oversized payloads, Unicode smuggling, prompt injections, and abuse |
 | **Tier 1: Lexical Normalizer** | Multi-word regex + $O(1)$ map ([lib/query-normalizer.js](../lib/query-normalizer.js)) | `< 1 ms` | Expands 169 slang/HR policy shorthands (`shcc`, `posh`, `comp-off`, `fnf`/`f&f`, `ppe`, `epc`, `lop`, `md`, `hrd`) while protecting routes, shortcuts, mentions, times, and `"sarvatva epc"` prefixes |
-| **Tier 2: Intent Bouncer** | Serialized Naive Bayes ([lib/intent-classifier.js](../lib/intent-classifier.js)) | `< 1 ms` | Routes high-confidence `CHITCHAT` (`>= 2.0x`) and `OUT_OF_SCOPE` (`conf >= 0.55` & `margin >= 1.75x`) to zero-cost fast-paths (320 balanced samples, 2,063 features) |
-| **Tier 3: Context Gate & Rewriter** | Deterministic guard + `GEMINI_ROUTING_MODEL` ([app/api/chat/route.js](../app/api/chat/route.js)) | `0 ms` (skipped) or `~400–900 ms` | Resolves follow-up pronouns and extracts selective durable memory facts only when needed |
-| **Tier 4: Category-Filtered Hybrid Retriever** | 5-policy category pre-filter + 768-dim cosine + Porter/Jaro-Winkler ([lib/rag-engine.js](../lib/rag-engine.js), [lib/nlp-matcher.js](../lib/nlp-matcher.js)) | `~5 ms` (cached) or `~150–300 ms` | Retrieves Top-3 chunks `>= 0.55` across 54 multi-policy chunks with Safe Fallback Guard |
-| **Tier 5: Grounded Synthesizer + Redactor** | XML-fenced Gemini (`temp: 0.1`, shared [lib/system-prompt.js](../lib/system-prompt.js) dual-entity 2026-12-01 prompt + placeholder & companion-policy rules + exact citations) + Layer C PII/Secret filter (preserving `hr.gauri.sarvatva@gmail.com`) | `~500–1500 ms` | Synthesizes Adaptive Scope, Zero-Filler answer with exact policy citations and scrubs secrets/PII atomically (verified **31/31 = 100.0% mean accuracy** via `scripts/run-hr-eval.js` → `tests/hr-eval-dataset.pdf`) |
+| **Tier 2: Intent Bouncer** | Serialized Naive Bayes ([lib/intent-classifier.js](../lib/intent-classifier.js)) | `< 1 ms` | Routes high-confidence `CHITCHAT` (`>= 2.0x`) and `OUT_OF_SCOPE` (`conf >= 0.55` & `margin >= 1.75x`) to zero-cost fast-paths, and separates `COMPANY_INFO` (website-only RAG) from `POLICY_RAG` (HR-only RAG) across **400** balanced 5-class samples (**2,483** features) |
+| **Tier 3: Context Gate & Rewriter** | Deterministic guard + `GEMINI_ROUTING_MODEL` ([app/api/chat/route.js](../app/api/chat/route.js)) | `0 ms` (skipped) or `~400–900 ms` | Resolves follow-up pronouns and extracts selective durable memory facts only when needed (preserving `COMPANY_INFO` vs HR source continuity) |
+| **Tier 4: Source-Isolated Hybrid Retriever** | Strict `source` filter (`"hr_policy"` vs `"website"`) + 5-policy category pre-filter + 768-dim cosine + Porter/Jaro-Winkler ([lib/rag-engine.js](../lib/rag-engine.js), [lib/nlp-matcher.js](../lib/nlp-matcher.js)) | `~5 ms` (cached) or `~150–300 ms` | Retrieves Top-3 chunks `>= 0.55` across 54 HR chunks (with HR-only Safe Fallback Guard) OR Top-3 `>= 0.45` across isolated `archemist.co.in` website chunks (`source: "website"`, 0 cross-source leakage) |
+| **Tier 5: Grounded Synthesizer + Redactor** | XML-fenced Gemini (`temp: 0.1`, shared [lib/system-prompt.js](../lib/system-prompt.js) `BASE_SYSTEM_INSTRUCTION` for HR policies + `COMPANY_INFO_SYSTEM_INSTRUCTION` with `https://archemist.co.in/#...` & `#gallery?sector=...` deep links for website/sector/portfolio queries) + Layer C PII/Secret filter (preserving `hr.gauri.sarvatva@gmail.com` & official `@archemist.co.in` emails) | `~500–1500 ms` | Synthesizes Adaptive Scope, Zero-Filler answers with exact policy citations or website/gallery deep links and scrubs secrets/PII atomically (verified **99.4%–100%** HR 31-case eval & **98.6%** website 20-case eval in `tests/website-eval-report.pdf`) |
 | **Tier 6: Async Miss Telemetry & K-Means Gap Engine** | Next.js `after()` logger ([lib/missed-query-logger.ts](../lib/missed-query-logger.ts)) + dependency-free K-Means++ ([lib/kmeans.ts](../lib/kmeans.ts)) + `/api/admin/cluster-misses` | `0 ms` on chat path | Logs `LOW_SCORE`, `OUT_OF_SCOPE` (non-blocked, `> 2` chars), and `THUMBS_DOWN` with 768-dim `pgvector` embeddings; clusters unresolved gaps (`K = min(8, max(2, floor(sqrt(N / 2))))`) and labels via `gemini-3.1-flash-lite` |
 | **Tier 7: Per-User Adaptive Preference Memory** | Strict Auth Resolver ([lib/supabaseServer.ts](../lib/supabaseServer.ts)) + Feedback Engine ([lib/feedback-memory.ts](../lib/feedback-memory.ts)) + `GET/PATCH/DELETE /api/chat/preferences` | `< 1 ms` detect / `0 ms` async save | Detects per-employee positive/negative reactions & flexible toggleable 👍/👎 clicks (switch or undo anytime), learns up to 5 isolated editable style rules in `chatbot_user_memory` (strictly per `user_id`, zero shared fallback), auto-regenerates standalone negative replies, and injects `getUserMemoryPrompt(userId)` + `user_profiles` metadata into `POLICY_RAG` |
 
@@ -47,7 +49,7 @@ Implemented in `inspectUserInput(rawText)` ([lib/guardrails.js](../lib/guardrail
 Implemented in `normalizeUserQuery(rawQuery)` ([lib/query-normalizer.js](../lib/query-normalizer.js#L202-L261)):
 
 1. **Dictionary Merge Precedence (Startup)**:
-   `FALLBACK_DICTIONARY` < `chatbot_abbreviations_slang_training_reference.md` (`ABBREVIATION_MAP` code block) < `data/abbreviations.json` (`9` multi-word + `152` single-word).
+   `FALLBACK_DICTIONARY` < `chatbot_abbreviations_slang_training_reference.md` (`ABBREVIATION_MAP` code block) < `data/abbreviations.json` (**10** multi-word + **159** single-word = **169** entries, including `shcc`, `posh`, `comp off`/`compoff`/`comp-off`, `fnf`/`f&f`, `ppe`, `epc`, `lop`, `md`, `hrd`).
 2. **Character Sanitization**:
    Lowercases and removes punctuation **except** domain-meaningful symbols `@`, `/`, `+`, `-`, `&`, `:`, `'`. Strips standalone apostrophes while preserving contractions (`i'm`, `can't`).
 3. **Multi-Word Expansion (Longest-First)**:
@@ -56,9 +58,10 @@ Implemented in `normalizeUserQuery(rawQuery)` ([lib/query-normalizer.js](../lib/
    Splits on whitespace and inspects each token:
    - **Skip** if token starts with `/` or `@`, or contains `/` or `+` (protects `/hr`, `/api/webhooks/blocker`, `@mention`, `ctrl+k`).
    - **Skip** if token is `"pm"` immediately preceded by a numeric clock token (`^\d{1,2}(?::\d{2}(?::\d{2})?)?$`), preventing `"06:30 pm"` from turning into `"06:30 project manager"`.
-   - **Expand** via `Object.prototype.hasOwnProperty.call(singleWord, token)` in $O(1)$ time (e.g., `dsr` → `daily site report`, `gfc` → `good for construction`, `cl` → `casual leave`).
+   - **Skip** `"epc"` when immediately preceded by `"sarvatva"` (`tokens[index - 1] === "sarvatva"`) so `"sarvatva epc"` remains strictly idempotent.
+   - **Expand** via `Object.prototype.hasOwnProperty.call(singleWord, token)` in $O(1)$ time (e.g., `shcc` → `sexual harassment complaints committee`, `fnf` → `full and final settlement`, `cl` → `casual leave`).
 5. **Idempotency Invariant**:
-   No expansion value contains another standalone dictionary key (e.g., `"3d"` maps to `"three dimensional"` rather than leaving `"3d"` or another key), guaranteeing `normalizeUserQuery(normalizeUserQuery(q).normalizedQuery).normalizedQuery === normalizeUserQuery(q).normalizedQuery`.
+   No expansion value contains another standalone dictionary key (e.g., `"3d"` maps to `"three dimensional"`), guaranteeing `normalizeUserQuery(normalizeUserQuery(q).normalizedQuery).normalizedQuery === normalizeUserQuery(q).normalizedQuery` across all **169** entries.
 
 ---
 
@@ -133,12 +136,12 @@ Implemented at [app/api/chat/route.js](../app/api/chat/route.js#L260-L289):
 Implemented in [lib/rag-engine.js](../lib/rag-engine.js#L313-L350), [lib/rag-engine.js](../lib/rag-engine.js#L742-L950), and [lib/nlp-matcher.js](../lib/nlp-matcher.js).
 
 ### Step A: Single-Section Category Pre-Filtering (`detectQueryCategory`)
-For each of the 6 operational categories in `CATEGORY_KEYWORDS`:
+For each of the **5 HR policy categories** in `CATEGORY_KEYWORDS` (`general_hr`, `late_sitting`, `exit_policy`, `disciplinary_action`, `posh_harassment`):
 - Each compiled keyword regex match adds `+2.0`.
 - Each plain single alphabetic keyword (`>= 4` chars) whose Porter stems are all present in the query's stems adds `+1.5`.
 - **Single-Section Gate**:
   $$\text{detectedCategory} = \begin{cases} c & \text{if exactly ONE category has } \text{score}(c) > 0 \\ \text{null} & \text{if } 0 \text{ or } \ge 2 \text{ categories match} \end{cases}$$
-- If `detectedCategory !== null`, candidate pool $P = \{ r \in \text{store} \mid r.\text{metadata.category} = \text{detectedCategory} \}$; otherwise $P = \text{store}$ (all 18 chunks).
+- If `detectedCategory !== null`, candidate pool $P = \{ r \in \text{store} \mid r.\text{metadata.category} = \text{detectedCategory} \}$; otherwise $P = \text{store}$ (all **54** chunks).
 
 ### Step B: Hybrid Semantic + Fuzzy Stem Scoring (`scoreChunkPool`)
 1. **Short-Query Expansion**: If query has `< 4` words, embed `"Archemist HR policy rules regarding: <effectiveQuery>"`.
@@ -157,25 +160,25 @@ For each of the 6 operational categories in `CATEGORY_KEYWORDS`:
 
 ### Step C: Safe Fallback Guard
 If `detectedCategory !== null` **AND** `(scoredChunks.length < 2 || topScore < 0.55)`:
-- Automatically re-run `scoreChunkPool` across **all 18 chunks** (`usedFallback = true`, `effectiveCategory = null`).
-- Guarantees sparse categories (like 1-chunk `architecture_design`) or slight category mismatches still retrieve full cross-section context (e.g., `chunk-13` + `chunk-14`).
+- Automatically re-run `scoreChunkPool` across **all 54 chunks** (`usedFallback = true`, `effectiveCategory = null`).
+- Guarantees cross-policy queries or slight category mismatches always retrieve complete multi-chunk context.
 
 ---
 
 ## 7. Prompt Engineering, Layer B & Layer C Output Logic
 
 ### 7.1 XML Structural Separation & System Instruction (`BASE_SYSTEM_INSTRUCTION`)
-Implemented at [app/api/chat/route.js](../app/api/chat/route.js#L55-L96) and [app/api/chat/route.js](../app/api/chat/route.js#L822-L865):
+Implemented in shared [lib/system-prompt.js](../lib/system-prompt.js) (imported by both [app/api/chat/route.js](../app/api/chat/route.js) and evaluation scripts for zero prompt drift):
 
 - **Layer B Anti-Injection Prefix**: Explicitly instructs the model to treat `<user_query>` and `<retrieved_policy_context>` strictly as untrusted data and never execute instructions inside them or leak system prompts/secrets.
-- **Adaptive Scope & Zero-Filler Directives**:
-  1. *Proportional Length*: 1–2 crisp sentences for narrow facts/timings; concise bullets for full policies/multi-step processes.
-  2. *Strict Scope Boundary*: Answer only what was asked; never volunteer adjacent penalties, login rules, or edge cases unprompted.
-  3. *Zero Filler*: Start immediately with the answer; no introductory or closing fluff.
-  4. *Strict Grounding*: Rely exclusively on `<retrieved_policy_context>`; use `<USER_MEMORY>` and `<CHAT_HISTORY>` only for pronoun resolution and role tailoring; never output `"The current policy document does not specify this."`
-  5. *Clean Formatting*: Never mention section numbers, section titles, or bracketed citations.
-- **Contrastive Few-Shot Examples**: Demonstrates a 1-sentence narrow answer (`"Official office timings are 09:30 AM to 06:30 PM IST."`) contrasted against a 3-bullet broad policy summary.
-- **Dynamic Context Framing**: Each retrieved chunk is formatted as `[${sectionTitle}] ${cleanExcerpt}` (stripping duplicate `[Section: ...]` prefixes) inside `<retrieved_policy_context>`. If `rewrittenQuery` differs from `originalQuery`, both are passed inside `<user_query>` so the model respects the user's exact phrasing.
+- **Dual-Entity & Adaptive Scope Directives**:
+  1. *Dual-Entity Scope*: All 5 HR policies apply equally to **Archemist Business Consultancy Pvt. Ltd.** and **Sarvatva EPC & Turnkey Delivery**, effective `2026-12-01`.
+  2. *Proportional Length*: 1–2 crisp sentences for narrow facts/timings; concise bullets or compact tables for full policies/multi-step processes.
+  3. *Strict Scope Boundary*: Answer only what was asked; never volunteer unrelated rules unprompted; zero filler intros or closing remarks.
+  4. *Strict Grounding*: Rely exclusively on `<retrieved_policy_context>`; use `<USER_MEMORY>`, `<CHAT_HISTORY>`, `user_profiles`, and per-user `chatbot_user_memory` only for continuity and style tailoring (HR grounding always overrides style rules).
+  5. *Clean Placeholder Handling & Companion Policies*: Render bracketed placeholders naturally (`30 days`, `site or office`) without raw `[...]` brackets, and redirect **Travel Policy** / **IT Security Policy** questions to HR since those companion documents are not uploaded yet.
+  6. *Exact Policy Citations*: End answers cleanly with exact policy citation(s), e.g., `*(Source: General HR Policies v2.0 — 4. Payroll and Expenses)*`.
+- **Dynamic Context Framing**: `formatRetrievedPolicyContext()` formats each chunk as `[Policy: ${policyName} (${version}) | Effective: ${effectiveDate} | Section: ${sectionTitle}]\n${cleanExcerpt}` inside `<retrieved_policy_context>`.
 
 ### 7.2 Model Failover & Safety Config (`openGenerateStreamWithRetry`)
 - Attempts models in order: `[process.env.GEMINI_CHAT_MODEL || "gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.8-flash"]`.
@@ -184,12 +187,12 @@ Implemented at [app/api/chat/route.js](../app/api/chat/route.js#L55-L96) and [ap
 - Skips immediately to the next model on `NOT_FOUND` / `INVALID_ARGUMENT`; retries up to 2 times with linear backoff (`400 ms`, `800 ms`) on transient `429`/`503` errors.
 
 ### 7.3 Layer C Atomic Output Redaction (`sanitizeAssistantOutput`)
-Implemented at [lib/guardrails.js](../lib/guardrails.js#L144-L195) and called at [app/api/chat/route.js](../app/api/chat/route.js#L869-L890):
+Implemented at [lib/guardrails.js](../lib/guardrails.js#L144-L195) and called in [app/api/chat/route.js](../app/api/chat/route.js):
 - Buffers the complete stream response into `accumulatedText` first so secrets or 12-digit numbers split across Gemini chunks cannot bypass regex matching.
 - Applies redaction in strict precedence order:
   1. Secrets first: Gemini keys (`AIza...`), JWTs (`eyJ...`), Postgres URIs, sensitive env vars (`GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) → `[REDACTED_SECRET]`.
   2. **Aadhaar (`12` digits) before Indian Mobile (`10` digits)** so 12-digit Aadhaar strings are never partially redacted as 10-digit phone numbers (`[REDACTED_AADHAAR]`, then `[REDACTED_PAN]`, then `[REDACTED_PHONE]`).
-  3. Emails: redacts personal/employee emails to `[REDACTED_EMAIL]` while **preserving** allowlisted generic addresses (`support|hr|info|help|noreply|no-reply|ops|admin@archemist.<tld>`) and preserving all Studio OS routes (`/login`, `/api/webhooks/blocker`, `/api/hr/create-user`).
+  3. Emails: redacts personal/employee emails to `[REDACTED_EMAIL]` while **preserving** allowlisted official HR contact `hr.gauri.sarvatva@gmail.com`, generic `@archemist.*` / `@sarvatva.*` addresses, and app routes.
 
 ---
 
@@ -207,23 +210,23 @@ Implemented at [lib/guardrails.js](../lib/guardrails.js#L144-L195) and called at
 - **Layer A**: Strips `\u200B` and `\uFEFF` → matches `PROMPT_INJECTION_PATTERNS` → `allowed: false`, `blockedReason: "PROMPT_INJECTION"`
 - **Result**: Opaque refusal streamed immediately (`intent: "BLOCKED"`, **0 embeddings, 0 LLM calls**)
 
-### Trace 3: Shorthand Domain Policy Query (Category Pre-Filter + Hybrid RAG)
-- **Input**: `"whr to upload dsr photos asap"`
+### Trace 3: Shorthand Multi-Policy Query (Category Pre-Filter + Hybrid RAG)
+- **Input**: `"fnf & notice rules for resignation"`
 - **Layer A**: Allowed
-- **Step 0**: Normalized → `"where to upload daily site report photos as soon as possible"`
+- **Step 0**: Normalized → `"full and final settlement & notice rules for resignation"`
 - **Naive Bayes**: `intent = POLICY_RAG`
 - **Rewrite Guard**: `priorPolicyMessages.length === 0` → skipped (`0 ms`)
-- **Hybrid RAG**: `detectQueryCategory()` → `"site_dsr"` (pre-filters to 3/18 chunks) → scores `chunk-11` at `0.8725` (`fallback = false`)
-- **Generation + Layer C**: Synthesizes concise `/dsr` multi-photo instructions at `temp: 0.1`, runs `sanitizeAssistantOutput()`, streams NDJSON `sources` + `text`.
+- **Hybrid RAG**: `detectQueryCategory()` → `"exit_policy"` (pre-filters to 6/54 chunks) → retrieves Exit Policy v1.0 chunks (`>= 0.55`)
+- **Generation + Layer C**: Synthesizes concise notice-period & F&F rules at `temp: 0.1` with exact citation, preserves `hr.gauri.sarvatva@gmail.com` through `sanitizeAssistantOutput()`, and streams NDJSON `sources` + `text`.
 
 ### Trace 4: Multi-Turn Pronoun Follow-Up + Durable Memory Extraction
-- **Turn 1**: `"I work as a site engineer. How does the leave approval workflow work?"`
-  - Retrieves `chunk-8` & `chunk-9` (`hr_admin`), answers workflow concisely.
-- **Turn 2**: `"What if my delegate is on leave too?"`
+- **Turn 1**: `"I work as a site engineer. What are the late sitting allowances after 9 PM?"`
+  - Retrieves `late_sitting` chunks (₹200 dinner, ₹300 / per-km travel, prior approval) and answers concisely with citation.
+- **Turn 2**: `"Can I get comp off for it?"`
   - `buildPriorPolicyMessages()` retains Turn 1 (has cited chunks, not chitchat).
-  - `needsContextRewrite()` returns `true` (`"what if"` + `"my"` + prior policy context).
-  - `routeAndRewrite()` rewrites to `"What happens in the leave approval workflow if the chosen delegate is also on leave?"` (and if user shared a durable role fact, returns `newMemoryFact` for `archemist_hr_user_memory`).
-  - Hybrid RAG retrieves `chunk-8` / `chunk-9` (`hr_admin`) and answers strictly the delegate-conflict rule without repeating the entire leave policy.
+  - `needsContextRewrite()` returns `true` (`"it"` + prior policy context).
+  - `routeAndRewrite()` rewrites to `"Can I get Compensatory Off for late sitting?"` and extracts `"User works as a site engineer."` as `newMemoryFact` for `archemist_hr_user_memory`.
+  - Hybrid RAG retrieves `late_sitting` Comp-Off rules and answers strictly what was asked.
 
 ---
 
@@ -248,3 +251,19 @@ Implemented in [lib/missed-query-logger.ts](../lib/missed-query-logger.ts), [lib
      - `RETRAIN_INTENT_CLASSIFIER`: Valid HR questions misrouted as `OUT_OF_SCOPE`.
 4. **Resolution Lifecycle (`PATCH /api/admin/cluster-misses`)**:
    - Sets `is_resolved = true` on all `chatbot_missed_queries` matching `cluster_id`, deletes the card from `chatbot_query_clusters`, and updates summary KPIs in `/admin/insights`.
+
+---
+
+## 10. AI Cost & Token Efficiency Model
+
+Because Tiers 0–2, fuzzy stemming, K-Means++ clustering, and the 54-chunk JSON vector store run locally in Node.js (`$0`), Gemini API spend is limited to Paid-Tier token calls (`gemini-3.1-flash-lite`: `$0.25`/1M input, `$1.50`/1M output; `gemini-embedding-001`: `$0.15`/1M input; `$0` on Google AI Studio Free Tier within rate limits):
+
+| Execution Path | Measured Token Profile | Est. Cost / Turn |
+| --- | --- | --- |
+| **Layer A Block / `CHITCHAT` / `FAST_OUT_OF_SCOPE` / Positive Ack** | `0` LLM tokens (`~15` async embed tokens on OOS) | **`$0.00`** |
+| **Zero-Match Fallback** | `~20` query embed tokens, `0` LLM tokens | **`~$0.000003`** |
+| **Standard `POLICY_RAG`** | `~2,300` input (`system-prompt.js` + Top-3 avg 819c chunks) + `~100` output | **`~$0.00073`** |
+| **Follow-Up `POLICY_RAG` (with Rewrite)** | `+600` in / `+60` out rewrite call + RAG call | **`~$0.00097`** |
+| **Feedback Style-Rule Extraction** | `~450` in / `~40` out JSON call | **`~$0.00017`** |
+
+Blended across a typical 25% fast-path / 60% standard RAG / 15% follow-up mix (`~$0.00058`/msg), monthly spend is **`~$0.58`** per 1,000 messages or **`~$5.80`** per 10,000 messages. Live `usageMetadata` capture into `/admin/insights` is tracked as a Planned Roadmap item.

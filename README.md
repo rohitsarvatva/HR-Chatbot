@@ -26,7 +26,7 @@ The chatbot makes HR information fast and clear across working hours, monsoon vs
 
 ## Features
 
-- Embeddable floating website chatbot popover anchored to the bottom-right corner with a circular avatar launcher.
+- Embeddable floating website chatbot popover anchored to the bottom-right corner with a circular Na'vi SVG `AgentAvatar` launcher and header portrait.
 - Two-tab popover navigation (`Chat` and `History`, without any `Voice` tab).
 - Clean customer-facing answers without displaying internal chunk IDs, match scores, or section citations in the UI.
 - Preset quick questions for common HR topics.
@@ -40,7 +40,7 @@ The chatbot makes HR information fast and clear across working hours, monsoon vs
 - Sub-millisecond server-side Naive Bayes intent classification (`POLICY_RAG`, `CHITCHAT`, `DB_LOOKUP`, `OUT_OF_SCOPE`) with a `CHITCHAT` fast-path that bypasses embeddings and vector search.
 - Standalone follow-up query rewriting with the configured `GEMINI_ROUTING_MODEL` or `GEMINI_CHAT_MODEL` (gated by a deterministic rewrite guard).
 - Browser-persistent selective user memory (`archemist_hr_user_memory`).
-- Individual chat deletion (trash icon on every History card), `Clear All`, and `+ New Chat` controls in the `History` tab.
+- `History` tab conversation cards showing the formatted date at the top (instead of repeating `"Rohit:"`), message preview in the middle, and formatted time at the bottom (with `Current` indicator on the active session), plus individual chat deletion (trash icon on every card), `Clear All`, and `+ New Chat` controls.
 - Non-blocking missed-query logging (`LOW_SCORE` — including both low-retrieval `< 0.35` / zero-match misses and post-LLM missing-policy fallback replies — `OUT_OF_SCOPE`, and `THUMBS_DOWN`) with async 768-dim `gemini-embedding-001` vector generation into Supabase `chatbot_missed_queries`, subtle thumbs-up/thumbs-down feedback buttons on assistant messages (`/api/chat/feedback`), dependency-free K-Means++ clustering with `gemini-3.1-flash-lite` topic labeling (`/api/admin/cluster-misses`), and an Admin **Policy Gaps** dashboard (`/admin/insights`).
 - Per-user adaptive preference & feedback memory (`lib/feedback-memory.ts`, `chatbot_user_memory` with RLS, `/api/chat/preferences`, and a **"My Preferences"** drawer in the chat header) strictly isolated per authenticated employee `user_id` (Supabase Auth JWT / verified `user_profiles` / owned `chatbot_sessions`, zero shared fallback), learning up to 5 personal response-style rules from natural reactions and thumbs-up/down clicks while automatically regenerating standalone negative replies.
 
@@ -69,7 +69,8 @@ The chatbot makes HR information fast and clear across working hours, monsoon vs
 - `natural` (`^8.2.6`, isolated server-side via `serverExternalPackages` and imported strictly via direct submodules — `porter_stemmer.js`, `regexp_tokenizer.js`, `jaro-winkler_distance.js`, `bayes_classifier.js` — in `lib/nlp-matcher.js`, `lib/intent-features.js`, `lib/intent-classifier.js`, and `scripts/train-intent.js` to bypass `SentimentAnalyzer` / `afinn-165` on Vercel serverless and reduce cold-start latency)
 - Multi-policy section-aware indexer (`scripts/build-index.js`) scanning all `.docx` and `.pdf` policy files in `private-docs/` (ignoring legacy `archemist-studio-os-policy.pdf`), preserving tabular rows (Monsoon vs. Non-Monsoon late-mark table, Disciplinary Procedure table, Appendix A SHCC member table), splitting only sections `> 1,200` characters with ~150-character overlap, attaching `{ policy_name, version, effective_date: "2026-12-01", applicable_entities, category, sectionTitle, docVersion, sourceFile }`, and writing **54 chunks** with 768-dim `gemini-embedding-001` embeddings to `data/vector-store.json`
 - Step 0 Query Normalizer (`lib/query-normalizer.js` + `data/abbreviations.json`, **169 entries**: `10` multi-word + `159` single-word) expanding HR/policy shorthands (`shcc`, `posh`, `comp off` / `compoff` / `comp-off`, `fnf` / `f&f`, `ppe`, `epc`, `lop`, `md`, `hrd`) with strict idempotency and entity-prefix protection
-- Auto-generated Naive Bayes training pipeline (`scripts/generate-intent-data.js` using curated multi-policy queries + batched `gemini-3.1-flash-lite` structured JSON generation across all 5 policies + `scripts/train-intent.js`) producing a balanced **320-sample** 4-class dataset (`data/intent-dataset.json`: **80 samples each** across `POLICY_RAG`, `CHITCHAT`, `DB_LOOKUP`, `OUT_OF_SCOPE`) and a serialized unigram + bigram Porter-stemmed `natural.BayesClassifier` model (`data/intent-model.json`, **2,063 learned features**)
+- Auto-generated Naive Bayes training pipeline (`scripts/generate-intent-data.js` using curated multi-policy + company website queries and batched `gemini-3.1-flash-lite` structured JSON generation + `scripts/train-intent.js`) producing a balanced **400-sample** 5-class dataset (`data/intent-dataset.json`: **80 samples each** across `POLICY_RAG`, `COMPANY_INFO`, `CHITCHAT`, `DB_LOOKUP`, `OUT_OF_SCOPE`) and a serialized unigram + bigram Porter-stemmed `natural.BayesClassifier` model (`data/intent-model.json`, **2,483 learned features**)
+- Isolated public website ingestion (`scripts/ingest-website.js`, `npm run ingest:website`): fetches `https://archemist.co.in/` once via Jina Reader (`Accept: text/plain`), cleans Markdown, maps scraped sections (`home`, `about`, `clients`, `careers`, `contact`) alongside structured hash-routed `sectors` (`#sectors`) and `projects` (`#gallery?sector=ALL` with `#gallery?sector=INDUSTRIAL|COMMERCIAL|INSTITUTIONAL|WORKPLACE%20%26%20RETAIL` deep links), chunks (`~1,500` chars / `200` overlap), embeds via 768-dim `gemini-embedding-001`, replaces only `metadata.source === "website"` chunks in `data/vector-store.json` (**6** website chunks + **54** preserved HR chunks = **60** total), and routes `COMPANY_INFO` strictly to website-only RAG with `COMPANY_INFO_SYSTEM_INSTRUCTION` and clickable gallery deep links
 - Shared `lib/intent-features.js` (`normalizeIntentText`, `extractIntentFeatures`) preserving stopwords so short greetings (`"hi"`, `"who are you"`, `"how are you"`) and personal pronouns (`"my attendance"`, `"my leave balance"`) retain discriminative unigram and bigram signals identically at training time and runtime
 - Runtime `lib/intent-classifier.js` restores `data/intent-model.json` once at server startup via `natural.BayesClassifier.restore(...)` (with in-memory fallback) and enforces confidence & margin guardrails (`>= 2.0x` for `CHITCHAT`, `confidence >= 0.55` AND `>= 1.75x` for `FAST_OUT_OF_SCOPE` deflection, `< 1.05` ambiguous default to `POLICY_RAG`)
 - `natural.WordTokenizer`, `natural.PorterStemmer` (precomputed `chunkStems` caching on vector-store load), and `natural.JaroWinklerDistance` (`>= 0.90` for stems `>= 4` chars, up to `+0.15` hybrid bonus)
@@ -107,32 +108,48 @@ HR Chatbot/
 │   ├── layout.js                               # Root layout
 │   └── page.js                                 # Embeddable floating chatbot popover UI (Chat & History tabs, thumbs-down feedback, Policy Gaps link)
 ├── data/
-│   ├── archemist-studio-os-policy.pdf
-│   ├── intent-dataset.json                     # Balanced 4-class intent training dataset generated from policy chunks
-│   ├── intent-model.json                       # Serialized natural.BayesClassifier unigram + bigram intent model
-│   └── vector-store.json                       # Pre-built chunks and embeddings
+│   ├── abbreviations.json                      # 169 shorthand/slang expansions (10 multi-word + 159 single-word)
+│   ├── chatbot_abbreviations_slang_training_reference.md
+│   ├── intent-dataset.json                     # Balanced 320-sample (80x4) 4-class intent dataset across all 5 policies
+│   ├── intent-model.json                       # Serialized natural.BayesClassifier unigram + bigram model (2,063 features)
+│   ├── policy-test-dataset.json                # 11-query end-to-end HR policy regression dataset
+│   └── vector-store.json                       # Pre-built 54 chunks & 768-dim embeddings across 5 HR policies
 ├── docs/
-│   ├── PRD.md                                  # Product Requirements Document (goals, personas, FR/NFRs, benchmarks, roadmap)
+│   ├── PRD.md                                  # Product Requirements Document (goals, personas, FR/NFRs, cost model, roadmap)
 │   ├── WORKFLOW.md                             # Offline indexing, intent training, online /api/chat, client UX & maintenance workflows
 │   ├── AGENT_LOGIC.md                          # Waterfall Hybrid Agent logic, math formulas, guardrails, memory & prompt spec
 │   ├── MINDMAP.md                              # Visual Mermaid & hierarchical architecture mindmap across all 8 pillars
 │   ├── mindmap.html                            # Standalone offline interactive HTML mindmap explorer (open directly in any browser)
-│   └── Walkthrough.md                          # Living end-to-end technical walkthrough (kept in sync with README.md and Brag.md)
+│   └── Walkthrough.md                          # Living end-to-end technical walkthrough (kept in sync across all 8 docs)
 ├── lib/
 │   ├── feedback-memory.ts                      # Per-user adaptive preference & feedback memory (detectAndProcessFeedback, getUserMemoryPrompt)
+│   ├── guardrails.js                           # 3-layer security, anti-injection & secret/Indian PII redaction middleware
 │   ├── intent-classifier.js                    # Server-side Naive Bayes intent router (restores data/intent-model.json)
 │   ├── intent-features.js                      # Shared Porter-stemmed unigram + bigram feature extractor
 │   ├── kmeans.ts                               # Dependency-free K-Means++ (Euclidean distance, max 50 iters) & pgvector parser
 │   ├── missed-query-logger.ts                  # Non-blocking async missed-query logger (0ms chat latency, auto 768-dim embedding)
 │   ├── nlp-matcher.js                          # Server-side Porter Stemmer & Jaro-Winkler fuzzy keyword matching
-│   ├── rag-engine.js                           # Chunking, embeddings, vector loading, and hybrid search
-│   └── supabaseServer.ts                       # Optional Supabase server client and employee lookup helpers
-├── private-docs/
-│   └── archemist-studio-os-policy.pdf
+│   ├── query-normalizer.js                     # Step 0 shorthand & slang expander (169 rules, 100% idempotent)
+│   ├── rag-engine.js                           # Table-preserving chunking, embeddings, vector loading, and 3-step hybrid search
+│   ├── supabaseServer.ts                       # Optional Supabase server client, strict auth resolver & profile helpers
+│   └── system-prompt.js                        # Shared dual-entity 2026-12-01 system instruction & context formatter
+├── private-docs/                               # 5 official HR policy .docx/.pdf source documents (effective 2026-12-01)
 ├── scripts/
-│   ├── build-index.js                          # Builds the vector store from the policy PDF
-│   ├── generate-intent-data.js                 # Auto-generates balanced intent training data from vector-store.json
-│   └── train-intent.js                         # Trains and serializes natural.BayesClassifier to data/intent-model.json
+│   ├── build-index.js                          # Builds 54-chunk vector store from the 5 HR policy documents
+│   ├── ingest-website.js                       # Fetches archemist.co.in once via Jina Reader + structured Sectors/Gallery chunks
+│   ├── generate-intent-data.js                 # Auto-generates balanced 400-sample 5-class intent dataset
+│   ├── train-intent.js                         # Trains and serializes natural.BayesClassifier to data/intent-model.json
+│   ├── run-hr-eval.js                          # Runs consolidated 31-case live HR evaluation suite (>= 95% gate)
+│   ├── run-website-eval.js                     # Runs 20-case live website evaluation & exports tests/website-eval-report.pdf
+│   ├── export-eval-pdf.js                      # Exports formatted 7-page HR evaluation report to tests/hr-eval-dataset.pdf
+│   └── verify-all.js                           # Agile Quality Gate runner (--fast, full >= 95% gate, --with-pdf, --offline)
+├── tests/
+│   ├── hr-eval-dataset.json                    # 31-case consolidated ground-truth HR evaluation dataset
+│   ├── hr-eval-results.json                    # Live end-to-end HR evaluation results
+│   ├── hr-eval-dataset.pdf                     # Formatted HR PDF evaluation report
+│   ├── website-eval-dataset.json               # 20-case ARCHEMIST website ground-truth evaluation dataset
+│   ├── website-eval-results.json               # Live 20-case website evaluation results (98.6% mean, 0 HR leaks)
+│   └── website-eval-report.pdf                 # Formatted 5-page ARCHEMIST website PDF evaluation report
 ├── .env.local                                  # Local secrets and optional model configuration
 ├── jsconfig.json                               # Path aliases
 ├── next.config.mjs                             # serverExternalPackages & data/ file tracing config
@@ -142,20 +159,15 @@ HR Chatbot/
 
 ## RAG Workflow
 
-1. A PDF containing the HR policy is supplied in `data/` or `private-docs/`.
-2. `scripts/build-index.js` extracts the PDF text.
-3. Custom logic normalizes PDF glyphs and identifies policy sections.
-4. The text is split into section-aware chunks of approximately 600-900 characters.
-5. Each chunk is embedded using Gemini's `gemini-embedding-001` model.
-6. Chunk metadata and 768-dimension vectors are saved to `data/vector-store.json`.
-7. The server loads and caches the vector store in memory.
-8. A user's question is expanded if it contains fewer than four words.
-9. The question is embedded and compared with stored chunks using cosine similarity.
-10. A Porter-stemmed and Jaro-Winkler fuzzy (`>= 0.90` for stems `>= 4` chars) keyword bonus of up to 15% is added to the semantic score using in-memory precomputed `chunkStems`.
-11. The system returns up to three chunks scoring at least 55%.
-12. If no chunk qualifies, the application states that the policy does not specify the answer.
-13. If chunks qualify, they are sent to the client and included in the Gemini prompt.
-14. Gemini streams a concise answer strictly grounded in those excerpts.
+1. The 5 official HR policy documents (`.docx` or `.pdf`) are placed in `private-docs/` (legacy `archemist-studio-os-policy.pdf` is ignored automatically).
+2. `scripts/build-index.js` extracts structured sections via zero-dependency `.docx` XML parsing (`zlib`) or `pdf-parse`, keeping pipe-delimited tables intact.
+3. Sections are split via section-aware chunking (`<= 1,200` chars, `~150` overlap) and tagged deterministically across 5 policy categories (`general_hr`, `late_sitting`, `exit_policy`, `disciplinary_action`, `posh_harassment`).
+4. Each of the **54 chunks** is embedded using `gemini-embedding-001` (`768` dims) and saved to `data/vector-store.json`.
+5. The server loads and caches the vector store, precomputed `chunkStems`, abbreviation map (`169` rules), and serialized Naive Bayes model (`2,063` features) in memory.
+6. Incoming queries pass Layer A input guardrails (`< 1ms`), Step 0 shorthand normalization, and Naive Bayes intent routing (`CHITCHAT >= 2.0x` and `OUT_OF_SCOPE conf >= 0.55 & margin >= 1.75x` exit at zero API cost).
+7. Policy questions (`< 4` words expanded with HR-policy context) run 3-step category-filtered hybrid retrieval: 768-dim cosine similarity + Porter/Jaro-Winkler (`>= 0.90`, `+0.15` cap) with a Safe Fallback Guard across all 54 chunks.
+8. Up to `Top-K = 3` chunks scoring `>= 0.55` are injected into the XML-fenced prompt; `0` matches short-circuit to a natural HR fallback without calling Gemini generation.
+9. `gemini-3.1-flash-lite` (`temperature: 0.1`, 3-model failover) generates a concise, policy-cited answer scrubbed atomically by Layer C PII/secret redaction before streaming to the client.
 
 ## Conversational Memory Workflow
 
@@ -200,10 +212,7 @@ npm install
 
 ## Build the Policy Vector Index
 
-Place the policy PDF at one of these paths:
-
-- `data/archemist-studio-os-policy.pdf`
-- `private-docs/archemist-studio-os-policy.pdf`
+Place the official HR policy `.docx` or `.pdf` files inside `private-docs/` (legacy `archemist-studio-os-policy.pdf` is automatically skipped).
 
 Then run:
 
@@ -211,9 +220,9 @@ Then run:
 npm run build:index
 ```
 
-This extracts text, creates section-aware chunks, generates Gemini embeddings, and writes `data/vector-store.json`.
+This extracts structured sections and tables, builds section-aware chunks (`<= 1,200` chars, `~150` overlap), generates 768-dim `gemini-embedding-001` vectors, and writes `data/vector-store.json` (**54 chunks** across the 5 policies).
 
-The index should be rebuilt whenever the source policy PDF changes.
+The index should be rebuilt whenever any source policy document changes.
 
 ## Generate & Train the Intent Classifier (Part 3)
 
@@ -224,8 +233,8 @@ npm run intent:generate
 npm run intent:train
 ```
 
-- `npm run intent:generate` reads all chunks in `data/vector-store.json`, generates 3 employee questions per chunk using `gemini-3.1-flash-lite`, balances 36 samples across `POLICY_RAG`, `CHITCHAT`, `DB_LOOKUP`, and `OUT_OF_SCOPE`, and writes `data/intent-dataset.json`.
-- `npm run intent:train` extracts shared unigram + bigram Porter-stemmed features via `lib/intent-features.js`, trains `natural.BayesClassifier`, writes `data/intent-model.json`, and prints a per-class vocabulary summary table.
+- `npm run intent:generate` reads all 54 chunks grouped across the 5 policies in `data/vector-store.json`, combines curated utterances with batched `gemini-3.1-flash-lite` structured JSON generation, balances **80 samples per class (320 total)** across `POLICY_RAG`, `CHITCHAT`, `DB_LOOKUP`, and `OUT_OF_SCOPE`, and writes `data/intent-dataset.json`.
+- `npm run intent:train` extracts shared unigram + bigram Porter-stemmed features via `lib/intent-features.js`, trains `BayesClassifier` (via direct `natural` submodules), writes `data/intent-model.json` (**2,063 learned features**), and prints a per-class vocabulary summary table.
 
 ## Run Locally
 
@@ -243,9 +252,14 @@ Open `http://localhost:3000`.
 | `npm run build` | Create a production build |
 | `npm run start` | Serve the production build |
 | `npm run lint` | Run the configured Next.js lint command |
-| `npm run build:index` | Extract PDF text and rebuild embeddings |
-| `npm run intent:generate` | Auto-generate balanced intent training dataset (`data/intent-dataset.json`) from `vector-store.json` |
+| `npm run build:index` | Extract HR policy docs and rebuild HR embeddings (preserving isolated website chunks) |
+| `npm run ingest:website` | Fetch `https://archemist.co.in/` once via Jina Reader, chunk by anchor section, and refresh isolated `source: "website"` vectors |
+| `npm run intent:generate` | Auto-generate balanced 5-class intent dataset (`data/intent-dataset.json`) across HR policies & website |
 | `npm run intent:train` | Train and save serialized unigram+bigram Naive Bayes model (`data/intent-model.json`) |
+| `npm run policy:sync` | Rebuild vector index, regenerate intent dataset, and retrain Naive Bayes model in exact order |
+| `npm run verify:fast` | Inner-loop Agile check (guardrails, 169-entry idempotency, 0/29 HR OOS FP, metadata/table audit) |
+| `npm run verify:all` | Full Sprint Definition-of-Done gate (4 fast checks + 11-case suite + 31-case eval `>= 95%` + `next build`) |
+| `npm run verify:release` | Full `verify:all` gate + regenerate 7-page HR sign-off PDF (`tests/hr-eval-dataset.pdf`) |
 
 ## API Endpoints
 
@@ -316,6 +330,16 @@ Accepts `{ "queryText": "...", "assistantReply"?: "...", "sentiment"?: "positive
 - **Phase 2 / V2 (Checkpoint 2 — `v2.0-checkpoint`)**: Website-integrated floating chatbot popover UI (`Rohit AI • Personal Assistant`) anchored to the bottom-right corner with circular avatar launcher, streamlined header (close button only), 2-tab navigation (`Chat` & `History`, no `Voice`), per-chat deletion controls, fresh chat on launcher open/page reload while preserving non-empty history and user memory, hidden internal chunk metadata, expanded deterministic greeting/small-talk & natural fallback responses, tightened RAG retrieval (`topK = 3`, `minScore = 0.55`, chunk-length normalization), and Adaptive Scope & Zero-Filler prompting (`temperature: 0.1`).
 - **Phase 3 / Part 3 (Current)**: Upgraded hybrid keyword matching in `lib/nlp-matcher.js` and `lib/rag-engine.js` with `natural` (`PorterStemmer`, `WordTokenizer`, `JaroWinklerDistance >= 0.90` for stems `>= 4` chars) and in-memory precomputed `chunkStems` on vector-store load; added a PDF-driven 4-class Naive Bayes intent pipeline (`lib/intent-features.js`, `scripts/generate-intent-data.js`, `scripts/train-intent.js`, `data/intent-dataset.json`, `data/intent-model.json`) and server-side router (`lib/intent-classifier.js`) supporting `POLICY_RAG`, `CHITCHAT`, `DB_LOOKUP`, and `OUT_OF_SCOPE` with runner-up margin guardrails (`>= 2.0x` on `CHITCHAT`, `>= 1.75x` on `FAST_OUT_OF_SCOPE`) integrated into `/api/chat`; implemented deterministic category metadata pre-filtering with Safe Fallback Guard across the 5 unified HR policy documents (`54` chunks, effective `2026-12-01`), Step 0 abbreviation normalization (`169` rules), 3-layer Security/PII Guardrail Middleware (`lib/guardrails.js`), and the **Missed Query Analytics & Unsupervised K-Means Policy Gaps** pipeline (`lib/missed-query-logger.ts`, `lib/kmeans.ts`, `app/api/chat/feedback/route.ts`, `app/api/admin/cluster-misses/route.ts`, `app/admin/insights/page.tsx`) with 0ms non-blocking logging (`LOW_SCORE`, `OUT_OF_SCOPE`, `THUMBS_DOWN`), K-Means++ clustering on 768-dim `pgvector` embeddings, `gemini-3.1-flash-lite` gap labeling, and one-click cluster resolution.
 
+## AI Cost & Efficiency Model
+
+Because Layer A guardrails, Step 0 normalization, Naive Bayes routing, fuzzy stemming, K-Means++ clustering, and the 54-chunk JSON vector store all run locally in Node.js (`$0`), Gemini API spend is minimal (Paid Tier rates: `gemini-3.1-flash-lite` at `$0.25`/1M input & `$1.50`/1M output; `gemini-embedding-001` at `$0.15`/1M input; `$0` on Google AI Studio Free Tier within rate limits):
+
+- **Fast-Path (`BLOCKED`, `CHITCHAT`, `FAST_OUT_OF_SCOPE`, Positive Ack)**: `$0.00` (0 LLM calls)
+- **Standard `POLICY_RAG` Turn** (~2,300 input / ~100 output tokens): `~$0.00073` (~₹0.06/query)
+- **Follow-Up `POLICY_RAG` Turn** (with `routeAndRewrite`): `~$0.00097` (~₹0.08/query)
+- **Full 5-Policy Index Rebuild (`npm run build:index`)**: `~$0.0017`
+- **Blended Monthly Estimate** (25% fast-path / 60% standard RAG / 15% follow-up): `~$0.58`/mo for 1,000 messages, `~$5.80`/mo for 10,000 messages.
+
 ## Deployment Notes
 
 - Configure `GEMINI_API_KEY` as a server-side environment variable on the hosting platform.
@@ -325,9 +349,7 @@ Accepts `{ "queryText": "...", "assistantReply"?: "...", "sentiment"?: "positive
 
 ## Maintenance
 
-1. Replace or update the source policy PDF.
-2. Run `npm run build:index`.
-3. Run `npm run intent:generate` and `npm run intent:train` to refresh `data/intent-dataset.json` and `data/intent-model.json`.
-4. Verify the chunk count, intent distribution, and sample retrievals.
-5. Run `npm run build`.
-6. Keep all living documentation files in live sync with every change: [Brag.md](./Brag.md), `README.md`, [docs/PRD.md](./docs/PRD.md), [docs/WORKFLOW.md](./docs/WORKFLOW.md), [docs/AGENT_LOGIC.md](./docs/AGENT_LOGIC.md), [docs/Walkthrough.md](./docs/Walkthrough.md), [docs/MINDMAP.md](./docs/MINDMAP.md), and [docs/mindmap.html](./docs/mindmap.html).
+1. Obtain HR sign-off and replace or update the source policy `.docx`/`.pdf` in `private-docs/`.
+2. Run `npm run policy:sync` (`build:index` → `intent:generate` → `intent:train`).
+3. Run `npm run verify:fast` during inner-loop iteration, or `npm run verify:all` (`npm run verify:release` to refresh the HR sign-off PDF) as the sprint release gate (`>= 95%` live accuracy + clean `next build`).
+4. Keep all living documentation files in live sync with every change: [Brag.md](./Brag.md), `README.md`, [docs/PRD.md](./docs/PRD.md), [docs/WORKFLOW.md](./docs/WORKFLOW.md), [docs/AGENT_LOGIC.md](./docs/AGENT_LOGIC.md), [docs/Walkthrough.md](./docs/Walkthrough.md), [docs/MINDMAP.md](./docs/MINDMAP.md), and [docs/mindmap.html](./docs/mindmap.html).

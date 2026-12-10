@@ -105,7 +105,7 @@ sequenceDiagram
         API->>DB: Persist originalQuery to chatbot_messages (if enabled)
         alt intent == CHITCHAT (>= 2.0x margin)
             API-->>UI: Exit Path 2: NDJSON sources(CHITCHAT) + text(deterministic reply)
-        else intent == OUT_OF_SCOPE (>= 1.75x margin)
+        else intent == OUT_OF_SCOPE (conf >= 0.55 & margin >= 1.75x)
             API-->>UI: Exit Path 3: NDJSON sources(FAST_OUT_OF_SCOPE) + text(deflection)
         else POLICY_RAG / DB_LOOKUP / Borderline
             opt needsContextRewrite(effectiveQuestion, priorPolicyMessages) == true
@@ -138,7 +138,7 @@ sequenceDiagram
 | --- | --- | :---: | :---: | --- | :---: |
 | **1. Guardrail Block** | Length `> 1500`, prompt injection, or abuse | `0` | `0` | `"BLOCKED"` | Yes (`[BLOCKED:...]`) |
 | **2. Chitchat Fast-Path** | Naive Bayes `CHITCHAT` (`>= 2.0x`) or router `CHITCHAT` | `0` | `0` (or `1` if post-rewrite) | `"CHITCHAT"` | Yes (`is_chitchat: true`) |
-| **3. Out-of-Scope Fast-Path** | Naive Bayes `OUT_OF_SCOPE` (`>= 1.75x`) | `0` | `0` | `"OUT_OF_SCOPE"` (`route: "FAST_OUT_OF_SCOPE"`) | Yes (`is_chitchat: false`) |
+| **3. Out-of-Scope Fast-Path** | Naive Bayes `OUT_OF_SCOPE` (`conf >= 0.55` & `margin >= 1.75x`) | `0` (async miss-log embed) | `0` | `"OUT_OF_SCOPE"` (`route: "FAST_OUT_OF_SCOPE"`) | Yes (`is_chitchat: false` + miss log) |
 | **4. No-Match Fallback** | Hybrid RAG returns `0` chunks `>= 0.55` | `1` (or `0` if cached) | `0` (or `1` if rewritten) | `"POLICY"` | Yes (`cited_chunks: []`) |
 | **5. Grounded Policy Reply** | Hybrid RAG returns `1–3` chunks `>= 0.55` | `1` (or `0` if cached) | `1` (or `2` if rewritten) | `"POLICY"` | Yes (`cited_chunks`, `model_used`) |
 | **6. Stream / Config Error** | Missing API key or all 3 failover models fail | `0–1` | Failed | `"error"` event or HTTP `500` | No |
@@ -152,14 +152,14 @@ stateDiagram-v2
     [*] --> MountHydration: Page Load / Reload
     MountHydration --> FreshChat: Load non-empty sessions + user memory\nCreate new active session\nSilent GET /api/ingest warm-up
     FreshChat --> PopoverClosed: User clicks Close (X)
-    PopoverClosed --> FreshChat: User clicks Avatar Launcher\n(handleOpenChatbot -> handleNewChat)
+    PopoverClosed --> FreshChat: User clicks Na'vi SVG Avatar Launcher\n(handleOpenChatbot -> handleNewChat)
     FreshChat --> Streaming: User submits question or clicks Quick-Ask
     Streaming --> Paused: User clicks Pause\n(reader.cancel + AbortController.abort\n-> bubble content = "paused")
     Streaming --> ChatIdle: NDJSON stream completes\n(update memory, chunks, title, save localStorage)
     Paused --> ChatIdle: Focus restored to input
     ChatIdle --> Streaming: Follow-up message
     ChatIdle --> HistoryTab: Switch to History tab
-    HistoryTab --> ChatIdle: Select saved session / + New Chat / Delete / Clear All
+    HistoryTab --> ChatIdle: Select saved session (Date top / Time bottom) / + New Chat / Delete / Clear All
 ```
 
 ### Key Client Workflow Rules
@@ -200,28 +200,33 @@ flowchart LR
 
 ---
 
-## 7. Operational Maintenance & Verification Workflow
+## 7. Agile Sprint Maintenance & Automated Quality Gate Workflow
 
-Whenever the source policy PDF, abbreviation dictionary, or routing/retrieval code changes, execute this exact sequence from the project root:
+While **online requests** execute through the deterministic **Waterfall Hybrid Agent** (`T0`–`T7`) for sub-millisecond fast-paths and cost control, **development and policy operations** follow an **Agile iterative cycle** driven by `/admin/insights` K-Means clusters and enforced by `scripts/verify-all.js` (with a lightweight HR policy sign-off gate before updating `private-docs/`):
 
 ```powershell
-# 1. Rebuild the vector index if archemist-studio-os-policy.pdf changed
-npm run build:index
+# 1. Whenever any approved HR policy in private-docs/ or data/abbreviations.json changes:
+#    Rebuilds 54-chunk HR vector store (preserving website chunks) -> regenerates 400-sample 5-class intent dataset -> retrains Naive Bayes model
+npm run policy:sync
 
-# 2. Regenerate balanced 4-class intent dataset & retrain Naive Bayes model
-npm run intent:generate
-npm run intent:train
+# 1b. Whenever https://archemist.co.in/ public website content updates:
+#     Fetches once via Jina Reader + structured Sectors & Project Gallery overrides, replaces ONLY metadata.source === "website" chunks (6 chunks), preserving all 54 HR chunks
+npm run ingest:website
 
-# 3. Run automated verification suites
-node scripts/test-guardrails.js          # Layer A/B/C security, PII redaction, 0 false positives
-node scripts/verify-abbreviations.js     # 161-entry idempotency, protected tokens, shorthand routing
-node scripts/verify-out-of-scope.js      # FAST_OUT_OF_SCOPE (>=1.75x) vs borderline fallthrough
-node scripts/verify-metadata-filter.js   # 18-chunk schema audit, 6 categories, Safe Fallback Guard
-node scripts/test-metadata-rag.js        # 54-query Recall@3 / Rank #1 / MRR benchmark (0 LLM calls)
+# 2. Inner-loop Agile developer check (~7s: guardrails, 169-entry idempotency, 0/29 HR OOS FP, metadata/tables)
+npm run verify:fast
 
-# 4. Verify Next.js production bundle & serverExternalPackages isolation
-npm run build
+# 3. Full Sprint Definition-of-Done quality gate (all 4 fast checks + 11-case suite + 31-case eval >= 95% + next build)
+npm run verify:all
+
+# 4. Full release gate + fresh 7-page HR stakeholder sign-off PDF (tests/hr-eval-dataset.pdf)
+npm run verify:release
+
+# 5. Zero-API offline sanity check (JSON artifact integrity + guardrails + next build)
+node scripts/verify-all.js --offline
 ```
+
+Individual verification scripts remain runnable standalone (`scripts/test-guardrails.js`, `scripts/verify-abbreviations.js`, `scripts/verify-out-of-scope.js`, `scripts/verify-metadata-filter.js`, `scripts/run-policy-test-suite.js`, `scripts/run-hr-eval.js`, `scripts/run-website-eval.js`, `scripts/export-eval-pdf.js`), and `scripts/verify-all.js` also supports `--min-accuracy=<pct>` (default `95`) and `--keep-going`.
 
 After completing any implementation change, keep **all 8 living documentation files** in live sync together:
 - [README.md](../README.md)

@@ -1,0 +1,262 @@
+[
+  {
+    "id": 1,
+    "section_source": "home",
+    "query_type": "Overview / Fact",
+    "question": "When was ARCHEMIST founded and what is its core focus?",
+    "expected_keywords": [
+      "2014",
+      "turnkey",
+      "architecture",
+      "engineering",
+      "industrial",
+      "infrastructure",
+      "India"
+    ]
+  },
+  {
+    "id": 2,
+    "section_source": "home",
+    "query_type": "Process / Sequence",
+    "question": "What is ARCHEMIST's 4-step approach to project delivery?",
+    "expected_keywords": [
+      "Understand The Opportunity",
+      "Identify Constraints",
+      "Coordinate The Solution",
+      "Deliver The Outcome"
+    ]
+  },
+  {
+    "id": 3,
+    "section_source": "about",
+    "query_type": "Metrics / Multi-Fact",
+    "question": "How many years of experience, delivered projects, and architects & engineers does ARCHEMIST have?",
+    "expected_keywords": [
+      "12+",
+      "50+",
+      "25+",
+      "archemist.co.in/#about"
+    ]
+  },
+  {
+    "id": 4,
+    "section_source": "about",
+    "query_type": "Capabilities / List",
+    "question": "What are the four core capabilities offered by ARCHEMIST?",
+    "expected_keywords": [
+      "Architecture",
+      "Engineering",
+      "EPC",
+      "Turnkey",
+      "archemist.co.in/#about"
+    ]
+  },
+  {
+    "id": 5,
+    "section_source": "about",
+    "query_type": "Single-Chunk",
+    "question": "What does ARCHEMIST's Turnkey delivery capability cover?",
+    "expected_keywords": [
+      "single-window",
+      "drawing",
+      "handover",
+      "maintenance"
+    ]
+  },
+  {
+    "id": 6,
+    "section_source": "about",
+    "query_type": "Value Proposition",
+    "question": "How does ARCHEMIST act as a single point of accountability for capital projects?",
+    "expected_keywords": [
+      "architectural",
+      "engineering",
+      "on time",
+      "budget",
+      "archemist.co.in/#about"
+    ]
+  },
+  {
+    "id": 7,
+    "section_source": "sectors",
+    "query_type": "Sectors / Deep Links",
+    "question": "Which sectors does ARCHEMIST serve and where can I view each gallery?",
+    "expected_keywords": [
+      "Industrial",
+      "Commercial",
+      "Institutional",
+      "Workplace",
+      "#gallery?sector=INDUSTRIAL",
+      "#gallery?sector=COMMERCIAL",
+      "#gallery?sector=INSTITUTIONAL",
+      "#gallery?sector=WORKPLACE%20%26%20RETAIL"
+    ]
+  },
+  {
+    "id": 8,
+    "section_source": "sectors",
+    "query_type": "Sector / Deep Link",
+    "question": "What types of Industrial (Heavy Infra) facilities does ARCHEMIST build?",
+    "expected_keywords": [
+      "factories",
+      "manufacturing",
+      "warehouses",
+      "PEB",
+      "#gallery?sector=INDUSTRIAL"
+    ]
+  },
+  {
+    "id": 9,
+    "section_source": "sectors",
+    "query_type": "Sector / Deep Link",
+    "question": "What falls under ARCHEMIST's Institutional & Residential architecture sector?",
+    "expected_keywords": [
+      "healthcare",
+      "education",
+      "residential",
+      "laboratories",
+      "data centres",
+      "#gallery?sector=INSTITUTIONAL"
+    ]
+  },
+  {
+    "id": 10,
+    "section_source": "projects",
+    "query_type": "Gallery / Deep Link",
+    "question": "Show me ARCHEMIST's industrial project portfolio.",
+    "expected_keywords": [
+      "Croda Chemicals",
+      "Navi Mumbai",
+      "Specialist Processing",
+      "#gallery?sector=INDUSTRIAL"
+    ]
+  },
+  {
+    "id": 11,
+    "section_source": "projects",
+    "query_type": "Gallery / Deep Link",
+    "question": "What commercial projects has ARCHEMIST completed?",
+    "expected_keywords": [
+      "Santosh Pokhale",
+      "Hilton Centre",
+      "CBD Belapur",
+      "#gallery?sector=COMMERCIAL"
+    ]
+  },
+  {
+    "id": 12,
+    "section_source": "projects",
+    "query_type": "Gallery / Deep Link",
+    "question": "Which residential architecture projects are featured in ARCHEMIST's portfolio?",
+    "expected_keywords": [
+      "Swapnapurti",
+      "Matru Vatsalya",
+      "Keni",
+      "Santosh Gondhali",
+      "#gallery?sector=INSTITUTIONAL"
+    ]
+  },
+  {
+    "id": 13,
+    "section_source": "projects",
+    "query_type": "Gallery / Deep Link",
+    "question": "Show me your workplace and interior design projects.",
+    "expected_keywords": [
+      "SHELL",
+      "Sandeep Mahajan",
+      "Waterfront",
+      "Unit 501",
+      "#gallery?sector=WORKPLACE%20%26%20RETAIL"
+    ]
+  },
+  {
+    "id": 14,
+    "section_source": "clients",
+    "query_type": "Clients / List",
+    "question": "Who are some of ARCHEMIST's major client organisations?",
+    "expected_keywords": [
+      "Atlas Copco",
+      "Magna",
+      "JCB",
+      "Shell",
+      "Praj",
+      "archemist.co.in/#clients"
+    ]
+  },
+  {
+    "id": 15,
+    "section_source": "clients",
+    "query_type": "Governance / List",
+    "question": "What are the six controls in ARCHEMIST's Delivery Discipline?",
+    "expected_keywords": [
+      "Safety",
+      "Quality",
+      "Programme",
+      "Cost",
+      "Coordination",
+      "Communication"
+    ]
+  },
+  {
+    "id": 16,
+    "section_source": "clients",
+    "query_type": "Leadership / Fact",
+    "question": "Who is the Founder and Managing Director of ARCHEMIST?",
+    "expected_keywords": [
+      "Jayesh Kulkarni",
+      "Founder",
+      "Managing Director"
+    ]
+  },
+  {
+    "id": 17,
+    "section_source": "contact",
+    "query_type": "Location / Fact",
+    "question": "Where is the ARCHEMIST headquarters office located?",
+    "expected_keywords": [
+      "410",
+      "411",
+      "Hilton Centre",
+      "Sector 11",
+      "CBD Belapur",
+      "Navi Mumbai",
+      "400614",
+      "archemist.co.in/#contact"
+    ]
+  },
+  {
+    "id": 18,
+    "section_source": "contact",
+    "query_type": "Schedule & Connectivity",
+    "question": "What is ARCHEMIST's office schedule and how close is it to CBD Belapur Station and Navi Mumbai Airport?",
+    "expected_keywords": [
+      "Monday",
+      "Saturday",
+      "9:30 AM",
+      "7:00 PM",
+      "Sunday",
+      "5 mins",
+      "20 mins"
+    ]
+  },
+  {
+    "id": 19,
+    "section_source": "careers",
+    "query_type": "Edge Case / Unlisted",
+    "question": "Are there any open roles or careers currently available at ARCHEMIST?",
+    "expected_keywords": [
+      "UNLISTED_HONEST_NOTE",
+      "archemist.co.in/#careers"
+    ]
+  },
+  {
+    "id": 20,
+    "section_source": "contact",
+    "query_type": "Edge Case / Unlisted",
+    "question": "What is ARCHEMIST's direct telephone number and project inquiry pricing?",
+    "expected_keywords": [
+      "UNLISTED_HONEST_NOTE",
+      "archemist.co.in/#contact"
+    ]
+  }
+]

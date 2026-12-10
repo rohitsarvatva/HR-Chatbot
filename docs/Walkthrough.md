@@ -28,8 +28,8 @@ The chatbot is designed around five core engineering principles:
 | **Embeddings** | Google Gemini `gemini-embedding-001` (`@google/genai` `^3.4.0`) | 768-dim vectors (`RETRIEVAL_DOCUMENT` at index time, `RETRIEVAL_QUERY` at runtime) |
 | **Generation & Routing** | `GEMINI_CHAT_MODEL` / `GEMINI_ROUTING_MODEL` (default `gemini-3.1-flash-lite`) | Failover stream chain (`CHAT_MODEL` → `gemini-3.5-flash-lite` → `gemini-3.8-flash`) + JSON follow-up rewriting |
 | **Local NLP** | `natural` `^8.2.6` (direct submodules) | `bayes_classifier.js`, `porter_stemmer.js`, `regexp_tokenizer.js` (`WordTokenizer`), `jaro-winkler_distance.js` (strictly server-side; bypasses `SentimentAnalyzer`/`afinn-165` for Vercel serverless compatibility) |
-| **PDF Parsing** | `pdf-parse` `^2.4.5` | Offline text extraction from `archemist-studio-os-policy.pdf` |
-| **Persistence** | Browser `localStorage` + optional `@supabase/supabase-js` `^2.119.2` | Local sessions & durable facts; optional `user_profiles`, `chatbot_sessions`, `chatbot_messages` tables |
+| **Doc Parsing** | Zero-dependency `.docx` XML (`zlib`) + `pdf-parse` `^2.4.5` | Offline table-preserving extraction across the 5 HR policy documents in `private-docs/` |
+| **Persistence** | Browser `localStorage` + optional `@supabase/supabase-js` `^2.119.2` | Local sessions & durable facts; optional `user_profiles`, `chatbot_sessions`, `chatbot_messages`, `chatbot_user_memory` (RLS), `chatbot_missed_queries`, `chatbot_query_clusters` |
 
 ### High-Level System Architecture
 
@@ -98,13 +98,15 @@ flowchart TD
 | [tests/hr-eval-dataset.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/tests/hr-eval-dataset.json) | Consolidated 31-case ground-truth evaluation dataset evaluated live via `scripts/run-hr-eval.js` (**100.0% mean accuracy**, **31/31** retrieval & intent in `tests/hr-eval-results.json`) and exported with Chatbot Answers & Accuracy % to [tests/hr-eval-dataset.pdf](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/tests/hr-eval-dataset.pdf) |
 | [data/policy-test-dataset.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/policy-test-dataset.json) | 11-query end-to-end HR policy evaluation dataset (2 per policy file + companion Travel/IT Security Policy edge case; verified **11/11 = 100.0%** via `scripts/run-policy-test-suite.js`) |
 | [lib/supabaseServer.ts](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/supabaseServer.ts) | Cached Supabase service-role client and `getEmployeeByEmail()` lookup against `user_profiles` |
-| [scripts/build-index.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/build-index.js) | Rebuilds `data/vector-store.json` from the policy PDF |
-| [scripts/generate-intent-data.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/generate-intent-data.js) | Generates balanced 4-class `data/intent-dataset.json` from indexed chunks using Gemini structured JSON |
-| [scripts/train-intent.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/train-intent.js) | Trains and serializes `natural.BayesClassifier` to `data/intent-model.json` |
-| [data/vector-store.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/vector-store.json) | 18 pre-embedded policy chunks (768-dim vectors + structured metadata) |
-| [data/abbreviations.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/abbreviations.json) | 9 multi-word phrases + 152 single-word shorthand/domain expansions |
-| [data/intent-dataset.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/intent-dataset.json) | 176 balanced training utterances (44 per class) + raw per-chunk questions |
-| [data/intent-model.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/intent-model.json) | Serialized Naive Bayes model (`1,039` learned unigram + bigram features) |
+| [scripts/build-index.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/build-index.js) | Rebuilds 54-chunk HR policy vectors in `data/vector-store.json` from `private-docs/` while preserving isolated `source: "website"` chunks |
+| [scripts/ingest-website.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/ingest-website.js) | Fetches `https://archemist.co.in/` once via Jina Reader + structured Sectors & Project Gallery deep-link overrides (`home`, `about`, `sectors`, `projects`, `clients`, `careers`, `contact`), embeds via 768-dim `gemini-embedding-001`, and refreshes only `metadata.source === "website"` chunks (**6** website chunks + **54** preserved HR chunks; `npm run ingest:website`) |
+| [scripts/generate-intent-data.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/generate-intent-data.js) | Generates balanced 400-sample 5-class `data/intent-dataset.json` (`POLICY_RAG`, `COMPANY_INFO`, `CHITCHAT`, `DB_LOOKUP`, `OUT_OF_SCOPE`) |
+| [scripts/train-intent.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/train-intent.js) | Trains and serializes 5-class `BayesClassifier` (**2,483** features, direct `natural` submodules) to `data/intent-model.json` |
+| [scripts/verify-all.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/verify-all.js) | One-command Agile Quality Gate runner (`verify:fast`, `verify:all` enforcing `>= 95%` live accuracy + `next build`, `verify:release` + HR PDF, `--offline`) |
+| [data/vector-store.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/vector-store.json) | 54 pre-embedded multi-policy chunks (768-dim vectors + structured metadata across 5 HR policies) |
+| [data/abbreviations.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/abbreviations.json) | 10 multi-word phrases + 159 single-word shorthand/domain expansions (**169** total) |
+| [data/intent-dataset.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/intent-dataset.json) | 320 balanced training utterances (**80** per class) + curated & synthetic 5-policy questions |
+| [data/intent-model.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/intent-model.json) | Serialized Naive Bayes model (**2,063** learned unigram + bigram features) |
 | [docs/Walkthrough.md](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/docs/Walkthrough.md) | Living end-to-end technical walkthrough kept updated alongside `README.md` and `Brag.md` on every change |
 | [docs/PRD.md](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/docs/PRD.md) | Product Requirements Document (vision, personas, FR-1..FR-9, NFRs, benchmarks, API contracts, roadmap) |
 | [docs/WORKFLOW.md](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/docs/WORKFLOW.md) | End-to-end offline, online `/api/chat` (6 exit paths), client state machine, and operational maintenance workflows |
@@ -116,54 +118,46 @@ flowchart TD
 
 ## 3. Offline Pipelines: Indexing & Intent Training
 
-Whenever the source HR policy PDF changes, two offline pipelines prepare all artifacts needed for fast runtime execution.
+Whenever any of the 5 source HR policy documents in `private-docs/` changes, two offline pipelines prepare all artifacts needed for fast runtime execution.
 
-### 3.1 Pipeline A — PDF Ingestion, Chunking, Metadata Tagging & Embedding
+### 3.1 Pipeline A — Multi-Policy Ingestion, Table-Preserving Chunking, Metadata Tagging & Embedding
 
-Implemented in [scripts/build-index.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/build-index.js) and [lib/rag-engine.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/rag-engine.js#L407-L703):
+Implemented in [scripts/build-index.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/build-index.js) and [lib/rag-engine.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/rag-engine.js):
 
-1. **PDF Resolution & Text Extraction** ([build-index.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/build-index.js#L41-L87)):
-   - Checks `private-docs/archemist-studio-os-policy.pdf` first, then falls back to `data/archemist-studio-os-policy.pdf`.
-   - Extracts raw text and page count via `pdf-parse` (supporting both the `PDFParse` class API in `v2.4.5` and legacy default function exports).
-2. **Custom PDF Glyph Normalization** (`normalizePdfGlyphs` in [rag-engine.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/rag-engine.js#L410-L417)):
-   - Fixes custom PDF font Private Use Area glyphs back to standard ASCII: `\uE081` → `(`, `\uE082` → `)`, `\uE092` → `:`, and `\uE087` → `@`. Without this step, timestamps like `09:30`, routes, and `@mention` tokens would be corrupted.
-3. **Section- & Sentence-Aware Chunking** (`chunkText` in [rag-engine.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/rag-engine.js#L422-L620)):
-   - Strips page footers (`-- N of M --`) and stray `"None"` lines.
-   - Tracks hierarchical headings via `detectHeading()` (`Section N: ...` as major section; `1. ...` as subsection; plus uppercase/control headers while excluding status tokens like `PRESENT`, `LATE`, `ABSENT`).
-   - Accumulates paragraphs within the same heading (and merges very short adjacent blocks under `420` chars when combined length `<= 900`), then splits long blocks cleanly at sentence/bullet boundaries (`targetSize = 750`, `maxSize = 900`) via `splitBySentences()`.
-   - Prepends `[Section: <Heading>] ` to every chunk so both the embedding vector and keyword matcher carry section context.
-4. **Zero-LLM Deterministic Metadata Tagging** (`detectChunkCategory`, `detectDocVersion`, `buildChunkMetadata` in [rag-engine.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/rag-engine.js#L177-L273)):
-   - Parses `Version: vX.Y` from the document (`v2.0`).
-   - Maps each chunk's heading (with a `CATEGORY_KEYWORDS` regex fallback) to one of 7 topic categories — intentionally **without** any `allowedRoles` or RBAC restrictions so retrieval stays stateless and universally accessible.
-5. **768-Dim Embeddings & Persistence** (`getEmbedding` & `saveVectorStore` in [rag-engine.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/rag-engine.js#L643-L703)):
+1. **Multi-Document Discovery & Extraction**:
+   - Scans `private-docs/` for all `.docx` and `.pdf` policy files, automatically skipping legacy `archemist-studio-os-policy.pdf` and Office lock files (`~$*`), preferring `.pdf` if both exist for the same policy.
+   - Extracts `.docx` files directly from `word/document.xml` via Node's built-in `zlib` so headings, bullet items, and full pipe-delimited Markdown tables stay 100% intact; `.pdf` files use `pdf-parse` + `normalizePdfGlyphs()`.
+2. **Section- & Table-Aware Chunking (`chunkPolicySections`)**:
+   - Keeps every logical policy section intact in one chunk when `<= 1,200` characters, and splits only oversized sections (`> 1,200` chars) with `~150`-character overlap without splitting tables mid-row.
+3. **Zero-LLM Deterministic Metadata Tagging (`buildChunkMetadata`)**:
+   - Attaches `{ policy_name, version, effective_date: "2026-12-01", applicable_entities: ["Archemist Business Consultancy Pvt. Ltd.", "Sarvatva EPC & Turnkey Delivery"], category, sectionTitle, docVersion, sourceFile }` across 5 policy categories — intentionally **without** any `allowedRoles` or RBAC chunk hiding.
+4. **768-Dim Embeddings & Persistence**:
    - Calls `gemini-embedding-001` with `taskType: "RETRIEVAL_DOCUMENT"` and `outputDimensionality: 768`, wrapped in exponential-backoff `withRetry()` (4 attempts on HTTP `429`/`503`).
-   - Persists all 18 records to [vector-store.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/vector-store.json).
+   - Persists all **54** records to [vector-store.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/vector-store.json).
 
 #### Current Indexed Corpus Inventory (`data/vector-store.json`)
 
-| Category | Count | Chunk IDs | Coverage in Archemist Studio OS v1 (v2.0) |
-| --- | :---: | --- | --- |
-| `overview` | 1 | `chunk-1` | Document control, shift window (`09:30 AM – 06:30 PM IST`), session policy, 8 supported access roles |
-| `navigation_attendance` | 3 | `chunk-2` – `chunk-4` | `/login` attendance logging & late threshold, tab-close auto-logout & refresh guard, `Ctrl+K` / `Cmd+K` global command palette & navigation |
-| `hr_admin` | 6 | `chunk-5` – `chunk-10` | Employee onboarding/offboarding (`/api/hr/create-user`, `/api/hr/delete-user`), real-time attendance calendar, employee dossier & session logs, multi-tier leave approval & delegation workflow (`pending_hr`), bulk CSV import (`/admin`, `/api/admin/csv-import`) |
-| `site_dsr` | 3 | `chunk-11` – `chunk-13` | Multi-photo DSR submission (`/dsr`), site blocker reporting & `/api/webhooks/blocker` alerts, DSR history & lightbox gallery |
-| `architecture_design` | 1 | `chunk-14` | GFC/CAD/3D drawing revisions, `@mention` cross-department handovers, project activity logging |
-| `procurement_vendor` | 2 | `chunk-15` – `chunk-16` | Procurement lifecycle (indent → PO → delivery), vendor directory & rate management |
-| `troubleshooting_faq` | 2 | `chunk-17` – `chunk-18` | Common staff errors, browser/session FAQs, troubleshooting steps |
+| Category | Policy Document | Chunks | Coverage (Effective `2026-12-01` · Archemist & Sarvatva EPC) |
+| --- | --- | :---: | --- |
+| `general_hr` | General HR Policies (`v2.0`) | 10 | Working hours, monsoon 1st/3rd Saturday offs, Monsoon vs. Non-Monsoon late-mark table, 24 casual/sick leaves, 10 public holidays, carry forward/encashment, sandwich leave, payroll (7th) & expenses, attire/PPE, confidentiality |
+| `late_sitting` | Late Sitting Policy (`v2.0`) | 7 | Post-9:00 PM prior approval, ₹200 dinner & ₹300 / per-km travel allowances, standing approvals (6/month), safe transport, Comp-Off rules |
+| `exit_policy` | Exit Policy (`v1.0`) | 6 | 3-month / 15-day notice periods, no leave during notice (LOP + extension), absconding (>3 days), 12-month non-solicitation, IT/admin asset return, relieving letter, F&F settlement, HR contact (`hr.gauri.sarvatva@gmail.com`) |
+| `disciplinary_action` | Disciplinary Action Policy (`v1.0`) | 10 | Workplace misconduct, security incidents, 4-tier phishing card penalties (Yellow, Orange ₹1,000, Red 3-day unpaid suspension, 4th termination), intact 5-step Manager–HRD procedure table |
+| `posh_harassment` | POSH & Discrimination Policy (`v1.0`) | 21 | POSH guidelines, intact Appendix A SHCC member table (Chair Mrs. Vrushali Kulkarni + 4 members), 3-month filing window, 90-day inquiry timeline, Appellant Committee (Ar. Jayesh Kulkarni) |
 
-### 3.2 Pipeline B — PDF-Driven Intent Dataset Generation & Naive Bayes Training
+### 3.2 Pipeline B — Multi-Policy Intent Dataset Generation & Naive Bayes Training
 
 Implemented in [scripts/generate-intent-data.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/generate-intent-data.js), [scripts/train-intent.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/train-intent.js), and [lib/intent-features.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/intent-features.js):
 
 1. **Dataset Generation (`npm run intent:generate`)**:
-   - Reads all 18 chunks from `data/vector-store.json` and calls `gemini-3.1-flash-lite` (`temperature: 0.3`, strict `responseSchema`) to synthesize 3 distinct employee questions per chunk: `shortQuery` (3–5 words), `naturalQuestion`, and `specificRuleQuestion` (yielding 52 unique raw policy questions).
-   - Uses round-robin style sampling (`sampleBalancedPolicyQuestions`) to balance `POLICY_RAG` against curated `CHITCHAT`, `DB_LOOKUP`, and `OUT_OF_SCOPE` pools (36/class base, later augmented with 8 shorthand utterances per class → **44 samples/class, 176 total** in [intent-dataset.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/intent-dataset.json)).
-2. **Shared Feature Extraction ([intent-features.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/intent-features.js#L14-L49))**:
+   - Reads all **54** chunks grouped across the 5 policies from `data/vector-store.json` and combines curated 5-policy employee utterances with 5 batched `gemini-3.1-flash-lite` (`temperature: 0.3`, strict `responseSchema`) calls (`9` questions per policy).
+   - Balances all 4 classes (`POLICY_RAG`, `CHITCHAT`, `DB_LOOKUP`, `OUT_OF_SCOPE`) to **80 samples/class (320 total)** in [intent-dataset.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/intent-dataset.json).
+2. **Shared Feature Extraction ([intent-features.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/intent-features.js))**:
    - Runs `normalizeUserQuery(text)` first so training and runtime share the exact same canonical vocabulary.
-   - Tokenizes and stems with `PorterStemmer.tokenizeAndStem(normalized, true)` — **deliberately keeping stopwords** (`true`), unlike the RAG keyword matcher. Retaining stopwords preserves high-signal conversational phrases (`"who are you"`, `"how are you"`) and personal-data pronouns (`"my attendance"`, `"my leave balance"`).
+   - Tokenizes and stems via direct `natural/lib/natural/stemmers/porter_stemmer.js` — **deliberately keeping stopwords** (`true`), preserving high-signal conversational phrases (`"who are you"`, `"how are you"`) and personal-data pronouns (`"my attendance"`, `"my leave balance"`).
    - Emits all unigrams plus adjacent bigrams (`${u[i]}_${u[i+1]}`).
 3. **Model Training & Serialization (`npm run intent:train`)**:
-   - Feeds every utterance's feature vector into `natural.BayesClassifier`, calls `classifier.train()`, and serializes the learned model (`1,039` unigram + bigram features) to [intent-model.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/intent-model.json).
+   - Feeds every utterance's feature vector into `BayesClassifier` (imported directly from `natural/lib/natural/classifiers/bayes_classifier.js`), calls `classifier.train()`, and serializes the learned model (**2,063** unigram + bigram features) to [intent-model.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/intent-model.json).
 
 ---
 
@@ -244,34 +238,35 @@ sequenceDiagram
 - Looks up the staff member in `user_profiles` (case-insensitive email) and verifies `chatbot_sessions` ownership (`id` + `user_id`). On any failure or missing config, it cleanly falls back to stateless/browser-only mode without breaking chat functionality.
 
 ### Stage 4: Step 0 — Query Abbreviation & Slang Normalization
-- **Location**: [query-normalizer.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/query-normalizer.js#L189-L261), [abbreviations.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/abbreviations.json)
-- Loaded once at module initialization by merging `FALLBACK_DICTIONARY`, any parsed `ABBREVIATION_MAP` entries from [chatbot_abbreviations_slang_training_reference.md](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/chatbot_abbreviations_slang_training_reference.md), and `data/abbreviations.json` (**9 multi-word phrases + 152 single-word abbreviations**).
+- **Location**: [query-normalizer.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/query-normalizer.js), [abbreviations.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/abbreviations.json)
+- Loaded once at module initialization by merging `FALLBACK_DICTIONARY`, any parsed `ABBREVIATION_MAP` entries from [chatbot_abbreviations_slang_training_reference.md](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/chatbot_abbreviations_slang_training_reference.md), and `data/abbreviations.json` (**10 multi-word phrases + 159 single-word abbreviations = 169 total**).
 - Normalization sequence:
   1. Lowercases and strips extraneous punctuation while preserving meaningful domain characters (`@`, `/`, `+`, `-`, `&`, `:`, `'`).
   2. Expands **multi-word phrases longest-first** using negative lookaround boundaries (`(?<![a-z0-9_/@+])...(?![a-z0-9_/@+])`), e.g. `"how r u"` → `"how are you"`, `"comp off"` → `"compensatory off"`.
-  3. Expands **single-word tokens in $O(1)$** hash lookups (`"cl"` → `"casual leave"`, `"dsr"` → `"daily site report"`, `"gfc"` → `"good for construction"`, `"whr"` → `"where"`).
-- **Protected Tokens**: Skips single-word expansion for route paths (`/hr`, `/api/webhooks/blocker`), `@mentions`, keyboard shortcuts (`ctrl+k`), and time-of-day suffixes (`06:30 pm` does **not** expand `pm` → `"project manager"`).
-- **Idempotency**: Verified across all 161 entries (`normalize(normalize(x)) === normalize(x)`). Note that the user's *original* message is still persisted to Supabase `chatbot_messages`, while `effectiveQuestion` feeds classification, rewriting, and retrieval.
+  3. Expands **single-word tokens in $O(1)$** hash lookups (`"shcc"` → `"sexual harassment complaints committee"`, `"fnf"` → `"full and final settlement"`, `"cl"` → `"casual leave"`, `"whr"` → `"where"`).
+- **Protected Tokens**: Skips single-word expansion for route paths (`/hr`, `/api/webhooks/blocker`), `@mentions`, keyboard shortcuts (`ctrl+k`), `"sarvatva epc"` entity prefixes, and time-of-day suffixes (`06:30 pm` does **not** expand `pm` → `"project manager"`).
+- **Idempotency**: Verified across all **169** entries (`normalize(normalize(x)) === normalize(x)`). Note that the user's *original* message is still persisted to Supabase `chatbot_messages`, while `effectiveQuestion` feeds classification, rewriting, and retrieval.
 
 ### Stage 5: Sub-Millisecond Naive Bayes Intent Classification
-- **Location**: [intent-classifier.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/intent-classifier.js#L126-L300)
-- Restores `data/intent-model.json` once on module load via `BayesClassifier.restore()` (with an in-memory fallback classifier if the JSON file is missing).
+- **Location**: [intent-classifier.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/intent-classifier.js)
+- Restores `data/intent-model.json` once on module load via direct `BayesClassifier.restore()` (with an in-memory fallback classifier if the JSON file is missing).
 - Extracts unigram + bigram Porter-stemmed features via `extractIntentFeatures()` and runs `classifier.getClassifications(features)`.
 - **Score Normalization** (`normalizeClassScores`): Handles both positive likelihoods (dividing by total) and negative log-likelihoods (numerically stable softmax) to produce probabilities summing to `1.0` and computes:
 
 $$\text{confidenceMargin} = \frac{P(\text{topClass})}{P(\text{runnerUpClass})}$$
 
 - **Margin Guardrails**:
-  - **`CHITCHAT` (`>= 2.0x`)**: Only classifies as `CHITCHAT` if it beats the runner-up by at least `2.0x`. Mixed queries like `"hi, what does the studio policy say about leaves?"` fail this margin and safely default to `POLICY_RAG`.
-  - **`OUT_OF_SCOPE` (preserved with margin)**: Returned with its exact `confidenceMargin` so `/api/chat` can enforce `OUT_OF_SCOPE_MARGIN_THRESHOLD = 1.75` (`>= 1.75x` triggers fast deflection; `< 1.75x` falls through safely to `POLICY_RAG`).
+  - **`CHITCHAT` (`>= 2.0x`)**: Only classifies as `CHITCHAT` if it beats the runner-up by at least `2.0x`. Mixed queries like `"hi, what does the HR policy say about leaves?"` fail this margin and safely default to `POLICY_RAG`.
+  - **`OUT_OF_SCOPE` (`conf >= 0.55` & `margin >= 1.75x`)**: Returned with exact `confidence` and `confidenceMargin` so `/api/chat` enforces both `OUT_OF_SCOPE_CONFIDENCE_THRESHOLD = 0.55` and `OUT_OF_SCOPE_MARGIN_THRESHOLD = 1.75` (borderline queries fall through safely to `POLICY_RAG` with `0/29` false blocks).
   - **Ambiguity Guard (`< 1.05x`)**: Any close tie between remaining classes defaults to `POLICY_RAG`.
 
-### Stage 6: Zero-Cost Fast-Paths (`CHITCHAT` & `FAST_OUT_OF_SCOPE`)
-- **Location**: [route.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/chat/route.js#L19-L170), [route.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/chat/route.js#L657-L690)
+### Stage 6: Zero-Cost Fast-Paths (`CHITCHAT`, `FAST_OUT_OF_SCOPE` & Feedback Signals)
+- **Location**: [route.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/chat/route.js#L159-L267), [feedback-memory.ts](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/feedback-memory.ts)
 - **`CHITCHAT` Fast-Path**: Calls `getChitchatReply()` which handles pure greetings (`hi`, `hie`, `helo`, `namaste`, `gm`, etc. with optional addressee like `rohit` or `there` → `"Hello again! How can I help?"`), `"how are you"`, `"who are you"` / `"what can you do"`, thanks, farewells, and acknowledgments, falling back to `DEFAULT_CHITCHAT_REPLY`.
   > [!NOTE]
-  > Codebase audit detail: [route.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/chat/route.js#L165-L167) currently contains a hardcoded personal joke/Easter egg regex matching `"I'm Vaibhavi"` / `"vaibhavi"` returning `"Get Lost, Dont waste my time ! "`. Review or remove before external/production deployment.
-- **`FAST_OUT_OF_SCOPE` Fast-Path**: When `intent === "OUT_OF_SCOPE"` and `confidenceMargin >= 1.75`, randomly picks one of 4 polite `OUT_OF_SCOPE_DEFLECTIONS`, emits `route: "FAST_OUT_OF_SCOPE"` with full confidence diagnostics in the `sources` event, persists to Supabase if enabled, and terminates immediately.
+  > Codebase audit detail: [route.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/chat/route.js#L262-L264) currently contains a hardcoded personal joke/Easter egg regex matching `"I'm Vaibhavi"` / `"vaibhavi"` returning `"Get Lost, Dont waste my time ! "`. Remove before company-wide production deployment.
+- **`FAST_OUT_OF_SCOPE` Fast-Path**: When `intent === "OUT_OF_SCOPE"`, `confidence >= 0.55`, and `confidenceMargin >= 1.75`, randomly picks one of 4 polite `OUT_OF_SCOPE_DEFLECTIONS`, emits `route: "FAST_OUT_OF_SCOPE"`, schedules non-blocking `OUT_OF_SCOPE` miss logging via `after()`, persists to Supabase if enabled, and terminates immediately.
+- **Per-User Feedback Signals**: Standalone positive reactions return an instant warm acknowledgment (`0` RAG calls) while learning a reusable style rule asynchronously; standalone negative reactions (`"too long"`, `"wrong"`) log `THUMBS_DOWN`, extract a correction rule, and automatically regenerate `previousUserQuery` strictly scoped to the authenticated employee `user_id`.
 
 ### Stage 7: Deterministic Context-Rewrite Guard & LLM Pre-Processing
 - **Location**: [route.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/chat/route.js#L228-L289), [route.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/chat/route.js#L692-L736)
@@ -294,14 +289,14 @@ $$\text{confidenceMargin} = \frac{P(\text{topClass})}{P(\text{runnerUpClass})}$$
 `searchPolicyChunks(rewrittenQuery)` defaults to `topK = 3` and `minScore = 0.55`:
 
 1. **Step A — Deterministic Category Pre-Filtering (`detectQueryCategory`)**:
-   - Evaluates the normalized query against `COMPILED_CATEGORY_PATTERNS` across the 6 operational sections (`navigation_attendance`, `hr_admin`, `site_dsr`, `architecture_design`, `procurement_vendor`, `troubleshooting_faq`).
+   - Evaluates the normalized query against `COMPILED_CATEGORY_PATTERNS` across the **5 HR policy categories** (`general_hr`, `late_sitting`, `exit_policy`, `disciplinary_action`, `posh_harassment`).
    - Direct regex matches contribute `+2.0` per match; plain single-word (`>= 4` chars) Porter stem matches contribute `+1.5`.
-   - **Strict Single-Section Rule**: Returns `detectedCategory` **only if exactly 1 category scores > 0**. Broad or multi-section queries return `null` and search all 18 chunks immediately.
+   - **Strict Single-Section Rule**: Returns `detectedCategory` **only if exactly 1 category scores > 0**. Broad or multi-policy queries return `null` and search all **54** chunks immediately.
 2. **Step B — Hybrid Vector + Fuzzy NLP Scoring (`scoreChunkPool`)**:
    - **Short-Query Expansion**: Queries with `< 4` words are expanded to `"Archemist HR policy rules regarding: <query>"` before embedding (`expandShortQuery`).
    - **Cached 768-Dim Query Embedding**: `getEmbedding(expandedQuery, "RETRIEVAL_QUERY")` caches normalized queries in `queryEmbeddingCache` (`Map`) for instant repeat/Quick-Ask lookups.
    - **Semantic Cosine Similarity**: Computes cosine similarity between the query vector and each candidate chunk's 768-dim embedding.
-   - **Porter + Jaro-Winkler Keyword Bonus** ([nlp-matcher.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/nlp-matcher.js#L25-L104)):
+   - **Porter + Jaro-Winkler Keyword Bonus** ([nlp-matcher.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/nlp-matcher.js)):
      - Extracts unique stopword-filtered stems (`>= 2` alphanumeric chars) for the query and compares them against each chunk's RAM-cached `chunkStems`.
      - A query stem matches a chunk if `chunkStems.includes(qStem)` **OR** (for stems of length `>= 4`) `JaroWinklerDistance(qStem, cStem) >= 0.90` — providing typo tolerance (e.g., `"attendence"` matching `"attend"`).
      - Bonus formula:
@@ -310,9 +305,9 @@ $$\text{confidenceMargin} = \frac{P(\text{topClass})}{P(\text{runnerUpClass})}$$
      $$\text{hybridScore} = \min\big(0.99,\; \max(0,\; \text{cosineScore} + \text{keywordBonus})\big)$$
    - Filters `score >= 0.55`, sorts descending, and keeps Top 3.
 3. **Step C — Safe Fallback Guard**:
-   - If `detectedCategory !== null` **and** either fewer than 2 chunks pass `minScore` (`scoredChunks.length < 2`) or `topScore < minScore`, the engine automatically re-runs `scoreChunkPool` across **all 18 chunks** (`usedFallback: true`). This prevents narrow categories (such as the 1-chunk `architecture_design` section) from starving multi-chunk context.
+   - If `detectedCategory !== null` **and** either fewer than 2 chunks pass `minScore` (`scoredChunks.length < 2`) or `topScore < minScore`, the engine automatically re-runs `scoreChunkPool` across **all 54 chunks** (`usedFallback: true`). This prevents narrow categories or cross-policy queries from starving relevant context.
 4. **Zero-Match Short-Circuit**:
-   - If `matchedChunks.length === 0`, `/api/chat` emits the `sources` event (with `chunks: []`) followed immediately by `NO_MATCH_FALLBACK` (`"I don't have that specific detail in our current HR & Operations guidelines. Feel free to ask me about something else !"`) — skipping Gemini generation entirely.
+   - If `matchedChunks.length === 0`, `/api/chat` emits the `sources` event (with `chunks: []`) followed immediately by `NO_MATCH_FALLBACK` (`"I don't have that specific detail in the 5 uploaded HR policy documents. Please check with HR (hr.gauri.sarvatva@gmail.com) for further clarification."`) — skipping Gemini generation entirely and scheduling async `LOW_SCORE` logging via `after()`.
 
 ### Stage 9: Prompt Assembly, Layer B Defenses & Failover Generation
 - **Location**: [route.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/chat/route.js#L55-L103), [route.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/chat/route.js#L305-L350), [route.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/chat/route.js#L822-L878)
@@ -349,7 +344,7 @@ $$\text{confidenceMargin} = \frac{P(\text{topClass})}{P(\text{runnerUpClass})}$$
 | Aadhaar Number (run before phone!) | `\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b` | `[REDACTED_AADHAAR]` |
 | PAN Card Number | `\b[A-Z]{5}[0-9]{4}[A-Z]\b` | `[REDACTED_PAN]` |
 | Indian Mobile Number | `(?:\+91[\s-]?)?[6-9]\d{9}` | `[REDACTED_PHONE]` |
-| Personal / Employee Email | Standard email regex (preserving `support\|hr\|info\|help\|noreply\|ops\|admin@archemist.*`) | `[REDACTED_EMAIL]` |
+| Personal / Employee Email | Standard email regex (preserving `hr.gauri.sarvatva@gmail.com` & generic `@archemist.*` / `@sarvatva.*`) | `[REDACTED_EMAIL]` |
 
 - **NDJSON Wire Protocol** (`Content-Type: application/x-ndjson; charset=utf-8`):
   1. `{"type":"sources","chunks":[...],"intent":"POLICY"|"CHITCHAT"|"OUT_OF_SCOPE"|"BLOCKED","classifiedIntent":"...","rewrittenQuery":"...","newMemoryFact":null|"...","modelUsed":null|"..."}`
@@ -363,7 +358,7 @@ $$\text{confidenceMargin} = \frac{P(\text{topClass})}{P(\text{runnerUpClass})}$$
 [app/page.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/page.js) renders a demo host website shell (`Your site`) with an embeddable bottom-right chatbot widget:
 
 ### Widget Layout & Navigation
-- **Closed State**: Circular 64×64 floating launcher displaying the custom inline SVG `AgentAvatar` ([page.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/page.js#L156-L209)). Clicking it calls `handleOpenChatbot()`, which invokes `handleNewChat()` and opens the popover with focus in the input bar.
+- **Closed State**: Circular 64×64 floating launcher displaying the custom inline Na'vi SVG `AgentAvatar` ([page.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/page.js#L157-L228)). Clicking it calls `handleOpenChatbot()`, which invokes `handleNewChat()` and opens the popover with focus in the input bar.
 - **Open State**: `360px` (`390px` on `sm+`) × `575px` rounded card (`24px` radius) with:
   - **Slate-Indigo Header (`#64699A`)**: Avatar, `Rohit` + `AI` badge, `Personal Assistant` subtitle, and a single Close (`×`) button (deliberately no three-dots menu).
   - **Two Bottom Tabs Only**: `Chat` and `History` (no `Voice` tab).
@@ -382,7 +377,7 @@ $$\text{confidenceMargin} = \frac{P(\text{topClass})}{P(\text{runnerUpClass})}$$
 
 - **Startup Cache Warm-Up**: Mount `useEffect` fires a silent `GET /api/ingest` so `data/vector-store.json` and precomputed `chunkStems` are warm in server RAM before the user types.
 - **Pause / Cancel Semantics** (`handlePauseSearch` at [page.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/page.js#L432-L458)): Cancels the active `ReadableStream` reader (`activeReaderRef`), triggers `AbortController.abort()`, stops streaming, and replaces the in-progress assistant bubble content with `"paused"`.
-- **History Management**: The `History` tab sorts sessions by `updatedAt` descending, marks the active thread as `Current` with a status dot, supports one-click session switching, `+ New Chat`, `Clear All`, and an always-visible trash button on every card (`deleteSession`).
+- **History Management**: The `History` tab sorts sessions by `updatedAt` descending, displays the formatted date at the top (`formatHistoryDate()`, replacing the repeated `"Rohit:"` header), the latest message preview in the middle, and the formatted time at the bottom (`formatHistoryTime()`, paired with the `Current` status dot on the active thread), and supports one-click session switching, `+ New Chat`, `Clear All`, and an always-visible trash button on every card (`deleteSession`).
 
 ---
 
@@ -403,19 +398,22 @@ $$\text{confidenceMargin} = \frac{P(\text{topClass})}{P(\text{runnerUpClass})}$$
 
 ## 7. Verification Suite & Benchmark Metrics
 
-The repository includes five standalone verification scripts under `scripts/`:
+The repository includes standalone verification & live evaluation scripts under `scripts/`:
 
 | Script | Scope Tested | Verified Results |
 | --- | --- | --- |
-| [test-guardrails.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/test-guardrails.js) | Layer A injection, Unicode smuggling (`\u200B`/`\uFEFF`), `>1500` char limit, abuse moderation; Layer B constants; Layer C API key/JWT/Postgres/Aadhaar/PAN/phone/email masking; valid HR queries | All attacks blocked (`0` LLM calls); all secrets & Indian PII masked; official `support@archemist.com` & `/api/webhooks/blocker` preserved; **0 false positives** on valid queries |
-| [verify-abbreviations.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/verify-abbreviations.js) | All 161 mappings idempotency, protected tokens (`ctrl+k`, `/hr`, `06:30 pm`, `@mention`), shorthand intent & RAG routing | `"how r u ?"` → `CHITCHAT` (`~1.15 ms`), `"chk my cl & sl bal"` → `DB_LOOKUP`, `"whr to upload dsr photos asap"` → `site_dsr` (`chunk-11`, `0.8725`), `"gfc rev rules"` → `architecture_design` (`chunk-13`/`chunk-14`), mixed greeting + shorthand → `POLICY_RAG` |
-| [verify-out-of-scope.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/verify-out-of-scope.js) | High-margin off-topic deflection vs. valid policy vs. borderline queries | Weather (`811.84x`) & Python script (`434.42x`) → `FAST_OUT_OF_SCOPE`; `"upload legacy csv records"` → `POLICY_RAG` (`hr_admin` → `chunk-10`); `"best laptop for cad work"` (`1.50x < 1.75x`) → safe fallthrough to RAG |
-| [verify-metadata-filter.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/verify-metadata-filter.js) | 18-chunk metadata schema audit (zero `allowedRoles`), all 6 operational category filters, broad queries, Safe Fallback Guard | All 6 categories filter accurately; sparse 1-chunk `architecture_design` triggers Safe Fallback Guard to retrieve `chunk-13` + `chunk-14` |
-| [test-metadata-rag.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/test-metadata-rag.js) | 54-query automated retrieval benchmark (18 chunks × 3 query styles) with 0 LLM calls | **Recall@3: `88.9%`**, **Rank #1: `77.8%`**, **MRR: `0.8302`**, **Fallback Rate: `3.7%`** |
+| [test-guardrails.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/test-guardrails.js) | Layer A injection, Unicode smuggling (`\u200B`/`\uFEFF`), `>1500` char limit, abuse moderation; Layer B constants; Layer C API key/JWT/Postgres/Aadhaar/PAN/phone/email masking; valid HR queries | All attacks blocked (`0` LLM calls); all secrets & Indian PII masked; official `hr.gauri.sarvatva@gmail.com` & routes preserved; **0 false positives** on valid queries |
+| [verify-abbreviations.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/verify-abbreviations.js) | All **169** mappings idempotency, protected tokens (`ctrl+k`, `/hr`, `06:30 pm`, `@mention`, `"sarvatva epc"`), shorthand intent & RAG routing | 100% idempotent; `"how r u ?"` → `CHITCHAT` (`~1.15 ms`), `"chk my cl & sl bal"` → `DB_LOOKUP`, `"comp off"`, `"fnf"`, `"shcc"`, `"posh"` route cleanly to policy RAG |
+| [verify-out-of-scope.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/verify-out-of-scope.js) | High-margin off-topic deflection (`conf >= 0.55` & `margin >= 1.75x`) vs. valid HR policy queries across all 5 policies | **0/29** false-positive `OUT_OF_SCOPE` blocks across all 5 policies; Travel Policy & IT Security Policy retrieve General HR v2 chunks cleanly |
+| [verify-metadata-filter.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/verify-metadata-filter.js) | **54-chunk** metadata schema audit (zero `allowedRoles`), all **5** HR policy categories, intact Markdown tables, Safe Fallback Guard | All 5 categories (`general_hr`, `late_sitting`, `exit_policy`, `disciplinary_action`, `posh_harassment`) filter accurately with full fallback recovery |
+| [run-policy-test-suite.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/run-policy-test-suite.js) | 11-query end-to-end live evaluation across all 5 policies + Travel/IT Security companion-policy edge case | **11/11 PASSED (100.0%)** — intact tables, clean placeholder prose, preserved `hr.gauri.sarvatva@gmail.com`, exact citations |
+| [run-hr-eval.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/run-hr-eval.js) & [export-eval-pdf.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/export-eval-pdf.js) | Consolidated 31-case live HR evaluation (`tests/hr-eval-dataset.json` → `tests/hr-eval-results.json` & 7-page `tests/hr-eval-dataset.pdf`) | **99.4%–100.0% mean accuracy**, **31/31** Top-3 retrieval, **31/31** intent routing |
+| [run-website-eval.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/run-website-eval.js) | 20-case live ARCHEMIST website evaluation (`tests/website-eval-dataset.json` → `tests/website-eval-results.json` & 5-page `tests/website-eval-report.pdf`) | **98.6% mean accuracy** (**19/20 @ 100%**), **20/20** `COMPANY_INFO` intent, **20/20** isolated website RAG hits, **0/20** HR leaks |
+| [verify-all.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/verify-all.js) | Unified Agile Quality Gate orchestrator (`npm run verify:fast`, `npm run verify:all`, `npm run verify:release`, `--offline`, `--min-accuracy=<n>`) | **7/7 PASS** on full sprint gate (`>= 95.0%` floor + `next build`); **4/4 PASS** in `~7s` on `verify:fast`; **3/3 PASS** on `--offline` |
 
 ---
 
-## 8. Evolution History & Operational Playbook
+## 8. Evolution History, AI Cost Economics & Operational Playbook
 
 ### Evolution Across Project Phases
 
@@ -423,29 +421,34 @@ The repository includes five standalone verification scripts under `scripts/`:
 | --- | --- |
 | **Phase 1 (`v1.0-checkpoint`)** | Full-screen chat + RAG Inspector dashboard, section-aware PDF indexing, hybrid RAG (`topK=5`, `minScore=0.35`), NDJSON streaming, follow-up query rewriting, selective `archemist_hr_user_memory` |
 | **Phase 2 (`v2.0-checkpoint`, `d0c3e34`)** | Embeddable floating popover UI (`Rohit AI • Personal Assistant`, 2-tab `Chat`/`History`, no `Voice`/menu), fresh chat on reload/open, hidden chunk metadata, tightened retrieval (`topK=3`, `minScore=0.55`), Adaptive Scope & Zero-Filler prompting (`temp: 0.1`), natural fallback & pause semantics |
-| **Phase 3 / Part 3 (Current)** | Server-side `natural` Porter Stemmer + Jaro-Winkler fuzzy matching + cached `chunkStems`, 5-document multi-policy indexing (`54` chunks, effective `2026-12-01`), 4-class serialized Naive Bayes intent classifier (`CHITCHAT >= 2.0x`, `FAST_OUT_OF_SCOPE conf >= 0.55 & margin >= 1.75x`), zero-LLM 5-category metadata pre-filtering with Safe Fallback Guard, Step 0 abbreviation normalization (`169` rules), 3-layer Guardrail Middleware, and **Non-Blocking Missed Query Logging + K-Means++ Policy Gaps Dashboard** (`lib/missed-query-logger.ts`, `lib/kmeans.ts`, `/api/chat/feedback`, `/api/admin/cluster-misses`, `/admin/insights`) |
+| **Phase 3 / Part 3 (Current)** | Server-side direct `natural` submodules (Porter Stemmer + Jaro-Winkler + cached `chunkStems`), 5-document multi-policy indexing (`54` chunks, effective `2026-12-01`), 4-class serialized Naive Bayes intent classifier (`320` samples, `2,063` features; `CHITCHAT >= 2.0x`, `FAST_OUT_OF_SCOPE conf >= 0.55 & margin >= 1.75x`), zero-LLM 5-category metadata pre-filtering with Safe Fallback Guard, Step 0 abbreviation normalization (`169` rules), 3-layer Guardrail Middleware, Per-User Adaptive Preference & Feedback Memory (`chatbot_user_memory` RLS + My Preferences drawer), Non-Blocking Missed Query Logging + K-Means++ Policy Gaps Dashboard (`/admin/insights`), Na'vi SVG `AgentAvatar`, and date-top/time-bottom History cards |
 
-### Maintenance Runbook (When the Policy PDF Changes)
+### AI Cost & Token Efficiency Summary (Paid Tier)
+- **Fast-Paths (`BLOCKED`, `CHITCHAT`, `FAST_OUT_OF_SCOPE`, Positive Ack)**: `$0.00` (0 LLM calls; local Node.js NLP + RAM cache).
+- **Standard `POLICY_RAG` Turn** (`~2,300` input / `~100` output tokens on `gemini-3.1-flash-lite` + `gemini-embedding-001`): `~$0.00073` (~₹0.06/query).
+- **Follow-Up `POLICY_RAG` Turn** (with `routeAndRewrite`): `~$0.00097` (~₹0.08/query).
+- **Blended Monthly Spend** (25% fast-path / 60% standard RAG / 15% follow-up): `~$0.58/mo` per 1,000 messages (`~$5.80/mo` per 10,000 messages; `$0` on Google AI Studio Free Tier within rate limits).
+
+### Maintenance Runbook (Agile Sprint + HR Sign-Off Gate)
 
 ```powershell
-# 1. Place updated PDF at private-docs/archemist-studio-os-policy.pdf (or data/)
-# 2. Rebuild embeddings & deterministic metadata (data/vector-store.json)
-npm run build:index
+# 1. Place HR-approved .docx or .pdf policy files inside private-docs/
+# 2. Rebuild 54-chunk vector store, 320-sample intent dataset & serialized Bayes model
+npm run policy:sync
 
-# 3. Regenerate 4-class intent training set & retrain serialized Bayes model
-npm run intent:generate
-npm run intent:train
+# 3. Inner-loop Agile developer check (~7s, 4 core checks)
+npm run verify:fast
 
-# 4. Run verification scripts & verify production build
-node scripts/test-guardrails.js
-node scripts/verify-metadata-filter.js
-node scripts/verify-abbreviations.js
-node scripts/verify-out-of-scope.js
-npm run build
+# 4. Full Sprint Definition-of-Done Quality Gate (7 stages, >= 95% accuracy floor + next build)
+npm run verify:all
+
+# 5. Release gate + fresh HR sign-off PDF (tests/hr-eval-dataset.pdf)
+npm run verify:release
 ```
 
 ### Architectural Notes & Planned Roadmap
 
 1. **`DB_LOOKUP` Live Database Hook (Planned)**: The Naive Bayes classifier already detects `DB_LOOKUP` accurately (e.g., `"chk my cl & sl bal"`), and currently lets those turns fall through to `POLICY_RAG`. Wiring a dedicated Supabase handler for authenticated employees' live leave balances and attendance logs is the next natural Part 3 milestone.
-2. **Layer C Buffering Trade-Off**: In [route.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/chat/route.js#L869-L890), Gemini tokens are buffered server-side until stream completion before `sanitizeAssistantOutput()` runs and emits a single `text` NDJSON frame. This maximizes PII/secret redaction safety (preventing split-token leaks) at the cost of time-to-first-token visual streaming; if incremental token streaming is later desired, a sliding-window redactor can replace full buffering.
-3. **Easter Egg Cleanup**: Remove or gate the hardcoded `"vaibhavi"` branch in `getChitchatReply()` ([route.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/chat/route.js#L165-L167)) prior to company-wide rollout.
+2. **Live Token & AI Cost Tracker (Planned)**: Capture Gemini `usageMetadata` (`promptTokenCount`, `candidatesTokenCount`) on every call and surface daily/monthly token spend inside `/admin/insights`.
+3. **Layer C Buffering Trade-Off**: In [route.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/chat/route.js), Gemini tokens are buffered server-side until stream completion before `sanitizeAssistantOutput()` runs and emits a single `text` NDJSON frame. This maximizes PII/secret redaction safety (preventing split-token leaks) at the cost of time-to-first-token visual streaming; if incremental token streaming is later desired, a sliding-window redactor can replace full buffering.
+4. **Easter Egg Cleanup**: Remove the hardcoded `"vaibhavi"` branch in `getChitchatReply()` ([route.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/app/api/chat/route.js#L262-L264)) prior to company-wide rollout.

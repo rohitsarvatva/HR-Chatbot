@@ -8,8 +8,13 @@
     "start": "next start",
     "lint": "next lint",
     "build:index": "node scripts/build-index.js",
+    "ingest:website": "node scripts/ingest-website.js",
     "intent:generate": "node scripts/generate-intent-data.js",
-    "intent:train": "node scripts/train-intent.js"
+    "intent:train": "node scripts/train-intent.js",
+    "policy:sync": "npm run build:index && npm run intent:generate && npm run intent:train",
+    "verify:fast": "node scripts/verify-all.js --fast",
+    "verify:all": "node scripts/verify-all.js",
+    "verify:release": "node scripts/verify-all.js --with-pdf"
   },
   "dependencies": {
     "@google/genai": "^3.4.0",

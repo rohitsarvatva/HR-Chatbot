@@ -21,7 +21,9 @@ import {
 } from "@/lib/supabaseServer";
 import {
   BASE_SYSTEM_INSTRUCTION,
+  COMPANY_INFO_SYSTEM_INSTRUCTION,
   formatRetrievedPolicyContext,
+  formatRetrievedWebsiteContext,
 } from "@/lib/system-prompt";
 import { logMissedQuery } from "@/lib/missed-query-logger";
 import {
@@ -158,6 +160,9 @@ function scheduleMissedQueryLog(payload) {
 
 const NO_MATCH_FALLBACK =
   "I don't have that specific detail in the 5 uploaded HR policy documents. Please check with HR (hr.gauri.sarvatva@gmail.com) for further clarification.";
+
+const COMPANY_INFO_NO_MATCH_FALLBACK =
+  "I don't have that specific company detail on hand from the website. You can explore more or reach our team directly at https://archemist.co.in/#contact.";
 
 const SHORT_GREETING_REPLY = "Hello again! How can I help?";
 
@@ -869,9 +874,18 @@ export async function POST(request) {
       });
     }
 
-    let routedIntent = "POLICY";
+    // Determine whether this turn targets isolated public website info (COMPANY_INFO) vs internal HR policies
+    const lastCitedTurn = [...priorPolicyMessages]
+      .reverse()
+      .find((m) => m.role === "assistant" && Array.isArray(m.chunks) && m.chunks.length > 0);
+    const lastTurnWasWebsite = Boolean(
+      lastCitedTurn?.chunks?.some((c) => c?.metadata?.source === "website"),
+    );
+
+    let routedIntent = intent === "COMPANY_INFO" ? "COMPANY_INFO" : "POLICY";
     let rewrittenQuery = effectiveQuestion;
     let newMemoryFact = null;
+    let usedContextRewrite = false;
 
     if (
       !isNegativeFeedbackRegen &&
@@ -891,7 +905,13 @@ export async function POST(request) {
           history.slice(-4),
         );
         if (routing) {
-          routedIntent = routing.intent;
+          usedContextRewrite = true;
+          routedIntent =
+            routing.intent === "CHITCHAT"
+              ? "CHITCHAT"
+              : intent === "COMPANY_INFO" || lastTurnWasWebsite
+                ? "COMPANY_INFO"
+                : "POLICY";
           rewrittenQuery =
             normalizeUserQuery(routing.rewrittenQuery).normalizedQuery ||
             routing.rewrittenQuery;
@@ -918,7 +938,16 @@ export async function POST(request) {
       });
     }
 
-    if (routedIntent === "POLICY" && supabase && employee) {
+    const isCompanyInfoQuery =
+      routedIntent === "COMPANY_INFO" ||
+      (isNegativeFeedbackRegen && lastTurnWasWebsite) ||
+      (!usedContextRewrite && intent === "COMPANY_INFO");
+
+    if (
+      (routedIntent === "POLICY" || routedIntent === "COMPANY_INFO") &&
+      supabase &&
+      employee
+    ) {
       const cleanTitle = originalQuery
         .replace(/\s+/g, " ")
         .trim()
@@ -933,19 +962,24 @@ export async function POST(request) {
       }
     }
 
-    // Hybrid Search with Category Metadata Pre-Filtering (defaults: Top-K = 3, minScore = 0.55)
+    // Isolated Hybrid Search: COMPANY_INFO -> website chunks ONLY; HR intents -> HR policy chunks ONLY
     const { chunks: retrievedChunks, filterInfo } =
-      await searchPolicyChunksWithMeta(rewrittenQuery);
+      await searchPolicyChunksWithMeta(
+        rewrittenQuery,
+        isCompanyInfoQuery
+          ? { source: "website", topK: 3, minScore: 0.45 }
+          : { source: "hr_policy", topK: 3, minScore: 0.55 },
+      );
 
     console.log(
-      `[MetadataFilter] detectedCategory=${filterInfo.detectedCategory ?? "null"} preFiltered=${filterInfo.preFilteredCount}/${filterInfo.totalChunks} fallback=${filterInfo.usedFallback} matched=${retrievedChunks.length}`,
+      `[MetadataFilter] source=${filterInfo.source} detectedCategory=${filterInfo.detectedCategory ?? "null"} preFiltered=${filterInfo.preFilteredCount}/${filterInfo.totalChunks} fallback=${filterInfo.usedFallback} matched=${retrievedChunks.length}`,
     );
 
     const highestHybridScore =
       retrievedChunks[0]?.score ?? filterInfo.bestScore ?? 0;
 
     const isLowScoreMiss =
-      intent === "POLICY_RAG" &&
+      (intent === "POLICY_RAG" || isCompanyInfoQuery) &&
       (retrievedChunks.length === 0 ||
         highestHybridScore < LOW_SCORE_LOG_THRESHOLD);
     const isBorderlineOutOfScopeMiss =
@@ -1008,7 +1042,7 @@ export async function POST(request) {
           enqueueEvent({
             type: "sources",
             chunks: matchedChunks,
-            intent: "POLICY",
+            intent: isCompanyInfoQuery ? "COMPANY_INFO" : "POLICY",
             classifiedIntent: intent,
             topScore: highestHybridScore,
             rewrittenQuery,
@@ -1019,9 +1053,14 @@ export async function POST(request) {
           // 2. Early exit without calling LLM if no chunks matched
           if (matchedChunks.length === 0) {
             settleDeferredLog();
-            const fallbackText = isNegativeFeedbackRegen
-              ? "Sorry the previous answer wasn't what you needed. Would you like a shorter bulleted breakdown, or could you clarify which HR policy topic you'd like me to check?"
+            const defaultFallback = isCompanyInfoQuery
+              ? COMPANY_INFO_NO_MATCH_FALLBACK
               : NO_MATCH_FALLBACK;
+            const fallbackText = isNegativeFeedbackRegen
+              ? isCompanyInfoQuery
+                ? "Sorry the previous answer wasn't what you needed. Could you clarify which company topic (about, services, sectors, projects, careers, or contact) you'd like me to check?"
+                : "Sorry the previous answer wasn't what you needed. Would you like a shorter bulleted breakdown, or could you clarify which HR policy topic you'd like me to check?"
+              : defaultFallback;
             enqueueEvent({
               type: "text",
               content: fallbackText,
@@ -1056,7 +1095,9 @@ export async function POST(request) {
 
           const ai = new GoogleGenAI({ apiKey });
 
-          const excerptsText = formatRetrievedPolicyContext(matchedChunks);
+          const excerptsText = isCompanyInfoQuery
+            ? formatRetrievedWebsiteContext(matchedChunks)
+            : formatRetrievedPolicyContext(matchedChunks);
 
           const historyText = history
             .slice(-6)
@@ -1087,13 +1128,17 @@ export async function POST(request) {
             : "";
           const regenCorrectionBlock =
             isNegativeFeedbackRegen && negativeFeedbackCorrectionRule
-              ? `\n\nIMMEDIATE REGENERATION CORRECTION (The employee reacted "${negativeFeedbackText || "not helpful"}" to the previous answer. Regenerate a clearly improved reply following this rule strictly while remaining 100% grounded in <retrieved_policy_context> and never inventing policies):\n- ${negativeFeedbackCorrectionRule}`
+              ? `\n\nIMMEDIATE REGENERATION CORRECTION (The employee reacted "${negativeFeedbackText || "not helpful"}" to the previous answer. Regenerate a clearly improved reply following this rule strictly while remaining 100% grounded in <retrieved_policy_context> and never inventing facts):\n- ${negativeFeedbackCorrectionRule}`
               : "";
+
+          const baseInstruction = isCompanyInfoQuery
+            ? COMPANY_INFO_SYSTEM_INSTRUCTION
+            : BASE_SYSTEM_INSTRUCTION;
 
           const streamedResult = await openGenerateStreamWithRetry(
             ai,
             prompt,
-            `${BASE_SYSTEM_INSTRUCTION}${profileInstruction}${userMemoryBlock}${regenCorrectionBlock}`,
+            `${baseInstruction}${profileInstruction}${userMemoryBlock}${regenCorrectionBlock}`,
           );
           const responseStream = streamedResult.stream;
           const modelUsed = streamedResult.modelUsed;

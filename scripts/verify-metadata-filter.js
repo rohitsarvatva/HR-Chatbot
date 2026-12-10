@@ -18,13 +18,20 @@ function assert(condition, message) {
 }
 
 async function main() {
-  const records = loadVectorStore(true);
-  assert(
-    records.length >= 30,
-    `Expected multi-policy vector store (>= 30 chunks), got ${records.length}`
+  const allRecords = loadVectorStore(true);
+  const records = allRecords.filter(
+    (record) => record?.metadata?.source !== "website"
+  );
+  const websiteRecords = allRecords.filter(
+    (record) => record?.metadata?.source === "website"
   );
 
-  // 1. Validate metadata schema & 768-dim embeddings on ALL chunks
+  assert(
+    records.length >= 30,
+    `Expected multi-policy HR vector store (>= 30 chunks), got ${records.length}`
+  );
+
+  // 1. Validate metadata schema & 768-dim embeddings on ALL HR chunks
   const byPolicy = {};
   const byCategory = {};
 
@@ -180,10 +187,56 @@ async function main() {
       `[${tc.name}] Expected detectQueryCategory="${tc.expectedCategory}", got "${detected}"`
     );
     assert(
+      chunks.every((c) => c.metadata?.source !== "website"),
+      `[${tc.name}] HR policy retrieval leaked a website chunk!`
+    );
+    assert(
       tc.check(chunks),
       `[${tc.name}] Expected policy facts not found in top chunks.`
     );
     console.log(`PASS: ${tc.name}\n`);
+  }
+
+  // 3. Validate isolated Website Chunks & Bidirectional Source Isolation (if ingested)
+  if (websiteRecords.length > 0) {
+    console.log(`=== 3. Website Chunks Schema & Isolation Audit (${websiteRecords.length} chunks) ===`);
+    for (const w of websiteRecords) {
+      assert(
+        w.metadata?.source === "website" &&
+          w.metadata?.category === "company_info" &&
+          typeof w.metadata?.section === "string" &&
+          typeof w.metadata?.url === "string" &&
+          w.metadata.url.startsWith("https://archemist.co.in/#") &&
+          typeof w.metadata?.ingested_at === "string",
+        `Website chunk ${w.id} has invalid metadata: ${JSON.stringify(w.metadata)}`
+      );
+      assert(
+        Array.isArray(w.embedding) && w.embedding.length === 768,
+        `Website chunk ${w.id} missing 768-dim embedding`
+      );
+    }
+
+    const webQuery = "Where is the ARCHEMIST Navi Mumbai headquarters office located?";
+    const webRes = await searchPolicyChunksWithMeta(webQuery, {
+      source: "website",
+      topK: 3,
+      minScore: 0.45,
+    });
+    assert(
+      webRes.filterInfo.source === "website" && webRes.chunks.length > 0,
+      `Expected website chunks for "${webQuery}", got ${webRes.chunks.length}`
+    );
+    assert(
+      webRes.chunks.every((c) => c.metadata?.source === "website"),
+      "Website search leaked an HR policy chunk!"
+    );
+    assert(
+      webRes.chunks.some((c) => /Hilton Centre|CBD Belapur/i.test(c.text)),
+      "Expected CBD Belapur / Hilton Centre office address in top website chunks."
+    );
+    console.log(
+      `PASS: Website isolation verified (${webRes.chunks.length} website chunks matched, top=${webRes.chunks[0].id} score=${webRes.chunks[0].score}, 0 HR leakage).\n`
+    );
   }
 
   console.log("ALL MULTI-POLICY METADATA & RETRIEVAL VERIFICATIONS PASSED!");

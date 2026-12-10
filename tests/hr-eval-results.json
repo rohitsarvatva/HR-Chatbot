@@ -1,10 +1,10 @@
 {
-  "executedAt": "2026-12-02T09:58:48.573Z",
+  "executedAt": "2026-12-09T06:03:25.272Z",
   "model": "gemini-3.1-flash-lite",
   "scoringFormula": "15% Intent Routing + 15% Top-3 Policy Retrieval + 70% Ground-Truth Fact Coverage",
   "totalCases": 31,
-  "meanAccuracyPct": 100,
-  "perfectScoreCount": 31,
+  "meanAccuracyPct": 99.4,
+  "perfectScoreCount": 30,
   "retrievalHitRate": "31/31 (100.0%)",
   "intentAccuracyRate": "31/31 (100.0%)",
   "policyBreakdown": {
@@ -14,7 +14,7 @@
     },
     "Late Sitting Policy_v2": {
       "count": 6,
-      "avgAccuracyPct": 100
+      "avgAccuracyPct": 97.1
     },
     "Exit_Policy_v1": {
       "count": 5,
@@ -79,7 +79,7 @@
         }
       ],
       "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 1799,
+      "latencyMs": 1827,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
       "answer": "Official working hours are 9:30 AM to 6:30 PM, with a 45-minute lunch break from 1:00 PM to 1:45 PM. The net working time is 8 hours and 15 minutes per day.\n\n*(Source: General HR Policies v2.0 — 2. Working Hours)*"
@@ -129,7 +129,7 @@
         }
       ],
       "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 6743,
+      "latencyMs": 1913,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
       "answer": "No, reaching the office at 9:50 AM during the month of August (monsoon period) is considered on time. *(Source: General HR Policies v2.0 — Arrival and Late Marks)*"
@@ -181,10 +181,10 @@
         }
       ],
       "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 1760,
+      "latencyMs": 1631,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
-      "answer": "In December (non-monsoon period), arriving between 9:31 AM and 10:00 AM counts as a late mark. You are allowed 3 such late marks per month, and your 4th occurrence will result in a half-day. *(Source: General HR Policies v2.0 — Arrival and Late Marks)*"
+      "answer": "In December (a non-monsoon month), arriving between 9:31 AM and 10:00 AM counts as a late mark. You are allowed 3 such late marks per month, and your 4th occurrence results in a half-day. *(Source: General HR Policies v2.0 — Arrival and Late Marks)*"
     },
     {
       "id": 4,
@@ -235,7 +235,7 @@
         }
       ],
       "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 490262,
+      "latencyMs": 2857,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
       "answer": "During the monsoon period (July to October), the 1st and 3rd Saturdays of each month are weekly offs. *(Source: General HR Policies v2.0 — 2. Working Hours)*"
@@ -291,7 +291,7 @@
         }
       ],
       "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 6769,
+      "latencyMs": 1268,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
       "answer": "Employees are entitled to 24 days of casual and sick leave per financial year (April to March). Paid leave is only available after confirmation of employment, and any absence during the probation period is unpaid.\n\n*(Source: General HR Policies v2.0 — 3. Leave Rules)*"
@@ -349,7 +349,7 @@
         }
       ],
       "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 4810,
+      "latencyMs": 1525,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
       "answer": "Planned sandwich leave must be requested in writing from the reporting head at least 3 weeks in advance. Weekly offs and public holidays that fall between leave days are counted as leave and deducted from your leave balance.\n\n*(Source: General HR Policies v2.0 — 3. Leave Rules)*"
@@ -401,7 +401,7 @@
         }
       ],
       "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 1113,
+      "latencyMs": 1272,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
       "answer": "The four mandatory public holidays are Republic Day, Maharashtra Day, Independence Day, and Gandhi Jayanti. \n\n*(Source: General HR Policies v2.0 — 3. Leave Rules)*"
@@ -452,11 +452,11 @@
           "score": 0.6479
         }
       ],
-      "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 1504,
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 16916,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
-      "answer": "Salaries are paid by electronic transfer on the 7th of each month. Expense claims of ₹14,500 require written approval from your reporting manager and the Managing Director.\n\n*(Source: General HR Policies v2.0 — 4. Payroll and Expenses)*"
+      "answer": "Salaries are paid by electronic transfer on the 7th of each month, subject to tax deductions at source. Expense claims above ₹10,000 require approval from the Managing Director, in addition to prior written approval from the reporting manager. *(Source: General HR Policies v2.0 — 4. Payroll and Expenses)*"
     },
     {
       "id": 9,
@@ -508,11 +508,11 @@
           "score": 0.6824
         }
       ],
-      "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 1517,
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 17290,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
-      "answer": "Sales team members are required to wear formal clothing on all working days, including Saturdays. Additionally, slippers, floaters, and chappals are not permitted for Sales and Customer Support staff.\n\n*(Source: General HR Policies v2.0 — 5. Attire)*"
+      "answer": "Sales employees are required to wear formal clothing on all working days, including Saturdays, and are not permitted to wear slippers, floaters, or chappals. *(Source: General HR Policies v2.0 — Attire)*"
     },
     {
       "id": 10,
@@ -564,11 +564,11 @@
           "score": 0.7513
         }
       ],
-      "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 1562,
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 17591,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
-      "answer": "For approved late-sitting beyond 9:00 PM, you are eligible to claim:\n- **Dinner/food allowance:** Up to ₹200 per occurrence.\n- **Travel allowance:** Up to ₹300 per occurrence or ₹6 per km for bikes.\n\nThese allowances are paid through the monthly payroll following verification of your attendance and approval records. *(Source: Late Sitting Policy v2.0 — 3. Guidelines)*"
+      "answer": "You can claim a dinner or food allowance of up to ₹200 per occurrence and a travel allowance of ₹6 per Km for your bike (up to ₹300 per occurrence). \n*(Source: Late Sitting Policy v2.0 — Guidelines)*"
     },
     {
       "id": 11,
@@ -586,10 +586,11 @@
       "matched_keywords": [
         "10:00 AM",
         "next working day",
-        "ratified",
+        "ratified"
+      ],
+      "missed_keywords": [
         "Reporting Head"
       ],
-      "missed_keywords": [],
       "intent": "POLICY_RAG",
       "intentConfidence": 1,
       "intentCorrect": true,
@@ -616,11 +617,11 @@
           "score": 0.7195
         }
       ],
-      "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 1412,
-      "keywordAccuracyPct": 100,
-      "accuracyPct": 100,
-      "answer": "In the case of an unforeseen emergency, you must inform your Reporting Head or Manager as soon as possible, and the late sitting must be ratified by 10:00 AM on the next working day for the allowance to be payable. *(Source: Late Sitting Policy v2.0 — 3. Guidelines)*"
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 17038,
+      "keywordAccuracyPct": 75,
+      "accuracyPct": 82.5,
+      "answer": "In exceptional or unforeseen situations, the late sitting must be ratified by 10:00 AM on the next working day for the allowance to be payable. *(Source: Late Sitting Policy v2.0 — Guidelines)*"
     },
     {
       "id": 12,
@@ -666,11 +667,11 @@
           "score": 0.7624
         }
       ],
-      "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 1563,
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 17558,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
-      "answer": "A standing approval for defined project crunch periods can cover up to 6 occurrences per employee per month. *(Source: Late Sitting Policy v2.0 — 3. Guidelines)*"
+      "answer": "A standing approval can cover up to 6 occurrences per employee per month during defined project crunch periods. *(Source: Late Sitting Policy v2.0 — Guidelines)*"
     },
     {
       "id": 13,
@@ -718,11 +719,11 @@
           "score": 0.6141
         }
       ],
-      "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 4427,
+      "modelUsed": "gemini-3.5-flash-lite",
+      "latencyMs": 17455,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
-      "answer": "Yes, you earn 0.5 day of Comp-Off. Working a minimum of 2 extra hours on each of two qualifying days (totaling 4 hours) meets the requirement for 0.5 day of Comp-Off.\n\n*(Source: Late Sitting Policy (v2.0) — 4. Compensatory Off (Comp-Off))*"
+      "answer": "Yes, working 2 extra hours on Tuesday and 2 extra hours on Thursday accumulates to 4 hours of qualifying extra work in the week, which earns you 0.5 day of Comp-Off.\n\n*(Source: Late Sitting Policy v2.0 — 4. Compensatory Off (Comp-Off))*"
     },
     {
       "id": 14,
@@ -775,7 +776,7 @@
         }
       ],
       "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 1439,
+      "latencyMs": 1714,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
       "answer": "- **Notice Period:** 15 days for employees on probation and 3 months for confirmed employees, as per the terms in your appointment letter or relevant documentation.\n- **Submission:** You must email your resignation to your Reporting Head and the HR team at hr.gauri.sarvatva@gmail.com.\n\n*(Source: Exit Policy v1.0 — Guidelines and Procedure)*"
@@ -827,7 +828,7 @@
         }
       ],
       "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 3909,
+      "latencyMs": 1443,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
       "answer": "No, you cannot avail of leave during your notice period without extending your last working day. Any leave taken during the notice period is considered loss of pay, and the notice period will be extended by the number of days of leave taken.\n\n*(Source: Exit Policy v1.0 — Guidelines)*"
@@ -877,7 +878,7 @@
         }
       ],
       "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 4430,
+      "latencyMs": 1677,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
       "answer": "An employee who is absent from duty without approval or a valid reason for more than three days is considered to have absconded.\n\n*(Source: Exit Policy v1.0 — Guidelines)*"
@@ -937,10 +938,10 @@
         }
       ],
       "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 3921,
+      "latencyMs": 1720,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
-      "answer": "- **1st offense (Yellow Card):** A strict written warning from the HR team.\n- **2nd offense (Orange Card):** A fine of ₹1,000.\n- **3rd offense (Red Card):** Suspension from work without pay for 3 days.\n- **4th offense:** Immediate termination without pay.\n\n*(Source: Disciplinary Action Policy v1.0 — 6. Possible Disciplinary Actions)*"
+      "answer": "- **1st offense (Yellow Card):** Strict written warning from the HR team.\n- **2nd offense (Orange Card):** Rs. 1,000 fine.\n- **3rd offense (Red Card):** Suspension from work without pay for 3 days.\n- **4th offense:** Immediate termination without pay.\n\n*(Source: Disciplinary Action Policy v1.0 — 6. Possible Disciplinary Actions)*"
     },
     {
       "id": 18,
@@ -992,11 +993,11 @@
           "score": 0.7991
         }
       ],
-      "modelUsed": "gemini-3.5-flash-lite",
-      "latencyMs": 16922,
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 2228,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
-      "answer": "The Sexual Harassment Complaint Committee (SHCC) consists of 5 members and is chaired by Mrs. Vrushali Kulkarni. The full composition includes:\n- **Mrs. Vrushali Kulkarni** (Chair)\n- **Mrs. Gauri Potekar** (HR Executive)\n- **Mrs. Supriya Sawant** (Senior HR Consultant)\n- **Unlisted Member** (Advocate) — please confirm exact details with HR\n- **Mr. Sarang Alandkar** (Procurement Head)\n\n*(Source: Prevention of Discrimination & Sexual Harassment Policy v1.0 — APPENDIX A – Sexual Harassment Complaint Committee (SHCC))*"
+      "answer": "The Sexual Harassment Complaint Committee (SHCC) is chaired by Mrs. Vrushali Kulkarni. The committee members are:\n\n*   **Mrs. Vrushali Kulkarni** (Chair)\n*   **Mrs. Gauri Potekar** (HR Executive)\n*   **Mrs. Supriya Sawant** (Senior HR Consultant)\n*   **Advocate** (Name unlisted)\n*   **Mr. Sarang Alandkar** (Procurement Head)\n\nPlease confirm the identity of the Advocate member with the HR team. *(Source: Prevention of Discrimination & Sexual Harassment Policy (v1.0) — Appendix A and Section: Sexual Harassment Complaint Committee)*"
     },
     {
       "id": 19,
@@ -1046,11 +1047,11 @@
           "score": 0.7607
         }
       ],
-      "modelUsed": "gemini-3.5-flash-lite",
-      "latencyMs": 16992,
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 1894,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
-      "answer": "- **Filing timeframe:** A complaint must be made within 3 months from the date of the incident (or within 3 months from the date of the last incident in a series of incidents), though this period may be extended by the SHCC if justified.\n- **Inquiry duration:** All investigations for complaints of sexual harassment should be completed within 90 days of reporting the matter to the SHCC.\n- **Appeals authority:** Appeals regarding SHCC decisions are heard by the Appellant Committee, headed by Ar. Jayesh Kulkarni, whose verdict is deemed final.\n\n*(Source: Prevention of Discrimination & Sexual Harassment Policy v1.0 — Process for Registering Complaint, Formal Redressal, and Appellant Committee)*"
+      "answer": "- A sexual harassment complaint must be filed within three months of the incident or, in the case of a series of incidents, within three months from the date of the last incident.\n- All investigations for complaints must be completed within 90 days of reporting the matter to the Sexual Harassment Complaints Committee (SHCC).\n- Appeals regarding the SHCC's decision are heard by the Appellant Committee, which consists of Ar. Jayesh Kulkarni.\n\n*(Source: Prevention of Discrimination & Sexual Harassment Policy v1.0 — Process for Registering Complaint, Formal Redressal, and Appellant Committee)*"
     },
     {
       "id": 20,
@@ -1098,11 +1099,11 @@
           "score": 0.6061
         }
       ],
-      "modelUsed": "gemini-3.5-flash-lite",
-      "latencyMs": 16761,
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 12645,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
-      "answer": "The separate Travel Policy and IT Security Policy documents have not been uploaded to this assistant yet, so I do not have those details. Please check with HR for information regarding the per-night hotel limit and password rotation rule."
+      "answer": "The Travel Policy and the IT Security Policy have not been uploaded to this assistant yet. Please check with HR for details regarding hotel limits and password rotation rules.\n\n*(Source: General HR Policies v2.0 — 4. Payroll and Expenses; 6. Confidentiality, Security and Conduct)*"
     },
     {
       "id": 21,
@@ -1155,10 +1156,10 @@
         }
       ],
       "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 4827,
+      "latencyMs": 17727,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
-      "answer": "- **Non-monsoon (November to June):** Arrival at 10:15 AM is treated as a half-day.\n- **Monsoon (July to October):** Arrival at 10:15 AM is a late mark (the first 3 are allowed each month; the 4th is a half-day).\n\n*(Source: General HR Policies v2.0 — Arrival and Late Marks)*"
+      "answer": "- **Non-monsoon (November to June):** Arrival at 10:15 AM is treated as a half-day.\n- **Monsoon (July to October):** Arrival at 10:15 AM is treated as a late mark (the first 3 are allowed each month; the 4th is a half-day).\n\n*(Source: General HR Policies v2.0 — Arrival and Late Marks)*"
     },
     {
       "id": 22,
@@ -1206,11 +1207,11 @@
           "score": 0.6009
         }
       ],
-      "modelUsed": "gemini-3.5-flash-lite",
-      "latencyMs": 16972,
+      "modelUsed": "gemini-3.1-flash-lite",
+      "latencyMs": 1544,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
-      "answer": "- Expense claims must be submitted within 30 days of the expense.\n- Approval from the Managing Director is required for claims above ₹10,000/-.\n\n*(Source: General HR Policies v2.0 — 4. Payroll and Expenses)*"
+      "answer": "Expense claims must be submitted within 30 days of the expense. Approval from the Managing Director is required for any claims exceeding ₹10,000.\n\n*(Source: General HR Policies v2.0 — 4. Payroll and Expenses)*"
     },
     {
       "id": 23,
@@ -1265,10 +1266,10 @@
         }
       ],
       "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 4930,
+      "latencyMs": 1735,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
-      "answer": "For approved late sitting beyond 9:00 PM, you are eligible for the following allowances:\n*   **Dinner/Food Allowance:** Up to ₹200 per occurrence.\n*   **Travel Allowance:** Up to ₹300 per occurrence, or ₹10 per km for cars and ₹6 per km for bikes.\n\n**Standing Approval** is a written authorization issued by your Reporting Head for defined project crunch periods. It covers specific named employees and dates for up to 6 occurrences per employee per month, serving as prior approval for those instances.\n\n*(Source: Late Sitting Policy v2.0 — 3. Guidelines)*"
+      "answer": "For approved late sitting beyond 9:00 PM, you are eligible for:\n*   **Dinner/food allowance:** Up to ₹200 per occurrence.\n*   **Travel allowance:** Up to ₹300 per occurrence, or ₹10 per km for cars and ₹6 per km for bikes.\n\n**Standing Approval:**\nFor defined project crunch periods, your Reporting Head may issue a written standing approval covering specific employees and dates, up to 6 occurrences per employee per month. This serves as prior approval for the occurrences it covers.\n\n*(Source: Late Sitting Policy v2.0 — 3. Guidelines)*"
     },
     {
       "id": 24,
@@ -1317,7 +1318,7 @@
         }
       ],
       "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 3209,
+      "latencyMs": 1611,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
       "answer": "Working 2 extra hours on each of two days in a week qualifies you for 0.5 day of Comp-Off, as you have completed the minimum of 4 hours of qualifying extra work. To qualify, you must work at least 2 extra hours on each of those days.\n\n*(Source: Late Sitting Policy (v2.0) — 4. Compensatory Off (Comp-Off))*"
@@ -1371,7 +1372,7 @@
         }
       ],
       "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 1735,
+      "latencyMs": 1953,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
       "answer": "- **Notice Period:** Confirmed employees must serve 3 months, while employees on probation must serve 15 days.\n- **Leave during Notice Period:** You are not permitted to avail of leave or vacation during your notice period. Any leave taken will be treated as loss of pay, and your notice period may be extended by the number of days taken. National holidays applicable during the notice period may be availed.\n\n*(Source: Exit Policy v1.0 — Guidelines; General HR Policies v2.0 — 8. Exit and Separation)*"
@@ -1423,7 +1424,7 @@
         }
       ],
       "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 1554,
+      "latencyMs": 79738,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
       "answer": "- You must submit your resignation email to your Reporting Head and the HR team at hr.gauri.sarvatva@gmail.com.\n- If IT or admin assets are returned in a damaged state, the depreciated value of those assets will be recovered during your full and final settlement.\n\n*(Source: Exit Policy v1.0 — Procedure)*"
@@ -1479,7 +1480,7 @@
         }
       ],
       "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 8950,
+      "latencyMs": 1680,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
       "answer": "- **1st offense (Yellow Card):** A strict written warning from the HR team.\n- **2nd offense (Orange Card):** A fine of Rs. 1,000.\n- **3rd offense (Red Card):** Suspension from work without pay for 3 days.\n- **4th offense:** Immediate termination from the company without pay.\n\n*(Source: Disciplinary Action Policy v1.0 — 6. Possible Disciplinary Actions)*"
@@ -1533,10 +1534,10 @@
         }
       ],
       "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 2000,
+      "latencyMs": 1887,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
-      "answer": "The Manager - HRD follows these steps and timelines for disciplinary action:\n\n*   **Incident Documentation:** Capture the incident in detail in the order of the event on the day the concern is raised.\n*   **Employee Consultation:** Conduct one-on-one, face-to-face discussions with the involved employees on the day the concern is raised.\n*   **Management Calibration:** Intimate the incident to senior management in writing on the day the concern is raised to calibrate for corrective actions.\n*   **Final Decision:** Arrive at a final decision and obtain management approval within 3 working days from the report of the incidence.\n*   **Warning/Termination:** An employee is given a maximum of 3 written warnings before termination; however, the organization reserves the right to terminate employment without pay or notice on a case-by-case basis depending on the seriousness of the behavior.\n\n*(Source: Disciplinary Action Policy v1.0 — 7. Procedure for Disciplinary Action)*"
+      "answer": "The disciplinary action procedure led by the Manager - HRD follows these steps and timelines:\n\n*   **Incident Documentation:** Capture the incident in detail in the order of the event (On the day the concern is raised).\n*   **Employee Consultation:** Conduct one-on-one, face-to-face discussions with involved employees to assess the seriousness of the behavior (On the day the concern is raised).\n*   **Management Calibration:** Intimate the incident in writing to senior management to calibrate for corrective actions (On the day the concern is raised).\n*   **Final Decision:** Arrive at a final decision and obtain management approval (Within 3 working days from the report of the incidence).\n*   **Warnings and Termination:** Employees are allowed a maximum of 3 written warnings before termination. However, the organization reserves the right to terminate employment without pay or notice based on the severity of the behavior (Case-by-case basis).\n\n*(Source: Disciplinary Action Policy v1.0 — 7. Procedure for Disciplinary Action)*"
     },
     {
       "id": 29,
@@ -1589,10 +1590,10 @@
         }
       ],
       "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 1608,
+      "latencyMs": 8049,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
-      "answer": "The Sexual Harassment Complaint Committee (SHCC) consists of the following members:\n\n*   **Chair:** Mrs. Vrushali Kulkarni\n*   **Member:** Mrs. Gauri Potekar (HR Executive)\n*   **Member:** Mrs. Supriya Sawant (Senior HR Consultant)\n*   **Member:** Advocate (Name unlisted)\n*   **Member:** Mr. Sarang Alandkar (Procurement Head)\n\nPlease confirm the contact details for the committee members with the HR team.\n\n*(Source: Prevention of Discrimination & Sexual Harassment Policy (v1.0) — Appendix A and Section: Sexual Harassment Complaint Committee)*"
+      "answer": "The Sexual Harassment Complaint Committee (SHCC) consists of the following members:\n\n*   **Chair:** Mrs. Vrushali Kulkarni\n*   **Member:** Mrs. Gauri Potekar (HR Executive)\n*   **Member:** Mrs. Supriya Sawant (Senior HR Consultant)\n*   **Member:** Advocate (Name not specified)\n*   **Member:** Mr. Sarang Alandkar (Procurement Head)\n\nPlease confirm the contact details for the committee members with the HR team. *(Source: Prevention of Discrimination & Sexual Harassment Policy (v1.0) — Appendix A and Section: Sexual Harassment Complaint Committee)*"
     },
     {
       "id": 30,
@@ -1643,7 +1644,7 @@
         }
       ],
       "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 1553,
+      "latencyMs": 4754,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
       "answer": "- **Time limit to file a complaint:** Within 3 months of the incident or, in the case of a series of incidents, within 3 months from the date of the last incident.\n- **Inquiry duration:** All investigations must be completed within 90 days of reporting the complaint to the Sexual Harassment Complaints Committee (SHCC).\n- **Appeals:** Appeals are heard by the Appellant Committee, which consists of Ar. Jayesh Kulkarni.\n\n*(Source: Prevention of Discrimination & Sexual Harassment Policy v1.0 — Process for Registering Complaint, Formal Redressal, and Appellant Committee)*"
@@ -1695,7 +1696,7 @@
         }
       ],
       "modelUsed": "gemini-3.1-flash-lite",
-      "latencyMs": 1154,
+      "latencyMs": 1367,
       "keywordAccuracyPct": 100,
       "accuracyPct": 100,
       "answer": "The Travel Policy and the IT Security Policy have not been uploaded to this assistant yet. Please contact HR for details regarding these specific policies.\n\n*(Source: General HR Policies v2.0 — 4. Payroll and Expenses; 6. Confidentiality, Security and Conduct)*"
