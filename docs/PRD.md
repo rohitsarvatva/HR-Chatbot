@@ -5,7 +5,7 @@
 | **Product Name** | HR Policy RAG Chatbot (`Rohit AI — Personal Assistant`) |
 | **Organization / Domain** | **Archemist Business Consultancy Pvt. Ltd.** & **Sarvatva EPC & Turnkey Delivery** (5 HR Policies, effective `2026-12-01`) |
 | **Current Phase** | Phase 3 / Part 3 (Multi-Policy 5-Doc RAG, Expanded NLP, 3-Layer Guardrails, Per-User Adaptive Memory & K-Means Policy Gaps Analytics) |
-| **Last Updated** | 2026-12-09 |
+| **Last Updated** | 2026-12-12 |
 | **Platform** | Next.js `16.4.6` (App Router) + React `19.3.1` + Google Gemini API + Local `natural` NLP |
 | **Related Docs** | [WORKFLOW.md](./WORKFLOW.md) · [AGENT_LOGIC.md](./AGENT_LOGIC.md) · [Walkthrough.md](./Walkthrough.md) · [MINDMAP.md](./MINDMAP.md) · [mindmap.html](./mindmap.html) · [README.md](../README.md) |
 
@@ -86,6 +86,7 @@ The 5 unified HR policy documents apply equally to all employees across **Archem
 - **FR-2.3**: Detect and block prompt-injection overrides, jailbreak attempts (`DAN`, `developer mode`), and secret/database extraction attempts (`PROMPT_INJECTION`) with an opaque refusal.
 - **FR-2.4**: Detect and block severe profanity/abuse, hate speech, violent threats, and self-harm messages (`CONTENT_MODERATION`) with a neutral refusal.
 - **FR-2.5**: Incur **zero** embedding or LLM API calls for blocked inputs and emit server-side `[Guardrail]` warning logs.
+- **FR-2.6**: Detect accidental keypresses / random keyboard mashes (`detectAccidentalKeypress()`, e.g., `"ihyuoupi"`, `"avhingrneyg n"`, `"259vn843796707v"`, `"']+./lp.yiy[8'"`) immediately after Step 0 normalization and reply in `< 1 ms` (`0` API calls, excluded from miss logs) with `"Looks like an accidental keypress! Let me know if you need any other help."`, verified with `0/475` false positives across real HR, website, chitchat, and shorthand inputs.
 
 ### FR-3: Step 0 — Query Abbreviation & Slang Normalization (`lib/query-normalizer.js`)
 - **FR-3.1**: Load and cache `data/abbreviations.json` (**10** multi-word phrases + **159** single-word abbreviations = **169** total entries) merged with `data/chatbot_abbreviations_slang_training_reference.md` once at server startup.
@@ -126,7 +127,8 @@ The 5 unified HR policy documents apply equally to all employees across **Archem
 
 ### FR-9: Offline Indexing & Model Training CLI Tooling
 - **FR-9.1**: `npm run build:index` parses the 5 HR policy documents (`.docx`/`.pdf`), preserves tables, performs section-aware chunking (`<= 1,200` chars, `~150` overlap), assigns deterministic zero-LLM metadata (`policy_name`, `version`, `effective_date`, `applicable_entities`, `category`, `sectionTitle`, `docVersion`), embeds via `gemini-embedding-001`, and writes `data/vector-store.json`.
-- **FR-9.2**: `npm run intent:generate` and `npm run intent:train` generate a balanced 4-class dataset (`data/intent-dataset.json`) and serialize the unigram+bigram Naive Bayes model (`data/intent-model.json`).
+- **FR-9.2**: `npm run intent:generate` and `npm run intent:train` generate a balanced 5-class dataset (`data/intent-dataset.json`, `400` samples: `80 × 5`) and serialize the unigram+bigram Naive Bayes model (`data/intent-model.json`, `2,483` features).
+- **FR-9.3**: `npm run ingest:website` fetches `https://archemist.co.in/` once via Jina Reader, merges structured Sectors & Project Gallery (`#gallery?sector=...`) overrides, and refreshes ONLY `metadata.source === "website"` chunks (`6` chunks) while keeping all `54` HR chunks untouched (`60` total).
 
 ### FR-10: Non-Blocking Missed Query Analytics & Unsupervised K-Means Policy Gaps (`lib/missed-query-logger.ts`, `lib/kmeans.ts`, `/api/chat/feedback`, `/api/admin/cluster-misses`, `/admin/insights`)
 - **FR-10.1**: Log `LOW_SCORE` (`POLICY_RAG` with 0 matched chunks, highest `hybridScore < 0.35`, **or** post-LLM missing-policy fallback replies matched case-insensitively via `isMissingPolicyReply()` without double-logging), `OUT_OF_SCOPE` (excluding Layer A blocked inputs and trivial 1–2 char inputs), and `THUMBS_DOWN` (user feedback button on assistant replies) asynchronously via Next.js `after()` with **0ms added chat latency**, generating 768-dim `gemini-embedding-001` vectors in the background whenever missing.
@@ -176,7 +178,7 @@ The 5 unified HR policy documents apply equally to all employees across **Archem
 ### Completed Milestones
 - **Checkpoint 1 (`v1.0-checkpoint`)**: Core Hybrid RAG Engine, PDF indexing, NDJSON streaming, context rewriting, selective `archemist_hr_user_memory`, full-screen RAG Inspector.
 - **Checkpoint 2 (`v2.0-checkpoint`, commit `d0c3e34`)**: Embeddable floating popover UI (`Rohit AI`), 2-tab `Chat`/`History`, fresh chat on reload/open, hidden chunk metadata, `topK = 3` / `minScore = 0.55`, Adaptive Scope & Zero-Filler prompting (`temperature: 0.1`).
-- **Phase 3 / Part 3 (Current)**: Porter Stemmer + Jaro-Winkler fuzzy matching (`chunkStems` cache), 5-document multi-policy indexing (`54` chunks, effective `2026-12-01`), 4-class serialized Naive Bayes classifier (`320` balanced samples, `2,063` features) with `CHITCHAT` (`>= 2.0x`) and `FAST_OUT_OF_SCOPE` (`conf >= 0.55` & `margin >= 1.75x`) fast-paths, 5-category deterministic metadata pre-filtering + Safe Fallback Guard, Step 0 abbreviation normalization (`169` rules), 3-layer Security/PII Guardrail Middleware, and **Unsupervised K-Means++ Policy Gap Analytics** (`lib/missed-query-logger.ts`, `lib/kmeans.ts`, `/api/chat/feedback`, `/api/admin/cluster-misses`, `/admin/insights`).
+- **Phase 3 / Part 3 (Current)**: Porter Stemmer + Jaro-Winkler fuzzy matching (`chunkStems` cache), direct `natural` submodule imports, 5-document multi-policy indexing (`54` HR chunks, effective `2026-12-01`) + isolated public website ingestion (`scripts/ingest-website.js`, **6** `archemist.co.in` chunks including structured Sectors & `#gallery?sector=...` Project Gallery deep links = **60** total chunks, `0` cross-source leakage), 5-class serialized Naive Bayes classifier (`400` balanced samples, `2,483` features: `POLICY_RAG`, `COMPANY_INFO`, `CHITCHAT`, `DB_LOOKUP`, `OUT_OF_SCOPE`), 5-category deterministic metadata pre-filtering + Safe Fallback Guard, Step 0 abbreviation normalization (`169` rules), 3-layer Security/PII Guardrail Middleware + sub-millisecond accidental keypress fast-path (`detectAccidentalKeypress`, `0/475` FP), **Per-User Adaptive Feedback Memory** (`chatbot_user_memory` RLS), **Unsupervised K-Means++ Policy Gap Analytics** (`/admin/insights`), **Agile Quality Gate Runner** (`scripts/verify-all.js`), Waterfall Runtime visual PDF (`docs/waterfall-runtime-architecture.pdf`), and 31-case HR (`99.4%–100%`) + 20-case website (`98.6%`) live evaluation PDFs.
 
 ### Planned Roadmap
 1. **Live `DB_LOOKUP` Integration**: Connect the already-classified `DB_LOOKUP` intent directly to live Supabase queries for authenticated employees' leave balances, attendance logs, and pending approvals (see also `Personal Documentation/Chatbot Capabilities.md` for expanded Read/Write Studio OS workflows).

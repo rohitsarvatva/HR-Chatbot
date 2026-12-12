@@ -11,7 +11,7 @@ This document maps every offline, online, client-side, and operational workflow 
 The system operates across **five coordinated workflows**:
 
 1. **Offline Knowledge Indexing Workflow** — Converts the 5 HR policy documents into a metadata-tagged, 768-dim JSON vector index (`data/vector-store.json`).
-2. **Offline Intent Training Workflow** — Synthesizes a balanced 4-class dataset from the indexed chunks and serializes a local Naive Bayes classifier (`data/intent-model.json`).
+2. **Offline Intent Training & Website Ingestion Workflow** — Ingests `https://archemist.co.in/` once via Jina Reader (`npm run ingest:website`, 6 isolated website chunks + 54 preserved HR chunks = 60 total), synthesizes a balanced **400-sample 5-class** dataset (`POLICY_RAG`, `COMPANY_INFO`, `CHITCHAT`, `DB_LOOKUP`, `OUT_OF_SCOPE`), and serializes a local Naive Bayes classifier (`data/intent-model.json`, **2,483** features).
 3. **Online Conversational Request Workflow (`POST /api/chat`)** — Processes every employee message through a 10-stage waterfall with 6 possible exit paths plus 0ms non-blocking missed-query logging.
 4. **Client Session, Streaming, Feedback & Persistence Workflow (`app/page.js`)** — Manages fresh-chat-on-open UX, NDJSON consumption, Pause/Abort, thumbs-down feedback (`POST /api/chat/feedback`), `localStorage`, and optional Supabase sync.
 5. **Unsupervised K-Means Policy Gap Discovery Workflow (`/api/admin/cluster-misses` & `/admin/insights`)** — Clusters unresolved 768-dim missed query embeddings via K-Means++, labels gaps with `gemini-3.1-flash-lite`, and lets admins resolve gaps once policies or shortforms are updated.
@@ -48,24 +48,24 @@ Triggered via `npm run intent:generate` and `npm run intent:train` whenever `dat
 
 ```mermaid
 flowchart LR
-    VS["data/vector-store.json (54 chunks / 5 policies)"] --> GEN["scripts/generate-intent-data.js (Curated + Batched gemini-3.1-flash-lite JSON)"]
-    GEN -->|"Curated 5-policy queries + 9 generated/policy -> balanced 4 classes"| DS["data/intent-dataset.json (320 balanced samples: 80 x 4)"]
+    VS["data/vector-store.json (54 HR + 6 Website = 60 chunks)"] --> GEN["scripts/generate-intent-data.js (Curated + Batched gemini-3.1-flash-lite JSON)"]
+    GEN -->|"Curated + synthetic HR & website queries -> balanced 5 classes"| DS["data/intent-dataset.json (400 balanced samples: 80 x 5)"]
     ABBR["data/abbreviations.json (169 entries)"] --> NORM["lib/query-normalizer.js"]
     DS --> TRAIN["scripts/train-intent.js"]
     NORM --> FEAT["lib/intent-features.js (Unigram + Bigram Porter Stems, Keep Stopwords)"]
     TRAIN --> FEAT
     FEAT --> NB["natural.BayesClassifier.train()"]
-    NB --> MODEL["data/intent-model.json (2,063 learned features)"]
+    NB --> MODEL["data/intent-model.json (2,483 learned features)"]
 ```
 
 ### Step-by-Step Execution
-1. **Multi-Policy Dataset Generation (`scripts/generate-intent-data.js`)**:
-   - Reads all 54 chunks grouped across the 5 policies from `data/vector-store.json`.
-   - Combines curated employee utterances covering every topic in all 5 policies with 5 batched `gemini-3.1-flash-lite` (`temperature: 0.3`, strict `responseSchema`) policy calls (`9` generated questions per policy = `45` synthetic questions).
-   - Balances `POLICY_RAG`, `CHITCHAT`, `DB_LOOKUP`, and `OUT_OF_SCOPE` to **80 samples/class (320 total)** in [data/intent-dataset.json](../data/intent-dataset.json).
+1. **Multi-Policy & Website Dataset Generation (`scripts/generate-intent-data.js`)**:
+   - Reads the 54 HR chunks (strictly excluding `metadata.source === "website"` from `POLICY_RAG`) plus the 6 isolated website chunks from `data/vector-store.json`.
+   - Combines curated HR & `COMPANY_INFO` utterances with batched `gemini-3.1-flash-lite` (`temperature: 0.3–0.4`, strict `responseSchema`) calls across all 5 HR policies and the public website.
+   - Balances `POLICY_RAG`, `COMPANY_INFO`, `CHITCHAT`, `DB_LOOKUP`, and `OUT_OF_SCOPE` to **80 samples/class (400 total)** in [data/intent-dataset.json](../data/intent-dataset.json).
 2. **Feature Extraction & Serialization (`scripts/train-intent.js`)**:
    - Passes every utterance through `normalizeUserQuery()` and `extractIntentFeatures()` (importing `natural/lib/natural/stemmers/porter_stemmer.js` directly for Porter-stemmed unigrams + bigrams **retaining stopwords**).
-   - Trains `BayesClassifier` (imported directly from `natural/lib/natural/classifiers/bayes_classifier.js` to avoid loading `SentimentAnalyzer`/`afinn-165`), writes [data/intent-model.json](../data/intent-model.json) (**2,063** vocabulary features), and prints a per-class feature diagnostics table.
+   - Trains `BayesClassifier` (imported directly from `natural/lib/natural/classifiers/bayes_classifier.js` to avoid loading `SentimentAnalyzer`/`afinn-165`), writes [data/intent-model.json](../data/intent-model.json) (**2,483** vocabulary features), and prints a per-class feature diagnostics table.
 
 - **End-to-End Live Policy Regression (`scripts/run-policy-test-suite.js`)**: Runs all 11 queries in [data/policy-test-dataset.json](../data/policy-test-dataset.json) (2 per policy file + Travel/IT Security companion-policy edge case) through Layer A guardrails, Step 0 normalization, Naive Bayes routing, 3-step Hybrid RAG, live `gemini-3.1-flash-lite` generation via shared [lib/system-prompt.js](../lib/system-prompt.js), and Layer C output redaction, writing full diagnostics to `data/policy-test-results.json` (**11/11 passed, 100.0%**).
 - **31-Case Live Evaluation & PDF Report (`scripts/run-hr-eval.js` + `scripts/export-eval-pdf.js`)**: Runs all 31 ground-truth cases in [tests/hr-eval-dataset.json](../tests/hr-eval-dataset.json) (`#1`–`#20` core + `#21`–`#31` extended) live against the full RAG pipeline, saves answers and accuracy scores to `tests/hr-eval-results.json` (**100.0% mean accuracy**, **31/31** Top-3 retrieval & intent), and exports a formatted 7-page A4 landscape PDF to [tests/hr-eval-dataset.pdf](../tests/hr-eval-dataset.pdf) with Query Type, Source, Question, Chatbot's Answer, and Accuracy %.
@@ -137,6 +137,7 @@ sequenceDiagram
 | Exit Path | Trigger Condition | Embedding Calls | LLM Calls | NDJSON `sources.intent` | Supabase Logged? |
 | --- | --- | :---: | :---: | --- | :---: |
 | **1. Guardrail Block** | Length `> 1500`, prompt injection, or abuse | `0` | `0` | `"BLOCKED"` | Yes (`[BLOCKED:...]`) |
+| **1b. Accidental Keypress** | Random keyboard mash / gibberish (`detectAccidentalKeypress`) post-Step 0 | `0` | `0` | `"CHITCHAT"` (`classifiedIntent: "ACCIDENTAL_KEYPRESS"`) | Yes (`is_chitchat: true`, excluded from miss logs) |
 | **2. Chitchat Fast-Path** | Naive Bayes `CHITCHAT` (`>= 2.0x`) or router `CHITCHAT` | `0` | `0` (or `1` if post-rewrite) | `"CHITCHAT"` | Yes (`is_chitchat: true`) |
 | **3. Out-of-Scope Fast-Path** | Naive Bayes `OUT_OF_SCOPE` (`conf >= 0.55` & `margin >= 1.75x`) | `0` (async miss-log embed) | `0` | `"OUT_OF_SCOPE"` (`route: "FAST_OUT_OF_SCOPE"`) | Yes (`is_chitchat: false` + miss log) |
 | **4. No-Match Fallback** | Hybrid RAG returns `0` chunks `>= 0.55` | `1` (or `0` if cached) | `0` (or `1` if rewritten) | `"POLICY"` | Yes (`cited_chunks: []`) |

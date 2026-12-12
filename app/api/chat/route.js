@@ -10,6 +10,7 @@ import {
   OUT_OF_SCOPE_MARGIN_THRESHOLD,
 } from "@/lib/intent-classifier";
 import {
+  detectAccidentalKeypress,
   GEMINI_SAFETY_SETTINGS,
   inspectUserInput,
   sanitizeAssistantOutput,
@@ -794,6 +795,40 @@ export async function POST(request) {
       console.log(
         `[QueryNormalizer] "${originalQuery}" -> "${effectiveQuestion}"`,
       );
+    }
+
+    // Fast-Path for Accidental Keypresses / Random Keyboard Mash (< 1 ms, 0 API calls, excluded from miss logs)
+    if (!isNegativeFeedbackRegen) {
+      const accidentalCheck = detectAccidentalKeypress(
+        originalQuery,
+        effectiveQuestion,
+      );
+      if (accidentalCheck.isAccidental) {
+        console.log(
+          `[AccidentalKeypress] reason=${accidentalCheck.reason} input="${originalQuery.slice(0, 40)}"`,
+        );
+        if (supabase && employee) {
+          await supabase.from("chatbot_messages").insert({
+            session_id: ownedSessionId,
+            user_id: employee.id,
+            role: "user",
+            content: originalQuery,
+            cited_chunks: [],
+            rewritten_query: null,
+            model_used: null,
+            is_chitchat: true,
+          });
+        }
+        return createChitchatStreamResponse({
+          text: accidentalCheck.reply,
+          question: originalQuery,
+          classifiedIntent: "ACCIDENTAL_KEYPRESS",
+          newMemoryFact: null,
+          supabase,
+          employee,
+          sessionId: ownedSessionId,
+        });
+      }
     }
 
     const classification = isNegativeFeedbackRegen

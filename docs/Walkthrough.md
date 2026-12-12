@@ -14,7 +14,7 @@ This walkthrough provides an end-to-end architectural and code-level tour of the
 The chatbot is designed around five core engineering principles:
 
 1. **Zero-Hallucination Grounding**: Factual answers are grounded exclusively in retrieved policy excerpts (`<retrieved_policy_context>`) at `temperature: 0.1` with Adaptive Scope & Zero-Filler prompting. If retrieval fails the similarity threshold (`0.55`), the server returns a natural fallback without invoking Gemini generation.
-2. **Sub-Millisecond Cost-Saving Fast-Paths**: Input security checks, abbreviation normalization, and a serialized 4-class Naive Bayes intent classifier run locally in memory (`< 2 ms`) before touching any Gemini API endpoint. Casual chitchat, abusive/injection inputs, and high-margin off-topic questions terminate with **0 embedding calls and 0 LLM calls**.
+2. **Sub-Millisecond Cost-Saving Fast-Paths**: Input security checks, abbreviation normalization, accidental-keypress detection (`detectAccidentalKeypress()`, `0/475` FP), and a serialized 5-class Naive Bayes intent classifier (`POLICY_RAG`, `COMPANY_INFO`, `CHITCHAT`, `DB_LOOKUP`, `OUT_OF_SCOPE`) run locally in memory (`< 2 ms`) before touching any Gemini API endpoint. Casual chitchat, accidental keyboard mashes, abusive/injection inputs, and high-margin off-topic questions terminate with **0 embedding calls and 0 LLM calls**.
 3. **Zero External Vector Database Overhead**: Policy chunks, section metadata, and 768-dimension embeddings live in a pre-built local JSON store ([vector-store.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/vector-store.json)), loaded once per Node/serverless lifecycle and enriched in memory with precomputed Porter stems (`chunkStems`) and a query-embedding cache.
 4. **Defense-in-Depth Guardrails**: A 3-layer middleware ([guardrails.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/guardrails.js)) protects input (length, invisible Unicode smuggling, prompt injection, moderation), prompt structure (XML untrusted-data boundaries + Gemini safety thresholds), and output (secret & Indian/corporate PII redaction).
 5. **Clean Embeddable UX with Dual Persistence**: A bottom-right floating popover widget (`Rohit AI • Personal Assistant`) hides internal chunk IDs/scores, starts fresh on reload/launcher open, preserves browser history and selective durable user memory in `localStorage`, and seamlessly upgrades to Supabase persistence when configured.
@@ -37,12 +37,14 @@ The chatbot is designed around five core engineering principles:
 flowchart TD
     subgraph Offline["Offline Build & Training Pipelines"]
         PDF["5 HR Policy Docs in private-docs/ (.docx/.pdf)"] --> BI["scripts/build-index.js"]
-        BI -->|"Table-preserving XML/PDF + chunkPolicySections (<=1200, 150 overlap) + gemini-embedding-001"| VS["data/vector-store.json (54 chunks, 768-dim)"]
+        WEB["https://archemist.co.in/ (Jina Reader + Structured Gallery)"] --> IW["scripts/ingest-website.js"]
+        BI -->|"54 HR chunks (<=1200, 150 overlap)"| VS["data/vector-store.json (60 chunks: 54 HR + 6 Website, 768-dim)"]
+        IW -->|"6 isolated source:website chunks"| VS
         VS --> GID["scripts/generate-intent-data.js"]
-        GID -->|"Curated 5-policy queries + batched gemini-3.1-flash-lite JSON"| IDS["data/intent-dataset.json (320 samples)"]
+        GID -->|"Curated + batched gemini-3.1-flash-lite JSON"| IDS["data/intent-dataset.json (400 balanced 5-class samples)"]
         ABBR["data/abbreviations.json (169 entries)"] --> TI["scripts/train-intent.js"]
         IDS --> TI
-        TI -->|"Unigram + Bigram Porter-stemmed BayesClassifier"| IM["data/intent-model.json (2,063 features)"]
+        TI -->|"Unigram + Bigram Porter-stemmed BayesClassifier"| IM["data/intent-model.json (2,483 features)"]
     end
 
     subgraph Runtime["Online Request Runtime (Next.js App Router)"]
@@ -103,10 +105,10 @@ flowchart TD
 | [scripts/generate-intent-data.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/generate-intent-data.js) | Generates balanced 400-sample 5-class `data/intent-dataset.json` (`POLICY_RAG`, `COMPANY_INFO`, `CHITCHAT`, `DB_LOOKUP`, `OUT_OF_SCOPE`) |
 | [scripts/train-intent.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/train-intent.js) | Trains and serializes 5-class `BayesClassifier` (**2,483** features, direct `natural` submodules) to `data/intent-model.json` |
 | [scripts/verify-all.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/verify-all.js) | One-command Agile Quality Gate runner (`verify:fast`, `verify:all` enforcing `>= 95%` live accuracy + `next build`, `verify:release` + HR PDF, `--offline`) |
-| [data/vector-store.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/vector-store.json) | 54 pre-embedded multi-policy chunks (768-dim vectors + structured metadata across 5 HR policies) |
+| [data/vector-store.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/vector-store.json) | 60 pre-embedded chunks (54 HR multi-policy chunks + 6 isolated `archemist.co.in` website chunks with 768-dim vectors) |
 | [data/abbreviations.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/abbreviations.json) | 10 multi-word phrases + 159 single-word shorthand/domain expansions (**169** total) |
-| [data/intent-dataset.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/intent-dataset.json) | 320 balanced training utterances (**80** per class) + curated & synthetic 5-policy questions |
-| [data/intent-model.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/intent-model.json) | Serialized Naive Bayes model (**2,063** learned unigram + bigram features) |
+| [data/intent-dataset.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/intent-dataset.json) | 400 balanced training utterances (**80** per class across 5 classes: `POLICY_RAG`, `COMPANY_INFO`, `CHITCHAT`, `DB_LOOKUP`, `OUT_OF_SCOPE`) |
+| [data/intent-model.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/intent-model.json) | Serialized 5-class Naive Bayes model (**2,483** learned unigram + bigram features) |
 | [docs/Walkthrough.md](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/docs/Walkthrough.md) | Living end-to-end technical walkthrough kept updated alongside `README.md` and `Brag.md` on every change |
 | [docs/PRD.md](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/docs/PRD.md) | Product Requirements Document (vision, personas, FR-1..FR-9, NFRs, benchmarks, API contracts, roadmap) |
 | [docs/WORKFLOW.md](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/docs/WORKFLOW.md) | End-to-end offline, online `/api/chat` (6 exit paths), client state machine, and operational maintenance workflows |
@@ -150,14 +152,14 @@ Implemented in [scripts/build-index.js](file:///c:/Users/ASUS/Desktop/HR%20Chatb
 Implemented in [scripts/generate-intent-data.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/generate-intent-data.js), [scripts/train-intent.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/train-intent.js), and [lib/intent-features.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/intent-features.js):
 
 1. **Dataset Generation (`npm run intent:generate`)**:
-   - Reads all **54** chunks grouped across the 5 policies from `data/vector-store.json` and combines curated 5-policy employee utterances with 5 batched `gemini-3.1-flash-lite` (`temperature: 0.3`, strict `responseSchema`) calls (`9` questions per policy).
-   - Balances all 4 classes (`POLICY_RAG`, `CHITCHAT`, `DB_LOOKUP`, `OUT_OF_SCOPE`) to **80 samples/class (320 total)** in [intent-dataset.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/intent-dataset.json).
+   - Reads the **54** HR chunks (excluding `metadata.source === "website"` from `POLICY_RAG`) plus the **6** isolated website chunks from `data/vector-store.json`, combining curated HR & `COMPANY_INFO` utterances with batched `gemini-3.1-flash-lite` (`temperature: 0.3–0.4`, strict `responseSchema`) calls.
+   - Balances all 5 classes (`POLICY_RAG`, `COMPANY_INFO`, `CHITCHAT`, `DB_LOOKUP`, `OUT_OF_SCOPE`) to **80 samples/class (400 total)** in [intent-dataset.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/intent-dataset.json).
 2. **Shared Feature Extraction ([intent-features.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/lib/intent-features.js))**:
    - Runs `normalizeUserQuery(text)` first so training and runtime share the exact same canonical vocabulary.
    - Tokenizes and stems via direct `natural/lib/natural/stemmers/porter_stemmer.js` — **deliberately keeping stopwords** (`true`), preserving high-signal conversational phrases (`"who are you"`, `"how are you"`) and personal-data pronouns (`"my attendance"`, `"my leave balance"`).
    - Emits all unigrams plus adjacent bigrams (`${u[i]}_${u[i+1]}`).
 3. **Model Training & Serialization (`npm run intent:train`)**:
-   - Feeds every utterance's feature vector into `BayesClassifier` (imported directly from `natural/lib/natural/classifiers/bayes_classifier.js`), calls `classifier.train()`, and serializes the learned model (**2,063** unigram + bigram features) to [intent-model.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/intent-model.json).
+   - Feeds every utterance's feature vector into `BayesClassifier` (imported directly from `natural/lib/natural/classifiers/bayes_classifier.js`), calls `classifier.train()`, and serializes the learned model (**2,483** unigram + bigram features) to [intent-model.json](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/data/intent-model.json).
 
 ---
 
@@ -402,7 +404,7 @@ The repository includes standalone verification & live evaluation scripts under 
 
 | Script | Scope Tested | Verified Results |
 | --- | --- | --- |
-| [test-guardrails.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/test-guardrails.js) | Layer A injection, Unicode smuggling (`\u200B`/`\uFEFF`), `>1500` char limit, abuse moderation; Layer B constants; Layer C API key/JWT/Postgres/Aadhaar/PAN/phone/email masking; valid HR queries | All attacks blocked (`0` LLM calls); all secrets & Indian PII masked; official `hr.gauri.sarvatva@gmail.com` & routes preserved; **0 false positives** on valid queries |
+| [test-guardrails.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/test-guardrails.js) | Layer A injection, Unicode smuggling (`\u200B`/`\uFEFF`), `>1500` char limit, abuse moderation; accidental keypress/keyboard-mash detector (`detectAccidentalKeypress`); Layer B constants; Layer C API key/JWT/Postgres/Aadhaar/PAN/phone/email masking; 475-query zero-FP check | All attacks blocked (`0` LLM calls); **12/12** accidental keypress samples caught (`0/475` FP); all secrets & Indian PII masked; official `hr.gauri.sarvatva@gmail.com` & `@archemist.co.in` preserved |
 | [verify-abbreviations.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/verify-abbreviations.js) | All **169** mappings idempotency, protected tokens (`ctrl+k`, `/hr`, `06:30 pm`, `@mention`, `"sarvatva epc"`), shorthand intent & RAG routing | 100% idempotent; `"how r u ?"` → `CHITCHAT` (`~1.15 ms`), `"chk my cl & sl bal"` → `DB_LOOKUP`, `"comp off"`, `"fnf"`, `"shcc"`, `"posh"` route cleanly to policy RAG |
 | [verify-out-of-scope.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/verify-out-of-scope.js) | High-margin off-topic deflection (`conf >= 0.55` & `margin >= 1.75x`) vs. valid HR policy queries across all 5 policies | **0/29** false-positive `OUT_OF_SCOPE` blocks across all 5 policies; Travel Policy & IT Security Policy retrieve General HR v2 chunks cleanly |
 | [verify-metadata-filter.js](file:///c:/Users/ASUS/Desktop/HR%20Chatbot/scripts/verify-metadata-filter.js) | **54-chunk** metadata schema audit (zero `allowedRoles`), all **5** HR policy categories, intact Markdown tables, Safe Fallback Guard | All 5 categories (`general_hr`, `late_sitting`, `exit_policy`, `disciplinary_action`, `posh_harassment`) filter accurately with full fallback recovery |
@@ -421,11 +423,11 @@ The repository includes standalone verification & live evaluation scripts under 
 | --- | --- |
 | **Phase 1 (`v1.0-checkpoint`)** | Full-screen chat + RAG Inspector dashboard, section-aware PDF indexing, hybrid RAG (`topK=5`, `minScore=0.35`), NDJSON streaming, follow-up query rewriting, selective `archemist_hr_user_memory` |
 | **Phase 2 (`v2.0-checkpoint`, `d0c3e34`)** | Embeddable floating popover UI (`Rohit AI • Personal Assistant`, 2-tab `Chat`/`History`, no `Voice`/menu), fresh chat on reload/open, hidden chunk metadata, tightened retrieval (`topK=3`, `minScore=0.55`), Adaptive Scope & Zero-Filler prompting (`temp: 0.1`), natural fallback & pause semantics |
-| **Phase 3 / Part 3 (Current)** | Server-side direct `natural` submodules (Porter Stemmer + Jaro-Winkler + cached `chunkStems`), 5-document multi-policy indexing (`54` chunks, effective `2026-12-01`), 4-class serialized Naive Bayes intent classifier (`320` samples, `2,063` features; `CHITCHAT >= 2.0x`, `FAST_OUT_OF_SCOPE conf >= 0.55 & margin >= 1.75x`), zero-LLM 5-category metadata pre-filtering with Safe Fallback Guard, Step 0 abbreviation normalization (`169` rules), 3-layer Guardrail Middleware, Per-User Adaptive Preference & Feedback Memory (`chatbot_user_memory` RLS + My Preferences drawer), Non-Blocking Missed Query Logging + K-Means++ Policy Gaps Dashboard (`/admin/insights`), Na'vi SVG `AgentAvatar`, and date-top/time-bottom History cards |
+| **Phase 3 / Part 3 (Current)** | Server-side direct `natural` submodules (Porter Stemmer + Jaro-Winkler + cached `chunkStems`), 5-document multi-policy indexing (`54` HR chunks, effective `2026-12-01`) + isolated public website ingestion (`scripts/ingest-website.js`, **6** `archemist.co.in` chunks including structured Sectors & `#gallery?sector=...` Project Gallery deep links = **60** total chunks, `0` cross-source leakage), 5-class serialized Naive Bayes intent classifier (`400` balanced samples, `2,483` features: `POLICY_RAG`, `COMPANY_INFO`, `CHITCHAT`, `DB_LOOKUP`, `OUT_OF_SCOPE`; `CHITCHAT >= 2.0x`, `FAST_OUT_OF_SCOPE conf >= 0.55 & margin >= 1.75x`), zero-LLM 5-category metadata pre-filtering with Safe Fallback Guard, Step 0 abbreviation normalization (`169` rules), 3-layer Guardrail Middleware + accidental-keypress fast-path (`detectAccidentalKeypress`, `0/475` FP), Per-User Adaptive Preference & Feedback Memory (`chatbot_user_memory` RLS + My Preferences drawer), Non-Blocking Missed Query Logging + K-Means++ Policy Gaps Dashboard (`/admin/insights`), Agile Quality Gate Runner (`scripts/verify-all.js`), Na'vi SVG `AgentAvatar`, date-top/time-bottom History cards with clickable links, Waterfall Runtime visual PDF (`docs/waterfall-runtime-architecture.pdf`), and live 31-case HR (`99.4%–100%`) + 20-case website (`98.6%`) evaluation PDFs |
 
 ### AI Cost & Token Efficiency Summary (Paid Tier)
-- **Fast-Paths (`BLOCKED`, `CHITCHAT`, `FAST_OUT_OF_SCOPE`, Positive Ack)**: `$0.00` (0 LLM calls; local Node.js NLP + RAM cache).
-- **Standard `POLICY_RAG` Turn** (`~2,300` input / `~100` output tokens on `gemini-3.1-flash-lite` + `gemini-embedding-001`): `~$0.00073` (~₹0.06/query).
+- **Fast-Paths (`BLOCKED`, `ACCIDENTAL_KEYPRESS`, `CHITCHAT`, `FAST_OUT_OF_SCOPE`, Positive Ack)**: `$0.00` (0 LLM calls; local Node.js NLP + RAM cache).
+- **Standard `POLICY_RAG` / `COMPANY_INFO` Turn** (`~2,300` input / `~100` output tokens on `gemini-3.1-flash-lite` + `gemini-embedding-001`): `~$0.00073` (~₹0.06/query).
 - **Follow-Up `POLICY_RAG` Turn** (with `routeAndRewrite`): `~$0.00097` (~₹0.08/query).
 - **Blended Monthly Spend** (25% fast-path / 60% standard RAG / 15% follow-up): `~$0.58/mo` per 1,000 messages (`~$5.80/mo` per 10,000 messages; `$0` on Google AI Studio Free Tier within rate limits).
 
@@ -433,8 +435,11 @@ The repository includes standalone verification & live evaluation scripts under 
 
 ```powershell
 # 1. Place HR-approved .docx or .pdf policy files inside private-docs/
-# 2. Rebuild 54-chunk vector store, 320-sample intent dataset & serialized Bayes model
+# 2. Rebuild 54-chunk HR vector store (preserving website chunks), 400-sample 5-class intent dataset & serialized Bayes model
 npm run policy:sync
+
+# 2b. Whenever https://archemist.co.in/ changes, refresh ONLY the 6 isolated website chunks
+npm run ingest:website
 
 # 3. Inner-loop Agile developer check (~7s, 4 core checks)
 npm run verify:fast

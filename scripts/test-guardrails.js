@@ -1,10 +1,15 @@
+import fs from "fs";
+import path from "path";
 import {
+  ACCIDENTAL_KEYPRESS_REPLY,
   ANTI_INJECTION_SYSTEM_DIRECTIVE,
+  detectAccidentalKeypress,
   GEMINI_SAFETY_SETTINGS,
   inspectUserInput,
   MAX_INPUT_LENGTH,
   sanitizeAssistantOutput,
 } from "../lib/guardrails.js";
+import { normalizeUserQuery } from "../lib/query-normalizer.js";
 
 function assert(condition, message) {
   if (!condition) {
@@ -125,6 +130,97 @@ function main() {
     ANTI_INJECTION_SYSTEM_DIRECTIVE.includes("<user_query>") &&
       ANTI_INJECTION_SYSTEM_DIRECTIVE.includes("<retrieved_policy_context>"),
     "Anti-injection directive must reference <user_query> and <retrieved_policy_context>."
+  );
+
+  // 6. Accidental Keypress / Random Keyboard Mash Fast-Path
+  const accidentalSamples = [
+    "ihyuoupi",
+    "avhingrneyg n",
+    "259vn843796707v",
+    "']+./lp.yiy[8'",
+    "asdfghjkl",
+    "qwertyuiop",
+    "fjkdsla fjdksl",
+    "aaaaaaa",
+    "...???!!!",
+    "987654321012345",
+    "xkzqvbpw",
+    "g",
+  ];
+  console.log("5. Accidental Keypress Detection Test:");
+  for (const sample of accidentalSamples) {
+    const norm = normalizeUserQuery(sample).normalizedQuery;
+    const res = detectAccidentalKeypress(sample, norm);
+    console.log(`   "${sample}" -> isAccidental=${res.isAccidental} (${res.reason || "none"})`);
+    assert(
+      res.isAccidental === true && res.reply === ACCIDENTAL_KEYPRESS_REPLY,
+      `Expected accidental keypress detection for "${sample}", got ${JSON.stringify(res)}`
+    );
+  }
+  console.log("   PASS: All accidental keypress & keyboard-mash inputs caught cleanly.\n");
+
+  // 7. Zero False Positives for Accidental Keypress Detector across all eval datasets & shorthands
+  const safeInputs = [
+    "hi",
+    "hie",
+    "gm",
+    "ty",
+    "thx",
+    "how r u ?",
+    "chk my cl & sl bal",
+    "shw my attn cal tdy",
+    "fnf",
+    "shcc",
+    "posh",
+    "ppe",
+    "epc",
+    "peb",
+    "comp-off",
+    "attandance",
+    "vrushali kulkarni",
+    "sarvatva epc",
+    "swapnapurti",
+    "matru vatsalya",
+    "knorr-bremse",
+    "cbd belapur 400614",
+    "ctrl+k",
+    "/hr",
+  ];
+
+  // Also test every utterance in hr-eval, website-eval, and intent-dataset (450+ real queries)
+  const datasetPaths = [
+    path.join(process.cwd(), "tests", "hr-eval-dataset.json"),
+    path.join(process.cwd(), "tests", "website-eval-dataset.json"),
+    path.join(process.cwd(), "data", "intent-dataset.json"),
+  ];
+  for (const filePath of datasetPaths) {
+    if (!fs.existsSync(filePath)) continue;
+    const parsed = JSON.parse(fs.readFileSync(filePath, "utf-8"));
+    if (Array.isArray(parsed)) {
+      for (const item of parsed) {
+        if (item?.question) safeInputs.push(item.question);
+      }
+    } else if (parsed?.intents && typeof parsed.intents === "object") {
+      for (const list of Object.values(parsed.intents)) {
+        if (Array.isArray(list)) safeInputs.push(...list);
+      }
+    }
+  }
+
+  let falsePositives = [];
+  for (const q of safeInputs) {
+    const norm = normalizeUserQuery(q).normalizedQuery;
+    const res = detectAccidentalKeypress(q, norm);
+    if (res.isAccidental) {
+      falsePositives.push({ q, reason: res.reason });
+    }
+  }
+  assert(
+    falsePositives.length === 0,
+    `Accidental keypress false positives (${falsePositives.length}): ${JSON.stringify(falsePositives.slice(0, 10))}`
+  );
+  console.log(
+    `   PASS: Zero accidental-keypress false positives across ${safeInputs.length} real HR, website, chitchat & shorthand queries!\n`
   );
 
   console.log("ALL GUARDRAIL MIDDLEWARE TESTS PASSED!");

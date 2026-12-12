@@ -1,6 +1,6 @@
 # Chatbot Capabilities — Planned Live Read & Write Operations
 
-> **Status Note (2026-12-08):** Rohit AI currently handles **5 unified HR policy documents** (RAG), zero-cost fast-paths, per-user adaptive feedback memory, and K-Means++ Policy Gaps analytics. The capabilities below represent the consolidated roadmap for connecting `DB_LOOKUP` and future tool-calling workflows to live Studio OS / HRIS endpoints.
+> **Status Note (2026-12-12):** Rohit AI currently handles **5 unified HR policy documents** (`54` chunks) + **isolated `https://archemist.co.in/` public website knowledge** (`6` chunks including structured Sectors & `#gallery?sector=...` Project Gallery deep links, `0` cross-source leakage), 5-class Naive Bayes routing (`POLICY_RAG`, `COMPANY_INFO`, `CHITCHAT`, `DB_LOOKUP`, `OUT_OF_SCOPE`), zero-cost fast-paths including accidental-keypress detection (`0/475` FP), per-user adaptive feedback memory, K-Means++ Policy Gaps analytics, and an automated Agile Quality Gate (`scripts/verify-all.js`). The capabilities below represent the consolidated roadmap for connecting `DB_LOOKUP` and future tool-calling workflows to live Studio OS / HRIS endpoints.
 
 ---
 

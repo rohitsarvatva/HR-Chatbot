@@ -21,10 +21,10 @@ flowchart LR
     P1 --> P1E["localStorage: sessions_v1, active_session_id, user_memory, user_email"]
 
     %% Pillar 2: Guardrails
-    ROOT --> P2["2. 3-Layer Security Guardrails (lib/guardrails.js)"]
-    P2 --> P2A["Layer A Input Guard (<1ms, 0 API calls): 1500 chars, Invisible Unicode Strip, 13 Injection + 4 Moderation Rules"]
+    ROOT --> P2["2. 3-Layer Security Guardrails & Keypress Guard (lib/guardrails.js)"]
+    P2 --> P2A["Layer A Input Guard (<1ms, 0 API calls): 1500 chars, Invisible Unicode Strip, 13 Injection + 4 Moderation Rules + detectAccidentalKeypress() (0/475 FP)"]
     P2 --> P2B["Layer B Structural Defense: XML Untrusted Tags + Anti-Injection Directive + Gemini BLOCK_MEDIUM_AND_ABOVE"]
-    P2 --> P2C["Layer C Atomic Output Redactor: Secrets & Indian PII (Preserves hr.gauri.sarvatva@gmail.com & @archemist/@sarvatva)"]
+    P2 --> P2C["Layer C Atomic Output Redactor: Secrets & Indian PII (Preserves hr.gauri.sarvatva@gmail.com & @archemist.co.in/@sarvatva)"]
 
     %% Pillar 3: Step 0 Normalizer
     ROOT --> P3["3. Step 0 Query Normalizer (lib/query-normalizer.js)"]
@@ -33,11 +33,11 @@ flowchart LR
     P3 --> P3C["100% Idempotent · Shared Across Training, Intent, Category & RAG"]
 
     %% Pillar 4: Naive Bayes Router
-    ROOT --> P4["4. Naive Bayes Intent Router (lib/intent-classifier.js)"]
-    P4 --> P4A["Serialized Model (320 Balanced Samples = 80x4, 2,063 Unigram+Bigram Features, Keeps Stopwords)"]
+    ROOT --> P4["4. 5-Class Naive Bayes Intent Router (lib/intent-classifier.js)"]
+    P4 --> P4A["Serialized Model (400 Balanced Samples = 80x5, 2,483 Unigram+Bigram Features, Keeps Stopwords)"]
     P4 --> P4B["CHITCHAT Fast-Path (>= 2.0x Margin -> 0 API Calls)"]
     P4 --> P4C["FAST_OUT_OF_SCOPE (conf >= 0.55 & Margin >= 1.75x -> 4 Deflections, 0/29 Policy FP)"]
-    P4 --> P4D["POLICY_RAG & DB_LOOKUP (< 1.05x Ambiguity Defaults Safely to POLICY_RAG)"]
+    P4 --> P4D["COMPANY_INFO -> Isolated Website RAG (source: website) | POLICY_RAG & DB_LOOKUP -> HR-Only RAG (< 1.05x Ambiguity -> POLICY_RAG)"]
 
     %% Pillar 5: Context & Memory
     ROOT --> P5["5. Context & Selective Memory (app/api/chat/route.js)"]
@@ -63,10 +63,10 @@ flowchart LR
     P7 --> P7E["Missed Query & K-Means Policy Gaps: lib/missed-query-logger.ts (0ms after()), lib/kmeans.ts (K-Means++), /api/chat/feedback, /api/admin/cluster-misses, /admin/insights"]
 
     %% Pillar 8: Offline & Verification
-    ROOT --> P8["8. Offline Pipelines & Verification (scripts/ + data/)"]
-    P8 --> P8A["build-index.js: Multi-DOCX/PDF Table-Preserving Chunker (<=1200, 150 overlap) -> 54 Chunks (5 Policies)"]
-    P8 --> P8B["generate-intent-data.js + train-intent.js -> 320 Samples & 2,063 Features"]
-    P8 --> P8C["6 Verifiers + 31-Case Live Eval PDF: 31/31 (100% Mean Accuracy, Retrieval & Intent), 169 Shorthands, tests/hr-eval-dataset.pdf"]
+    ROOT --> P8["8. Offline Pipelines & Agile Quality Gate (scripts/ + data/)"]
+    P8 --> P8A["build-index.js (54 HR Chunks) + ingest-website.js (6 Website Chunks w/ #gallery?sector=... Deep Links) = 60 Chunks"]
+    P8 --> P8B["generate-intent-data.js + train-intent.js -> 400 Balanced Samples (5 Classes) & 2,483 Features"]
+    P8 --> P8C["scripts/verify-all.js (verify:fast/all/release) + 31-Case HR PDF (99.4–100%) + 20-Case Website PDF (98.6%, 0 HR Leaks)"]
 ```
 
 ---
@@ -78,9 +78,12 @@ flowchart TD
     IN["Incoming User Message"] --> L1{"Layer A: inspectUserInput()"}
     L1 -->|"Len > 1500 / Injection / Abuse"| E1["EXIT 1: BLOCKED (0 API calls)"]
     L1 -->|"Allowed"| N0["Step 0: normalizeUserQuery() (169 Rules)"]
-    N0 --> NB{"Naive Bayes classifyIntent()"}
+    N0 --> AK{"detectAccidentalKeypress()?"}
+    AK -->|"Random Mash / Gibberish (0/475 FP)"| E1B["EXIT 1b: ACCIDENTAL_KEYPRESS (0 API calls)"]
+    AK -->|"Valid Input"| NB{"5-Class Naive Bayes classifyIntent()"}
     NB -->|"CHITCHAT (>= 2.0x)"| E2["EXIT 2: Deterministic Chitchat (0 API calls)"]
     NB -->|"OUT_OF_SCOPE (conf >= 0.55 & >= 1.75x)"| E3["EXIT 3: FAST_OUT_OF_SCOPE Deflection (0 API calls)"]
+    NB -->|"COMPANY_INFO"| WRAG["Isolated Website RAG (source: website · 6 chunks) + Gallery Deep-Link Prompt"]
     NB -->|"POLICY_RAG / DB_LOOKUP / Borderline"| RW{"needsContextRewrite()?"}
     RW -->|"Yes (Prior Policy + Pronoun/Short)"| LLM1["routeAndRewrite() (Temp 0 JSON + Memory Fact)"]
     RW -->|"No (Self-Contained)"| RAG["3-Step Category-Filtered Hybrid RAG"]
@@ -105,7 +108,7 @@ flowchart TD
     - **Controls**: 4 Quick-Ask presets, active `Pause` (`reader.cancel()` + `AbortController.abort()` → `"paused"`), switchable/undoable 👍/👎 buttons, `My Preferences` drawer, `History` cards with date at top & time at bottom (no repeated `"Rohit:"`), per-card trash delete, `Clear All`, `+ New Chat`
     - **Local Persistence**: `archemist_hr_chat_sessions_v1`, `archemist_hr_active_session_id`, `archemist_hr_user_memory`, `archemist_chatbot_user_email`
   - **2. 3-Layer Security & Privacy Guardrails** ([lib/guardrails.js](../lib/guardrails.js))
-    - **Layer A — Input Firewall (`inspectUserInput`)**: Strips zero-width & Unicode Tag characters (`\u200B-\u200D`, `\uFEFF`, `U+E0000–U+E007F`); enforces `1,500`-char limit; blocks 13 prompt-injection/jailbreak/secret-extraction patterns and 4 moderation families (`0` API calls)
+    - **Layer A — Input Firewall (`inspectUserInput` & `detectAccidentalKeypress`)**: Strips zero-width & Unicode Tag characters (`\u200B-\u200D`, `\uFEFF`, `U+E0000–U+E007F`); enforces `1,500`-char limit; blocks 13 prompt-injection/jailbreak/secret-extraction patterns and 4 moderation families (`0` API calls); post-Step 0 accidental keypress detector catches random keyboard mashes/gibberish (`ihyuoupi`, `avhingrneyg n`, `259vn843796707v`, `0/475` FP) with `0` API calls and excludes them from miss logs
     - **Layer B — Structural Prompt Defense**: Wraps untrusted content in `<retrieved_policy_context>` and `<user_query>`, prepends `ANTI_INJECTION_SYSTEM_DIRECTIVE`, enforces Gemini `BLOCK_MEDIUM_AND_ABOVE` safety thresholds
     - **Layer C — Atomic Output Redactor (`sanitizeAssistantOutput`)**: Buffers full reply to block split-token leaks; masks Gemini keys (`AIza...`), JWTs (`eyJ...`), Postgres URIs, env var names, Aadhaar (before 10-digit phone), PAN, Indian mobile numbers, and personal emails while preserving official HR contact `hr.gauri.sarvatva@gmail.com`, generic `@archemist.*` / `@sarvatva.*` addresses, and app routes
   - **3. Step 0 Query Normalization** ([lib/query-normalizer.js](../lib/query-normalizer.js), [data/abbreviations.json](../data/abbreviations.json))
@@ -133,5 +136,5 @@ flowchart TD
     - **Missed Query Analytics & K-Means++ Policy Gaps** ([lib/missed-query-logger.ts](../lib/missed-query-logger.ts), [lib/kmeans.ts](../lib/kmeans.ts), [app/api/chat/feedback/route.ts](../app/api/chat/feedback/route.ts), [app/api/admin/cluster-misses/route.ts](../app/api/admin/cluster-misses/route.ts), [app/admin/insights/page.tsx](../app/admin/insights/page.tsx)): Non-blocking `after()` logging for `LOW_SCORE` (retrieval `< 0.35`/0-chunk misses and post-LLM missing-policy fallbacks via `isMissingPolicyReply`), `OUT_OF_SCOPE` (non-blocked & `> 2` chars), and `THUMBS_DOWN` with 768-dim `pgvector` embeddings; dependency-free K-Means++ clustering (`K = min(8, max(2, floor(sqrt(N / 2))))`, Euclidean, max 50 iterations) + `gemini-3.1-flash-lite` gap labeling + `/admin/insights` Policy Gaps dashboard
   - **8. Offline Pipelines & Verification Suite** ([scripts/](../scripts/), [data/](../data/), [tests/](../tests/))
     - **Multi-Policy Indexing (`npm run build:index`)**: `.docx` XML (`zlib`) / `pdf-parse` → table-preserving `chunkPolicySections(<=1200, 150 overlap)` → zero-LLM 5-category metadata → `gemini-embedding-001` → `data/vector-store.json` (**54** chunks across 5 policies, effective `2026-12-01`)
-    - **Intent Training (`npm run intent:generate` + `npm run intent:train`)**: Curated 5-policy queries + batched Gemini structured JSON → balanced **320-sample** dataset (`80 × 4`) → serialized Naive Bayes model (**2,063** features)
+    - **Intent Training (`npm run intent:generate` + `npm run intent:train`)**: Curated HR & company queries + batched Gemini structured JSON → balanced **400-sample** 5-class dataset (`80 × 5`) → serialized Naive Bayes model (**2,483** features)
     - **Agile Quality Gate & Benchmarks (`scripts/verify-all.js`)**: One-command `npm run policy:sync` (`build:index` → `intent:generate` → `intent:train`), `npm run verify:fast` (`~7s`: `test-guardrails.js`, `verify-abbreviations.js`, `verify-out-of-scope.js`, `verify-metadata-filter.js`), `npm run verify:all` (7-stage Sprint Gate enforcing `>= 95.0%` live accuracy on 31-case `run-hr-eval.js` + `11/11` `run-policy-test-suite.js` + `npm run build`), `npm run verify:release` (+ `tests/hr-eval-dataset.pdf`), `scripts/run-website-eval.js` (20-case live website eval → `tests/website-eval-report.pdf`, **98.6% mean**, `0` HR leaks), and `--offline` sanity mode

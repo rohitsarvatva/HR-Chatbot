@@ -84,11 +84,13 @@ Exclude Greetings from chatHistory Sent to the Router
 
 Filter out CHITCHAT messages when building priorPolicyMessages so saying "hi" never tricks the bot into thinking a real conversation has started.
 
-**Part 3 Update (Naive Bayes Intent Router)**
+**Part 3 Update (5-Class Naive Bayes Intent Router, Source Continuity & Per-User Adaptive Memory — 2026-12-12)**
 
-- Step 0 now runs `classifyIntent(question)` (`lib/intent-classifier.js`, restored from `data/intent-model.json`) in < 1 ms before context rewriting or embeddings.
-- Confirmed `CHITCHAT` (`>= 2.0x` margin) exits immediately on a fast-path without calling `gemini-embedding-001` or `routeAndRewrite`.
-- `buildPriorPolicyMessages` also uses `classifyIntent(message.content).intent === "CHITCHAT"` alongside cited-chunk checks to keep casual turns out of policy follow-up history.
+- Right after Layer A guardrails and Step 0 normalization (`169` rules), `detectAccidentalKeypress()` catches random keyboard mashes (`< 1 ms`, `0` API calls) before intent classification.
+- `classifyIntent(question)` (`lib/intent-classifier.js`, restored from `data/intent-model.json`: **400** balanced samples across 5 classes, **2,483** features) runs in `< 1 ms` before context rewriting or embeddings.
+- Confirmed `CHITCHAT` (`>= 2.0x` margin) and `FAST_OUT_OF_SCOPE` (`conf >= 0.55` & `>= 1.75x`) exit immediately without calling `gemini-embedding-001` or `routeAndRewrite`.
+- `COMPANY_INFO` routes strictly to isolated website chunks (`source: "website"`, `6` chunks) and preserves source continuity on follow-up questions so follow-ups after a company question stay in the website pool while HR follow-ups stay strictly in the 54 HR chunks.
+- `buildPriorPolicyMessages` excludes `CHITCHAT`, accidental keypresses, and zero-chunk responses from follow-up rewrite history; durable facts live in `archemist_hr_user_memory` (`localStorage`) while authenticated per-employee formatting rules (`<= 5` rules) live in RLS-isolated Supabase `chatbot_user_memory` (`lib/feedback-memory.ts`).
 
 
 

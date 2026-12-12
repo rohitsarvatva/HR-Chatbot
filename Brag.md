@@ -51,6 +51,20 @@ This file tracks completed work, current work, and future plans for the HR Polic
 > - **Checkpoint 2 (Phase 2 / V2)** (`git tag: v2.0-checkpoint`): Everything completed from 2026-11-25 through 2026-11-27 (`d0c3e34`) covering the embeddable website popover UI, fresh-chat-on-open behavior, expanded greeting/chitchat routing, Adaptive Scope & Zero-Filler prompting, and tightened RAG retrieval (`topK = 3`, `minScore = 0.55`).
 > - **Part 3 (Phase 3 / V3)**: Everything implemented after Checkpoint 2 belongs to Part 3.
 
+### 2026-12-12 (Part 3 — Complete Repository-Wide Markdown Documentation Audit & Sync)
+
+#### Completed
+- Audited and synchronized **all 12 repository markdown documentation files** (`AGENTS.md`, `README.md`, `Brag.md`, `docs/PRD.md`, `docs/WORKFLOW.md`, `docs/AGENT_LOGIC.md`, `docs/Walkthrough.md`, `docs/MINDMAP.md`, `Personal Documentation/Chatbot Capabilities.md`, `Personal Documentation/Implementing NLP.md`, `Personal Documentation/Issues + Sol.md`, and `Personal Documentation/Memory RAG.md`) alongside `docs/mindmap.html` so zero residual `4-class` / `320`-sample / `2,063`-feature references remain in current-state descriptions.
+- Aligned every file with the verified live baseline: **60** total chunks (`54` HR policy + `6` isolated `archemist.co.in` website chunks with `#gallery?sector=...` deep links), **400**-sample **5-class** Naive Bayes router (**2,483** features), `detectAccidentalKeypress()` fast-path (`0/475` FP), Agile Quality Gate (`scripts/verify-all.js`), and live 31-case HR (`99.4%–100%`) + 20-case website (`98.6%`, `0` HR leaks) PDF reports.
+
+### 2026-12-10 (Part 3 — Sub-Millisecond Accidental Keypress / Random Keyboard-Mash Fast-Path)
+
+#### Completed
+- **Accidental Keypress Detector (`lib/guardrails.js`, `app/api/chat/route.js`, `scripts/test-guardrails.js`)**:
+  - Added deterministic `detectAccidentalKeypress(rawText, normalizedText)` and `ACCIDENTAL_KEYPRESS_REPLY` (`"Looks like an accidental keypress! Let me know if you need any other help."`) catching symbol-only noise, single stray characters, heavy symbol mashes (`"']+./lp.yiy[8'"`), repeated character mashes (`"aaaaaaa"`), QWERTY row smashes (`"asdfghjkl"`), random alphanumeric mashes (`"259vn843796707v"`), and unpronounceable gibberish letter strings (`"ihyuoupi"`, `"avhingrneyg n"`).
+  - Wired into `app/api/chat/route.js` right after Step 0 abbreviation normalization (`< 1 ms`, `0` embedding/LLM calls, excluded from `chatbot_missed_queries`) so legitimate HR/company shorthands (`gm`, `ty`, `shcc`, `fnf`, `chk my cl & sl bal`) are already expanded and never falsely triggered.
+  - Verified in `scripts/test-guardrails.js` (**12/12** accidental/gibberish samples caught, **0/475** false positives across all HR eval, website eval, 5-class intent dataset, and shorthand inputs), `npm run verify:fast` (**4/4 PASS**), and clean `npm run build`.
+
 ### 2026-12-09 (Part 3 — Isolated Public Website Knowledge Ingestion (`archemist.co.in`) & 5-Class `COMPANY_INFO` Intent)
 
 #### Completed

@@ -15,7 +15,7 @@ Rather than delegating every step to an expensive generalist LLM, Rohit AI uses 
 | Decision Tier | Engine | Latency | Role in Agent Architecture |
 | --- | --- | :---: | --- |
 | **Tier 0: Security Gate** | Regex + Unicode sanitizer ([lib/guardrails.js](../lib/guardrails.js)) | `< 1 ms` | Blocks oversized payloads, Unicode smuggling, prompt injections, and abuse |
-| **Tier 1: Lexical Normalizer** | Multi-word regex + $O(1)$ map ([lib/query-normalizer.js](../lib/query-normalizer.js)) | `< 1 ms` | Expands 169 slang/HR policy shorthands (`shcc`, `posh`, `comp-off`, `fnf`/`f&f`, `ppe`, `epc`, `lop`, `md`, `hrd`) while protecting routes, shortcuts, mentions, times, and `"sarvatva epc"` prefixes |
+| **Tier 1: Lexical Normalizer & Keypress Guard** | Multi-word regex + $O(1)$ map ([lib/query-normalizer.js](../lib/query-normalizer.js)) + accidental-keypress filter ([lib/guardrails.js](../lib/guardrails.js)) | `< 1 ms` | Expands 169 slang/HR policy shorthands (`shcc`, `posh`, `comp-off`, `fnf`/`f&f`, `ppe`, `epc`, `lop`, `md`, `hrd`) while protecting routes, shortcuts, mentions, times, and `"sarvatva epc"` prefixes; short-circuits accidental keyboard mashes/gibberish (`ihyuoupi`, `avhingrneyg n`, `259vn843796707v`) with `0` API calls and `0/475` false positives |
 | **Tier 2: Intent Bouncer** | Serialized Naive Bayes ([lib/intent-classifier.js](../lib/intent-classifier.js)) | `< 1 ms` | Routes high-confidence `CHITCHAT` (`>= 2.0x`) and `OUT_OF_SCOPE` (`conf >= 0.55` & `margin >= 1.75x`) to zero-cost fast-paths, and separates `COMPANY_INFO` (website-only RAG) from `POLICY_RAG` (HR-only RAG) across **400** balanced 5-class samples (**2,483** features) |
 | **Tier 3: Context Gate & Rewriter** | Deterministic guard + `GEMINI_ROUTING_MODEL` ([app/api/chat/route.js](../app/api/chat/route.js)) | `0 ms` (skipped) or `~400–900 ms` | Resolves follow-up pronouns and extracts selective durable memory facts only when needed (preserving `COMPANY_INFO` vs HR source continuity) |
 | **Tier 4: Source-Isolated Hybrid Retriever** | Strict `source` filter (`"hr_policy"` vs `"website"`) + 5-policy category pre-filter + 768-dim cosine + Porter/Jaro-Winkler ([lib/rag-engine.js](../lib/rag-engine.js), [lib/nlp-matcher.js](../lib/nlp-matcher.js)) | `~5 ms` (cached) or `~150–300 ms` | Retrieves Top-3 chunks `>= 0.55` across 54 HR chunks (with HR-only Safe Fallback Guard) OR Top-3 `>= 0.45` across isolated `archemist.co.in` website chunks (`source: "website"`, 0 cross-source leakage) |
@@ -79,7 +79,7 @@ For any message $x$:
 Why keep stopwords here? Without stopwords, `"who are you"`, `"how are you"`, and `"my leave balance"` collapse into empty or ambiguous tokens, losing the exact bigrams (`who_are`, `are_you`, `my_leav`) that cleanly separate `CHITCHAT`, `DB_LOOKUP`, and `POLICY_RAG`.
 
 ### 4.2 Probability Normalization & Decision Rules
-Given raw Naive Bayes outputs $v_1, \dots, v_4$ for the 4 classes:
+Given raw Naive Bayes outputs $v_1, \dots, v_5$ for the 5 classes (`POLICY_RAG`, `COMPANY_INFO`, `CHITCHAT`, `DB_LOOKUP`, `OUT_OF_SCOPE`):
 - If any $v_i < 0$ (log-likelihood mode), convert via numerically stable softmax:
   $$P(c_i) = \frac{e^{v_i - \max_j v_j}}{\sum_k e^{v_k - \max_j v_j}}$$
 - Otherwise (positive likelihood mode), normalize linearly:
@@ -92,11 +92,13 @@ $$\text{confidenceMargin} = \begin{cases} P(c_{(1)}) / P(c_{(2)}) & \text{if } P
 
 | Classifier Top Class | Guardrail Check | Final Route in `/api/chat` | Rationale |
 | --- | --- | --- | --- |
+| Accidental Keypress | `detectAccidentalKeypress()` post-Step 0 | **Fast-Path `ACCIDENTAL_KEYPRESS`** (`0` API calls) | Catches keyboard mashes (`ihyuoupi`, `avhingrneyg n`, `259vn843796707v`, `']+./lp.yiy[8'`) with `0/475` FP |
 | Empty / no features | `features.length === 0` | `POLICY_RAG` | Safe default |
 | `CHITCHAT` | `margin >= 2.0` | **Fast-Path `CHITCHAT`** (`getChitchatReply` / `DEFAULT_CHITCHAT_REPLY`) | Instant `< 2 ms` greeting/small-talk reply |
 | `CHITCHAT` | `margin < 2.0` | Downgraded to **`POLICY_RAG`** | Protects mixed queries like `"hi, what is the leave policy?"` |
 | `OUT_OF_SCOPE` | `confidence >= 0.55` AND `margin >= 1.75` | **Fast-Path `FAST_OUT_OF_SCOPE`** (`OUT_OF_SCOPE_DEFLECTIONS`) | Blocks clear off-topic prompts (`"weather in mumbai"`, `"python script"`) at zero API cost while guaranteeing `0/29` false blocks across all 5 HR policies |
 | `OUT_OF_SCOPE` | `confidence < 0.55` OR `margin < 1.75` | Falls through to **`POLICY_RAG`** | Prevents false deflection of borderline or low-confidence workplace queries |
+| `COMPANY_INFO` | `margin >= 1.05` | **Isolated Website RAG (`source: "website"`)** + `COMPANY_INFO_SYSTEM_INSTRUCTION` | Answers public `archemist.co.in` queries with `#gallery?sector=...` deep links and `0` HR policy leakage |
 | `DB_LOOKUP` | `margin >= 1.05` | Logged as `DB_LOOKUP`, falls through to **`POLICY_RAG`** | Ready for future live Supabase attendance/leave lookup handler |
 | Any other class | `margin < 1.05` | **`POLICY_RAG`** | Ambiguous ties always prefer grounded policy search |
 

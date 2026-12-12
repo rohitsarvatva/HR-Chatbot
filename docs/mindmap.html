@@ -627,13 +627,14 @@
           children: [
             {
               id: "guard-a",
-              label: "Layer A: Input Firewall",
-              sub: "inspectUserInput()",
-              file: "lib/guardrails.js (lines 89-135)",
-              desc: "Runs FIRST on raw user input before normalization, embeddings, or LLM calls. Logs [Guardrail] warnings and optional [BLOCKED:...] audit rows in Supabase.",
+              label: "Layer A: Input Firewall & Keypress Guard",
+              sub: "inspectUserInput() + detectAccidentalKeypress()",
+              file: "lib/guardrails.js",
+              desc: "Runs FIRST on raw user input (blocking injections/abuse/oversized text) and post-Step 0 for accidental keypresses/keyboard mashes (0 API calls, excluded from miss logs).",
               metrics: [
                 "Strips zero-width & Unicode Tags ([\\u200B-\\u200D\\uFEFF\\u{E0000}-\\u{E007F}])",
                 "MAX_INPUT_LENGTH = 1,500 chars (INPUT_TOO_LONG)",
+                "detectAccidentalKeypress(): catches random mashes (ihyuoupi, 259vn843796707v, avhingrneyg n) with 0/475 FP",
                 "13 prompt-injection / jailbreak / secret-extraction regexes",
                 "4 content-moderation families (abuse, slurs, violence, self-harm)"
               ]
@@ -707,14 +708,14 @@
         {
           id: "intent",
           side: "left",
-          label: "4. Naive Bayes Intent Router",
-          sub: "4 classes · < 1 ms",
+          label: "4. 5-Class Naive Bayes Intent Router",
+          sub: "5 classes · < 1 ms",
           file: "lib/intent-classifier.js · lib/intent-features.js",
           colorVar: "--chart-3",
-          desc: "Restores serialized data/intent-model.json once at server startup to act as a sub-millisecond bouncer with strict runner-up confidence margin guardrails.",
+          desc: "Restores serialized data/intent-model.json once at server startup to act as a sub-millisecond bouncer across POLICY_RAG, COMPANY_INFO, CHITCHAT, DB_LOOKUP, and OUT_OF_SCOPE with strict margin guardrails.",
           metrics: [
-            "320 balanced training samples (80 per class)",
-            "2,063 learned unigram + bigram Porter features",
+            "400 balanced training samples (80 per class across 5 classes)",
+            "2,483 learned unigram + bigram Porter features",
             "Retains stopwords so 'who are you' & 'my leave' keep signal"
           ],
           children: [
@@ -919,7 +920,7 @@
           sub: "scripts/ · data/ · verify-all.js",
           file: "scripts/* · data/*",
           colorVar: "--success",
-          desc: "Repeatable CLI scripts build the 54-chunk multi-policy vector index, auto-generate the 320-sample 4-class intent dataset across all 5 policies, serialize the Bayes model, and enforce the Agile Definition-of-Done Quality Gate.",
+          desc: "Repeatable CLI scripts build the 60-chunk isolated vector index (54 HR + 6 website), auto-generate the 400-sample 5-class intent dataset, serialize the Bayes model (2,483 features), and enforce the Agile Definition-of-Done Quality Gate.",
           metrics: [
             "npm run policy:sync -> build:index + intent:generate + intent:train",
             "npm run verify:fast (~7s, 4 core checks) · --offline (zero-API sanity)",
